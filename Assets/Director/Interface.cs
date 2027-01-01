@@ -189,7 +189,7 @@ public partial class Director {
             Text(1015,41,225,48,warning>0?"LAST CALL":$"FERRY      {seconds/60:00}:{seconds%60:00}",19,urgent?paper:gold,true);
         }
         if(hint>0&&!Rescued){Box(42,115,262,32,ink);Text(62,115,242,32,"M     OPEN STREET MAP",14,gold);}
-        if(noticeAge>0)Text(0,134,1280,40,notice,18,gold,true);
+        if(noticeAge>0){Box(451,135,378,37,ink);Text(451,135,378,37,notice,17,gold,true);}
     }else{
         float bar=Stage==Phase.Intro?76*(1-SmoothStep(0,1,InverseLerp(54,59,ShotTime))):76;
         Box(-Left,-Top,1280+Left*2,Top+bar,Color.black);Box(-Left,720-bar,1280+Left*2,Top+bar,Color.black);

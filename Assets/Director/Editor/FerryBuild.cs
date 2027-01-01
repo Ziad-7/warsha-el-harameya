@@ -50,6 +50,8 @@ namespace Harameya.Film.Editor {
     [MenuItem("Ferry/Build production")]
     public static void Release()=>Build(false);
     public static void Verify()=>Build(false,true);
+    // Export both variants from the same imported assets, each with its own build defines.
+    public static void ReviewAndRelease(){Verify();Release();}
     static void Build(bool preview,bool audit=false){
         if(!preview)Check();
         if(preview&&!System.IO.File.Exists("Assets/LocalTest/Rehearsal.cs"))throw new System.Exception("Local director rehearsal requires the ignored Assets/LocalTest harness.");

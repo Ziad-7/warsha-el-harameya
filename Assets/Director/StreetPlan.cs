@@ -183,9 +183,16 @@ public partial class Director {
         for(int i=-165;i<=165;i+=5)Stroke(Plot(new(-98,i)),Plot(new(-90,i)),2,blue);
         foreach(int x in new[]{-96,-92})Stroke(Plot(new(x,-165)),Plot(new(x,165)),2,blue);
         Patch(Plot(new(-56,-115)),6*Ppm,26*Ppm,blue);
-        Tag("Market","MARKET",-121,23,104);Tag("Mill","SPINNING MILL",5,-47,120);
-        Tag("Scale","WEIGH STATION",-20,94,130);Tag("Yard","CUSTOMS",35,-16,111);
-        Tag("Ferry","FERRY",180,97,102);Tag("Nile","NILE",216,-38,61);
+        void PlaceName(string key,string ar,string en,float dx,float dz,float w){
+            var anchor=Ground(Find(key).position);
+            Tag(ar,en,anchor.x+dx,anchor.y+dz,w);
+        }
+        PlaceName("Market","Market","MARKET",-11,-11,104);
+        PlaceName("Mill","Mill","SPINNING MILL",0,0,120);
+        PlaceName("Payroll","Scale","WEIGH STATION",0,21,130);
+        PlaceName("VanDoor","Yard","CUSTOMS",-7,-28,111);
+        PlaceName("Ferry","Ferry","FERRY",-28,25,102);
+        Tag("Nile","NILE",216,-38,61);
         Tag("Rail","CROSSING",-111,-85,104);Tag("Bridge","OVERPASS",-49,-85,92);
         Tag("Corniche","CORNICHE",88,94,106);
         foreach(float x in new[]{288,576}){

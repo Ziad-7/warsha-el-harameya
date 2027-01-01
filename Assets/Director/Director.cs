@@ -135,7 +135,7 @@ public partial class Director : MonoBehaviour {
         }else{
             foreach(var name in Modules){
                 var request=Resources.LoadAsync<GameObject>("Film/"+name);
-                while(!request.isDone){yield return null;}
+                yield return request;
                 loaded+=.30f;
                 if(!request.asset){Debug.LogError("Missing Film/"+name);home=true;break;}
                 Instantiate((GameObject)request.asset,world);

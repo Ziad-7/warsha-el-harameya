@@ -71,7 +71,7 @@ public partial class Director {
         }
         fade=rehearsal?U(14.7f,15.03f):U(13.12f,13.62f);return;
     }
-    rainGlass.SetActive(t>=15&&t<55&&(rehearsal||t<18||t>=26&&t<36.15f||t>=37&&t<43||t>=47.4f&&t<48));
+    rainGlass.SetActive(t>=15&&t<55&&(rehearsal||t<18||t>=26&&t<35.37f||t>=37&&t<43||t>=47.4f&&t<48));
     fade=1-U(.7f,1.8f);
     if(t<6){
         var tape=P("Tape")+(rehearsal?Vector3.zero:new Vector3(-.036f,.05f,.01f));Shot(tape+new Vector3(-.036f+.055f*U(0,6),.155f,-.085f),tape,29,-5);
@@ -93,8 +93,9 @@ public partial class Director {
     else if(t<28.7f)RearView(car,true);
     else if(t<29.5f)Local(car,new(0,1.1f,.26f),new(0,1.35f,25),64+3*U(26,29));
     else if(t<31.4f)Local(car,new(-1.72f,.15f,.8f),new(-.86f,.38f,1.46f),49,5);
-    else if(t<34.58f)Local(car,new(.24f,1.1f,.48f),new(0,1.5f,25),39-7*U(31,35));
-    else if(t<36.15f)Local(van,new(-2.63f,1.08f,-7.5f+.8f*U(34.58f,36.15f)),new(0,1.29f,-1.78f),39,-4);
+    // Hold behind the windshield until the barrier clears the van camera.
+    else if(t<35.37f)Local(car,new(.24f,1.1f,.48f),new(0,1.5f,25),39-7*U(31,35));
+    else if(t<36.36f)Local(van,new(-2.63f,1.08f,-7.02f+.32f*U(35.37f,36.36f)),new(0,1.29f,-1.78f),39,-4);
     else if(t<37)Face("ZiadEyes",new(-.15f,.042f,.415f),41,0);
     else if(t<43){
         var q=P("HeshamEyes");Shot(q+van.rotation*new Vector3(.084f-.135f*U(37,43),.022f,-1.18f+.54f*U(37,43)),q-Vector3.up*.052f,37,-1);
