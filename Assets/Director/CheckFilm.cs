@@ -27,11 +27,38 @@ public partial class Director {
         var shot=ScreenCapture.CaptureScreenshotAsTexture();
         File.WriteAllBytes(id+".jpg",shot.EncodeToJPG(94));Destroy(shot);
     }
+    IEnumerator MapCheck(string id){
+        var player=Find("Player").position;
+        var cameraPose=cam.transform.position;
+        var rotation=cam.transform.rotation;
+        var prior=Cursor.lockState;
+        var left=timer;var wait=warning;
+        bool seat=action.Seated;
+        Test(OpenPlan()&&Paused&&Time.timeScale==0&&AudioListener.pause,id+" open");
+        Test(Objective==Find(Rescued?"Ferry":"VanDoor"),id+" objective");
+        Test(Plot(new(-240,165))==Vector2.zero&&Plot(new(240,-165))==new Vector2(864,594),"plan limits");
+        Test(streets.Count>0&&blocks.Count>0,"plan geometry");
+        foreach(var f in new[]{Vector3.forward,Vector3.right,Vector3.back,Vector3.left}){
+            var direction=Azimuth(f,-42);
+            Test(Mathf.Abs(Mathf.DeltaAngle(direction,Vector3.SignedAngle(Vector3.forward,f,Vector3.up)))<.01f,"heading "+direction);
+        }
+        Test(Azimuth(Vector3.up,87)==87,"vertical");
+        yield return Snap(id);
+        FramePlan(Ground(player),2);
+        foreach(string key in new[]{"Player","VanDoor","Mill","Market","Ferry"})
+            Test(Vector2.Distance(Ground(Find(key).position),WorldPoint(Plot(Ground(Find(key).position))))<.001f,"round trip "+key);
+        yield return Snap(id+"Zoom");
+        yield return new WaitForSecondsRealtime(.2f);
+        Test(left==timer&&wait==warning&&player==Find("Player").position&&seat==action.Seated,id+" freeze");
+        Test(Vector3.Distance(cameraPose,cam.transform.position)<.02f&&Quaternion.Angle(rotation,cam.transform.rotation)<1,id+" view");
+        ClosePlan();
+        Test(!Paused&&!AudioListener.pause&&Time.timeScale==1&&Cursor.lockState==prior,id+" closed");
+    }
     yield return new WaitForSecondsRealtime(1.5f);
     yield return Snap("Menu");
     panel=2;yield return Snap("Options");panel=0;
     Load();while(busy)yield return null;
-    Test(Stage==Phase.Intro,"load");
+    Test(Stage==Phase.Intro&&!OpenPlan(),"load");
     var pilot=new Pilot();action.Controls=pilot;
     foreach(var a in new[]{actors.Ziad,actors.Seif,actors.Gomaa,actors.Hesham,actors.Wageeh,actors.Fathallah,actors.Essmat})
         Test(a&&a.HeadRenderer&&a.HeadRenderer.sharedMesh&&a.HeadRenderer.sharedMesh.vertexCount>2000,a.name+" scan");
@@ -56,12 +83,12 @@ public partial class Director {
         yield return null;yield return end;
         Debug.Log("MATCH m "+Vector3.Distance(pose,cam.transform.position)+" deg "+Quaternion.Angle(rot,cam.transform.rotation)+" fov "+cam.fieldOfView);
         Test(Stage==Phase.Play&&action.Seated,"passenger");
-        yield return Snap("Seat");
+        yield return Snap("Seat");yield return MapCheck("SeatPlan");
         pilot.tap=KeyCode.E;yield return null;pilot.tap=KeyCode.None;
         yield return new WaitForSeconds(.5f);
     }
     Test(exited&&!action.Seated,"exit");
-    yield return Snap("Road");
+    yield return Snap("Road");yield return MapCheck("FootPlan");
     pilot.tap=KeyCode.Mouse0;pilot.hold=KeyCode.Mouse0;yield return null;
     pilot.tap=pilot.hold=KeyCode.None;yield return Snap("Fire");
     void Place(Vector3 p){
@@ -81,10 +108,10 @@ public partial class Director {
     for(int i=0;i<200&&!Rescued&&!failed;i++)yield return null;
     pilot.hold=KeyCode.None;
     Test(Rescued,"rescue");
-    yield return Snap("Free");
+    yield return Snap("Free");yield return MapCheck("RescuePlan");
     Pause(true);yield return Snap("Paused");Pause(false);
     Send("PlayerDown",action.Player.position);
-    Test(failed&&HaveSave,"checkpoint");
+    Test(failed&&HaveSave&&!OpenPlan(),"checkpoint");
     Load(true);while(busy)yield return null;
     yield return null;yield return null;yield return null;
     action.Controls=pilot;
@@ -101,7 +128,7 @@ public partial class Director {
     Place(spot.position-spot.right*1.35f);
     yield return Tap(KeyCode.E);
     if(action.Seated){
-        yield return Snap("Car");
+        yield return Snap("Car");yield return MapCheck("CarPlan");
         for(int i=0;i<240&&!action.CompanionAboard&&!failed;i++)yield return null;
         Debug.Log("CAR aboard "+action.CompanionAboard);
         yield return Tap(KeyCode.E);
@@ -114,7 +141,7 @@ public partial class Director {
         StopLine();if(t==8)Speak(7,2);ShotTime=t+.2f;yield return null;yield return Snap("F"+t);
     }
     ShotTime=15.999f;yield return null;yield return null;
-    Test(Stage==Phase.Results,"results");yield return Snap("Result");
+    Test(Stage==Phase.Results&&!OpenPlan(),"results");yield return Snap("Result");
     Load();while(busy)yield return null;
     action.Controls=pilot;
     ShotTime=28;seekEnd=true;yield return null;yield return null;yield return null;

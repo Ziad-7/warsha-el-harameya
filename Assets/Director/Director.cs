@@ -118,12 +118,12 @@ public partial class Director : MonoBehaviour {
  }
  void Load(bool resume=false,bool home=false){if(!busy)StartCoroutine(Change(resume,home));}
  IEnumerator Change(bool resume,bool home){
-    busy=true;Pause(false);CursorMode(false);StopLine();
+    busy=true;if(inMap)ClosePlan();Pause(false);CursorMode(false);StopLine();
     menu.gameObject.SetActive(false);rainGlass.SetActive(false);
     if(world){world.gameObject.SetActive(false);Destroy(world.gameObject);}
     yield return null;
     FilmLink.Reset();FilmLink.View=cam;FilmLink.Signal+=OnSignal;
-    failed=exited=handoff=false;elapsed=timer=skip=warning=noticeAge=fade=0;panel=row=0;
+    hint=0;bearing=0;seekEnd=false;failed=exited=handoff=false;elapsed=timer=skip=warning=noticeAge=fade=0;panel=row=0;
 
     if(!home){
         world=Node(null,"01 / The Last Ferry");
@@ -162,6 +162,7 @@ public partial class Director : MonoBehaviour {
         SetWorldLook(false);menu.gameObject.SetActive(true);rainGlass.SetActive(true);TitleCamera();
         SetStage(Phase.Menu);
     }else{
+        TracePlan();
         if(resume){
             var s=PlayerPrefs.GetInt(saveKey);
             Rescued=exited=(s&2)!=0;CaseTaken=(s&4)!=0;Alarm=(s&8)!=0;
@@ -202,7 +203,7 @@ public partial class Director : MonoBehaviour {
  void OnSignal(string key,Vector3 pos){
     if(Stage!=Phase.Play||failed||Paused||busy)return;
     switch(key){
-      case "ExitCar":if(!exited){exited=true;Speak(8,5);}break;
+      case "ExitCar":if(!exited){exited=true;hint=8;Speak(8,5);}break;
       case "Alarm":if(!Alarm){Alarm=true;if(warning<=0)Speak(11,3);}break;
       case "CaseTaken":if(!CaseTaken){CaseTaken=true;if(warning<=0)Speak(10,4);Toast("PAYROLL SECURED");}break;
       case "Rescue":if(!Rescued){Rescued=true;Checkpoint();Warning();Toast("HESHAM FREE   /   CHECKPOINT");}break;
@@ -216,7 +217,9 @@ public partial class Director : MonoBehaviour {
  void Defeat(){failed=true;Pause(true);}
  void Update(){
     if(busy)return;
-    if(!review&&(Input.GetKeyDown(KeyCode.Escape)||UnityEngine.InputSystem.Gamepad.current?.startButton.wasPressedThisFrame==true)){
+    bool cancel=Input.GetKeyDown(KeyCode.Escape)||UnityEngine.InputSystem.Gamepad.current?.startButton.wasPressedThisFrame==true;
+    if(!review&&PlanInput(cancel))return;
+    if(!review&&cancel){
         if(panel!=0){panel=row=0;return;}
         if(!failed&&Stage!=Phase.Menu&&Stage!=Phase.Results){Pause(!Paused);return;}
     }
@@ -232,7 +235,8 @@ public partial class Director : MonoBehaviour {
         TickShot(Min(16,ShotTime+dt));
         if(ShotTime>=16){SetStage(Phase.Results);CursorMode(false);row=panel=0;}
     }else if(Stage==Phase.Play){
-        elapsed+=dt;noticeAge-=dt;
+        elapsed+=dt;noticeAge-=dt;hint-=dt;
+        bearing=Azimuth(cam.transform.forward,bearing);
         if(Rescued){
             if(warning>0)warning-=dt;
             else if((timer-=dt)<=0){timer=0;Defeat();}

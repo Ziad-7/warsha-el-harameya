@@ -6,7 +6,7 @@ The seven Meshy Lite likenesses are included with attribution in CREDITS.md. Kee
 
 ## Play
 
-Select New Game. Hold Space to skip the opening. Use E to get out. Escape pauses and shows the distance and direction to your current objective. The market route runs north just before the railway. The mill route crosses east over the tracks and turns north at the factory. Reach the bonded yard and hold E at the rear of the van for one second. Optionally take the payroll case at the riverside weigh station. Press X to stow it. After the rescue, head east along the river. Get both people onto the ferry before the countdown ends.
+Select New Game. Hold Space to skip the opening. Use E to get out. M opens the north-up street plan. M or Escape folds it. The dot faces the camera heading and the red stamp moves from the van to the ferry after rescue. Wheel zooms, drag or WASD pans, C locates Ziad and Home resets. Escape during play opens pause and the controls reference. The market route runs north just before the railway. The mill route crosses east over the tracks and turns north at the factory. Reach the bonded yard and hold E at the rear of the van for one second. Optionally take the payroll case at the riverside weigh station. Press X to stow it. After the rescue, head east along the river. Get both people onto the ferry before the countdown ends.
 
 WASD moves, Shift sprints, Ctrl crouches and Space jumps or vaults. Use the mouse to look, aim and fire. R reloads. Switch weapons with 1–3 after collecting them. Q cycles tools and F uses the selected tool. Use E by a stopped car, wait for Hesham to board and drive with WASD. Space applies the handbrake, H switches the lights, B runs the wipers and E exits at low speed.
 

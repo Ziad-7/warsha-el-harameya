@@ -94,6 +94,7 @@ public partial class Director {
     var old=GUI.matrix;
     GUI.matrix=Matrix4x4.TRS(new Vector3(Left,Top)*Scale,Quaternion.identity,Vector3.one*Scale);
     if(busy){Box(-Left,-Top,1280+Left*2,720+Top*2,ink);Text(92,594,800,45,"LOADING     /     THE LAST FERRY",17,gold);}
+    else if(inMap)DrawPlan();
     else if(Paused||Stage==Phase.Menu||Stage==Phase.Results)DrawMenu();
     else DrawStory();
     GUI.matrix=old;
@@ -126,17 +127,12 @@ public partial class Director {
         }else if(panel==3){
             Text(96,200,640,230,"WARSHA    /    THE LAST FERRY\n\nZIAD    •    SEIF    •    GOMAA    •    HESHAM\n\nDIRECTION    /    TEAM WARSHA\nORIGINAL SCORE    /    SOUND\n"+(rehearsal?"BLOCKING REHEARSAL    /    TEMPORARY CAST":""),19,paper);
         }else if(Paused&&panel==0&&!failed&&Stage==Phase.Play){
-            Text(96,166,780,42,Rescued?"Get Hesham to the ferry. Head east along the river.":"Find Hesham at the customs yard. Hold E at the rear doors.",18,gold);
+            Text(96,166,780,42,Rescued?"Get Hesham onto the ferry before departure.":"Find Hesham at the customs yard. Hold E at the rear doors.",18,gold);
             Text(96,212,800,32,CaseTaken?"Payroll secured. Press X to stow it.":"Optional payroll case at the customs scale by the river.",16,paper);
-            var destination=Find(Rescued?"Ferry":"VanDoor");
-            if(destination&&Find("Player")){
-                var delta=destination.position-Find("Player").position;
-                float angle=Vector3.SignedAngle(Vector3.ProjectOnPlane(cam.transform.forward,Vector3.up),Vector3.ProjectOnPlane(delta,Vector3.up),Vector3.up);
-                string side=Abs(angle)<13?"AHEAD":Abs(angle)>160?"BEHIND":angle>0?"RIGHT":"LEFT";
-                Text(540,277,620,41,$"{(Rescued?"FERRY":"VAN")}     /     {RoundToInt(delta.magnitude)} m    {side}",19,gold);
-            }
-            Text(96,490,860,39,"SHIFT   Run      CTRL   Crouch      SPACE   Vault      E   Use / Drive      Q   Tools      F   Use tool",16,paper);
-            Text(96,538,860,39,"1–3   Weapons      R   Reload      H   Lights      B   Wipers      SPACE   Handbrake",16,paper);
+            Box(646,254,492,300,ink);
+            Box(646,254,4,300,gold);
+            Text(680,269,421,32,"FIELD NOTES     /     CONTROLS",15,gold);
+            Text(680,306,425,218,"M    Street map           E    Use / enter / exit\nSHIFT    Run     CTRL    Crouch     SPACE    Vault\nQ    Select tool              F    Use tool\nX    Stow case              1–3    Guns     R    Reload\nV    Driver view            H    Lights      B    Wipers\nSPACE    Handbrake while driving",16,paper);
         }else if(Stage==Phase.Results&&panel==0){
             Text(96,196,840,96,CaseTaken?"You brought Hesham home with the money.\nSeif counts it twice. Gomaa won't look at him.":"You left the money for Hesham.\nSeif rides home in silence.",23,paper);
             Text(96,312,730,48,$"{FloorToInt(elapsed/60):00}:{(int)elapsed%60:00}     /     {(Alarm?"ALARM RAISED":"UNDETECTED")}     /     {(CaseTaken?"PAYROLL TAKEN":"CASE LEFT BEHIND")}",17,gold);
@@ -167,6 +163,7 @@ public partial class Director {
             Box(1015,41,225,48,ink);
             Text(1015,41,225,48,warning>0?"LAST CALL":$"FERRY      {(int)timer/60:00}:{(int)timer%60:00}",19,timer<30?Color.red:gold,true);
         }
+        if(hint>0&&!Rescued){Box(42,115,262,32,ink);Text(62,115,242,32,"M     OPEN STREET MAP",14,gold);}
         if(noticeAge>0)Text(0,134,1280,40,notice,18,gold,true);
     }else{
         float bar=Stage==Phase.Intro?76*(1-SmoothStep(0,1,InverseLerp(54,59,ShotTime))):76;
