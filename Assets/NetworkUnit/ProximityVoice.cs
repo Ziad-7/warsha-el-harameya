@@ -12,38 +12,32 @@ namespace Harameya.Online {
   sealed class Talk:IDisposable{
    public AudioSource source;
    public AudioLowPassFilter filter;
-   public AudioClip clip;
+   public VoiceSink sink;
    public float speaking,lastArrival,jitter;
    public int next,peak,lost,decoded;
    public readonly SortedDictionary<int,byte[]> frames=new();
    readonly IOpusDecoder decoder=OpusCodecFactory.CreateDecoder(Rate,1);
    readonly float[] block=new float[Samples];
-   readonly float[] ring=new float[Samples*8];
-   int read,write;
    bool started;
    public Talk(Transform mouth){
     source=mouth.gameObject.AddComponent<AudioSource>();source.playOnAwake=false;
-    filter=mouth.gameObject.AddComponent<AudioLowPassFilter>();
-    clip=AudioClip.Create("Crew channel",Rate,1,Rate,true,Fill);
-    source.clip=clip;source.loop=true;source.spatialBlend=1;source.dopplerLevel=0;
+    sink=mouth.gameObject.AddComponent<VoiceSink>();filter=mouth.gameObject.AddComponent<AudioLowPassFilter>();
+    source.loop=true;source.spatialBlend=1;source.dopplerLevel=0;
     source.rolloffMode=AudioRolloffMode.Linear;source.minDistance=2;source.maxDistance=100;source.Play();
-   }
-   void Fill(float[] samples){
-    lock(ring)for(int i=0;i<samples.Length;i++)samples[i]=read<write?ring[read++%ring.Length]:0;
    }
    public void Add(int seq,byte[] bytes){
     if(seq<next||frames.ContainsKey(seq))return;
     float delta=Now-lastArrival;
     if(delta>.24f||seq-next>12){frames.Clear();next=seq;started=false;}
     else jitter=Mathf.Lerp(jitter,Mathf.Abs(delta-.02f),.12f);
-    if(frames.Count>=8)return;
+    if(frames.Count>=8){frames.Clear();next=seq;started=false;}
     lastArrival=Now;speaking=Now+.2f;frames.Add(seq,bytes);peak=Mathf.Max(peak,frames.Count);
    }
    public void Pump(){
     if(!started&&frames.Count<Mathf.Clamp(2+Mathf.RoundToInt(jitter*80),2,5)&&Now-lastArrival<.055f)return;
     started=true;
     for(int i=0;i<4&&frames.Count>0;i++){
-     lock(ring)if(write-read>=Samples*4)break;
+     if(sink.Buffered>=Samples*4)break;
      if(!frames.TryGetValue(next,out var bytes)){
       if(frames.Count<2&&Now-lastArrival<.04f)return;
       lost++;bytes=Array.Empty<byte>();
@@ -53,13 +47,16 @@ namespace Harameya.Online {
       int length=decoder.Decode(bytes.AsSpan(),block.AsSpan(),Samples,false);
       if(length!=Samples)continue;
       decoded++;
-      lock(ring)foreach(float value in block)ring[write++%ring.Length]=value;
+      sink.Enqueue(block);
      }catch(Exception){decoder.ResetState();}
     }
    }
    public void Dispose(){
-    source.Stop();UnityEngine.Object.Destroy(source);UnityEngine.Object.Destroy(filter);UnityEngine.Object.Destroy(clip);
-    decoder.Dispose();frames.Clear();lock(ring){read=write=0;}
+    if(source)source.Stop();
+    if(sink)UnityEngine.Object.Destroy(sink);
+    if(filter)UnityEngine.Object.Destroy(filter);
+    if(source)UnityEngine.Object.Destroy(source);
+    decoder.Dispose();frames.Clear();
    }
   }
   IOpusEncoder encoder;
@@ -88,8 +85,8 @@ namespace Harameya.Online {
   }
   bool Speaking(Member m)=>m.talk!=null&&Now<m.talk.speaking;
   void StopMic(){
-   if(activeDevice!=null){Microphone.End(activeDevice);activeDevice=null;}
-   if(mic)Destroy(mic);mic=null;micRead=0;txUntil=0;
+   if(activeDevice!=null){string old=activeDevice;activeDevice=null;if(Array.IndexOf(Microphone.devices,old)>=0)Microphone.End(old);}
+   if(mic)Destroy(mic);mic=null;Array.Clear(input,0,input.Length);micRead=0;txUntil=0;
   }
   void FlushVoice(){
    StopMic();foreach(var m in members.Values)Silence(m);
@@ -107,6 +104,7 @@ namespace Harameya.Online {
     activeDevice=devices[device%devices.Length];mic=Microphone.Start(activeDevice,true,1,Rate);
     if(!mic||mic.channels!=1||mic.frequency!=Rate){StopMic();enabledMic=false;notice="Input unavailable. Use text.";noticeEnd=Now+4;}return;
    }
+   if(Array.IndexOf(Microphone.devices,activeDevice)<0){StopMic();enabledMic=monitor=false;return;}
    int end=Microphone.GetPosition(activeDevice);
    if(end<0||!Microphone.IsRecording(activeDevice)){StopMic();enabledMic=false;return;}
    int available=(end-micRead+mic.samples)%mic.samples;
@@ -159,7 +157,7 @@ namespace Harameya.Online {
    }
   }
   void Play(Member speaker,int seq,byte[] data){
-   if(muteAll||speaker.muted||!speaker.motor||!Playing||panel&&!monitor)return;
+   if(muteAll||speaker.muted||!speaker.motor||!Playing||panel||map)return;
    if(speaker.talk==null)speaker.talk=new Talk(speaker==Me?speaker.motor.transform:speaker.mouth);
    speaker.talk.Add(seq,data);
   }

@@ -8,6 +8,7 @@ namespace Harameya.Online {
   Camera view;
   GameObject district;
   Transform stand,goods,loose,preview;
+  Light portrait;AudioClip step;float stride;
   int previewFace=-1;
   AudioClip alarmClip;
   Vector3 oldPos;Quaternion oldRot;
@@ -61,6 +62,14 @@ namespace Harameya.Online {
    Block(t,new(.145f,y+.023f,-.06f),new(.1f,.006f,.1f),0xa93422);
   }
   void Layout(){
+   portrait=Root("Ledger lamp",Vector3.zero).gameObject.AddComponent<Light>();
+   portrait.range=3;portrait.color=new Color(1,.84f,.66f);portrait.intensity=2.3f;
+   var rng=new System.Random(441);var sound=new float[2350];float rumble=0;
+   for(int j=0;j<sound.Length;j++){
+    rumble=Mathf.Lerp(rumble,(float)rng.NextDouble()-.5f,.22f);
+    sound[j]=(rumble+.08f*Mathf.Sin(j*.026f))*Mathf.Exp(-j/545f);
+   }
+   step=AudioClip.Create("Sole",sound.Length,1,16000,false);step.SetData(sound,0);
    Vector3 m=FilmLink.Find("Market").position;
    var life=FilmLink.Find("MarketLife");
    if(life&&life.Find("Witness") is Transform w)m=ClearSpot(w.position+w.forward*2);
@@ -97,8 +106,18 @@ namespace Harameya.Online {
    if(prefab)t=Instantiate(prefab,parent).transform;
    else if(cast.TryGetValue(index,out var original)){
     actor=Instantiate(original,parent);t=actor.transform;
-    actor.SetBodyVisible(true);if(actor.Handcuffs)actor.Handcuffs.gameObject.SetActive(false);
-    if(actor.Skeleton)actor.Skeleton.ResetToBindPose();
+    actor.SetBodyVisible(true);if(actor.Handcuffs)actor.Handcuffs.SetCuffed(false);
+    if(actor.Skeleton){
+     actor.Skeleton.ResetToBindPose();
+     var collar=GameObject.CreatePrimitive(PrimitiveType.Sphere);
+     collar.GetComponent<Collider>().enabled=false;Destroy(collar.GetComponent<Collider>());
+     collar.transform.SetParent(actor.Skeleton.Neck,false);collar.transform.localPosition=new(0,.009f,-.007f);
+     collar.transform.localScale=new(.121f,.147f,.117f);
+     if(!paint.TryGetValue(-1,out var skin)){
+      skin=new Material(Shader.Find("Universal Render Pipeline/Lit")){color=new Color(.46f,.27f,.19f)};paint[-1]=skin;
+     }
+     collar.GetComponent<Renderer>().sharedMaterial=skin;actor.NeckInsert=collar;
+    }
    }else{
     t=Root(Names[index]+" stand-in",Vector3.zero);t.SetParent(parent,false);
     Block(t,new(0,.85f,0),new(.44f,1.52f,.28f),0x345050);
@@ -133,10 +152,10 @@ namespace Harameya.Online {
      if(preview)Destroy(preview.gameObject);
      preview=Model(selected,transform,out _);previewFace=selected;
     }
-    preview.gameObject.SetActive(true);preview.position=dispatch+Vector3.back*4;preview.rotation=Quaternion.Euler(0,201,0);
+    portrait.enabled=true;preview.gameObject.SetActive(true);preview.position=dispatch+Vector3.back*4;preview.rotation=Quaternion.Euler(0,189,0);portrait.transform.position=preview.position+new Vector3(-.88f,2.09f,-1.1f);
     view.fieldOfView=33;view.transform.SetPositionAndRotation(preview.position+new Vector3(-.43f,1.48f,-1.52f),Quaternion.identity);return;
    }
-   if(preview)preview.gameObject.SetActive(false);
+   portrait.enabled=false;if(preview)preview.gameObject.SetActive(false);
    view.fieldOfView=71;
    foreach(var m in members.Values)if(m!=Me&&m.online&&m.motor){
     if(!host){
@@ -151,6 +170,7 @@ namespace Harameya.Online {
      m.visual.SendMessage("SetPeerSpeech",Speaking(m)?1f:0f,SendMessageOptions.DontRequireReceiver);
     }
    }
+   stride+=Me.velocity.magnitude*dt;if(stride>2){stride=0;AudioSource.PlayClipAtPoint(step,Me.pos,.44f);}
    var eye=Me.pos+Vector3.up*(1.58f+.019f*Mathf.Sin(Now*12)*Mathf.Clamp01(Me.velocity.magnitude));
    view.transform.SetPositionAndRotation(eye,Quaternion.Euler(pitch,Me.yaw,0));
    if(carrier!=0&&members.TryGetValue(carrier,out var c)){

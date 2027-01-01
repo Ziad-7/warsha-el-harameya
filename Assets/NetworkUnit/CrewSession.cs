@@ -26,6 +26,12 @@ namespace Harameya.Online {
     chatOpen=focusChat=true;direct=Input.GetKeyDown(KeyCode.P);entry="";recipient=0;
     if(direct)NextPerson();StopMic();
    }
+   if(!inside&&!pending){
+    if(Input.GetKeyDown(KeyCode.F1))Connect(true);
+    if(Input.GetKeyDown(KeyCode.F2))Connect(false);
+    if(Input.GetKeyDown(KeyCode.PageUp))selected=(selected+6)%7;
+    if(Input.GetKeyDown(KeyCode.PageDown))selected=(selected+1)%7;
+   }
    bool active=Playing&&Me!=null&&!chatOpen&&!map&&!panel&&Application.isFocused;
    CursorMode();
    Vector2 axis=default;bool running=false;
@@ -55,7 +61,7 @@ namespace Harameya.Online {
    members.Clear();links.Clear();lastActions.Clear();recent.Clear();ClearHistory();
    if(host||reason==""){ticket=secret="";}
    inside=pending=host=panel=chatOpen=map=showCode=enabledMic=false;
-   round=Round.Lobby;epoch=tick=latest=local=nextId=reader=carrier=known=0;
+   round=Round.Lobby;epoch=tick=latest=local=nextId=reader=carrier=0;known=-1;
    error=reason;failure=null;entry=notice="";noticeEnd=0;
   }
   public void Leave(){if(closed)return;Close();Destroy(gameObject);}
@@ -69,7 +75,7 @@ namespace Harameya.Online {
    }
    Cursor.lockState=oldLock;Cursor.visible=oldCursor;Application.runInBackground=oldFocus;
    foreach(var mat in paint.Values)Destroy(mat);
-   if(alarmClip)Destroy(alarmClip);if(font)Destroy(font);
+   if(step)Destroy(step);if(alarmClip)Destroy(alarmClip);if(font)Destroy(font);
   }
  }
 }

@@ -129,6 +129,7 @@ namespace Harameya.Online {
   string failure;
   void Gone(NetPeer p,DisconnectInfo info){
    if(!host){
+    if(failure!=null)return;
     failure=inside?"Host disconnected. Rejoin or return to title.":"Timed out. Check the private network and invitation.";
     var data=info.AdditionalData;
     if(data!=null&&data.AvailableBytes>0&&data.AvailableBytes<=64)failure=Encoding.ASCII.GetString(data.GetRemainingBytes());
@@ -185,7 +186,7 @@ namespace Harameya.Online {
   void ReadRoster(BinaryReader r){
    int revision=r.ReadInt32();bool fresh=epoch!=revision;epoch=revision;
    round=(Round)r.ReadByte();clock=r.ReadSingle();reader=r.ReadInt32();carrier=r.ReadInt32();paper=Get(r);
-   wrong=r.ReadInt32();int count=r.ReadByte();if(count>4)throw new InvalidDataException();
+   int prevWrong=wrong;wrong=r.ReadInt32();if(!fresh&&wrong>prevWrong)Alarm();int count=r.ReadByte();if(count>4)throw new InvalidDataException();
    if(fresh){known=-1;inputNo=0;ClearHistory();FlushVoice();chatOpen=panel=false;}
    var removed=new List<int>(members.Keys);
    for(int i=0;i<count;i++){

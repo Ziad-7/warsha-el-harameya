@@ -33,11 +33,11 @@ namespace Harameya.Online{
     address=GUI.TextField(new Rect(x,y+244,471,36),address,15,field);
     Label(x,y+290,"INVITATION    /    Only needed to join",15);
     secret=GUI.PasswordField(new Rect(x,y+324,471,36),secret,'*',22,field);
-    if(Btn(x,y+378,228,"Host room",true))Connect(true);
-    if(Btn(x+240,y+378,231,"Join room"))Connect(false);
+    if(Btn(x,y+378,228,"F1    Host room",true))Connect(true);
+    if(Btn(x+240,y+378,231,"F2    Join room"))Connect(false);
     GUI.enabled=true;
     Label(x,y+428,pending?"Checking invitation…":error!=""?error:"Use a trusted LAN or encrypted private tunnel.",15,true);
-    Label(x,y+468,"Voice starts off. No microphone required.",15);
+    Label(x,y+468,"PgUp / PgDn    Portrait         Voice starts off.",15);
     if(pending&&Btn(x,y+530,220,"Cancel"))ResetRoom("");
    }else{
     for(int i=0;i<4;i++)Fill(new Rect(x,y+121+42*i,470,36),new Color(.12f,.23f,.22f));
@@ -91,7 +91,7 @@ namespace Harameya.Online{
    if((view.transform.position-p).sqrMagnitude>range*range||Blocked(view.transform.position,p))return;
    var screen=view.WorldToViewportPoint(p);
    if(screen.z<0||screen.x<0||screen.x>1||screen.y<0||screen.y>1)return;
-   float x=screen.x*width,y=(1-screen.y)*height;
+   float x=screen.x*width,y=(1-screen.y)*height;if(y>height-67)return;
    text.fontSize=16;float w=text.CalcSize(new GUIContent(title)).x+20;
    Card(x-w*.5f,y-16,w,32);Label(x-w*.5f+10,y-16,title,16);
   }
@@ -120,7 +120,7 @@ namespace Harameya.Online{
    Card(22,height-57,680,40);Label(40,height-54,monitor?"LOCAL CHECK   /   Nothing sent":Now<txUntil?"●  TRANSMITTING":"Y   Nearby      P   Private      M   Bearings      Esc   Crew      "+(enabledMic&&!muteAll?ptt+"   Talk":"Mic off"),16,true);
    if(Now<textUntil){
     int i=0;foreach(string line in recent){
-     float top=height-396+76*i++;Card(22,top,650,72);text.normal.textColor=Ivory;text.fontSize=16;text.wordWrap=true;GUI.Label(new Rect(34,top+4,628,66),line,text);text.wordWrap=false;
+     float top=height-230-76*i++;Card(22,top,580,67);text.normal.textColor=Ivory;text.fontSize=16;text.wordWrap=true;GUI.Label(new Rect(34,top+3,565,64),line,text);text.wordWrap=false;
     }
    }
    if(chatOpen){
@@ -142,7 +142,7 @@ namespace Harameya.Online{
     Label(x+23,y+211,$"Position   {Me.pos.x:F0}, {Me.pos.z:F0}       Bearing   {Me.yaw:F0}°",18,true);
     Label(x+23,y+258,"North 0°      East 90°      M to close",16);
    }
-   if(panel)Options();
+   if(panel){Options();if(Now<noticeEnd)Label(width/2-225,height/2+117,notice,16,true);}
   }
   void OnGUI(){
    if(!opened||closed)return;
