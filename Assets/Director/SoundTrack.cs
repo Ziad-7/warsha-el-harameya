@@ -47,7 +47,7 @@ public partial class Director {
         if(rehearsal){
             if(Cross(13.15f)||Cross(27))fx.PlayOneShot(horn,.55f);
             for(int j=0;j<6;j++)if(Cross(25.7f+j*1.27f))fx.PlayOneShot(bell,.33f);
-            if(Cross(39.1f)||Cross(39.52f)||Cross(40.28f))fx.PlayOneShot(knock);
+            if(Cross(39f)||Cross(39.8f)||Cross(40.6f))fx.PlayOneShot(knock);
         }
     }else{
         if(Cross(7))Speak(7,3);
@@ -61,9 +61,11 @@ public partial class Director {
     float t=ShotTime;
     bool silent=Stage==Phase.Intro&&(t<6||t>=33.45f&&t<46)||Stage==Phase.Finale&&t>11.8f;
     float score=silent?0:Stage==Phase.Menu?.76f:Stage==Phase.Play?(Alarm?.65f:.25f):.53f;
+    if(flat)score=.087f;
     music.pitch=Stage==Phase.Play&&Alarm?1.06f:1;
-    music.volume=MoveTowards(music.volume,scoreGain*score*(line>0?.46f:1),dt*(silent?2.4f:line>0?1.4f:.58f));
+    music.volume=MoveTowards(music.volume,scoreGain*score*(line>0||messageLeft>0||phoning?.36f:1),dt*(silent?2.4f:line>0?1.4f:.58f));
     float rain=Stage==Phase.Menu?.61f:rehearsal?(Stage==Phase.Intro&&t<15?.04f:Stage==Phase.Play&&exited?.48f:.31f):0;
+    if(flat)rain=.09f+.21f*InverseLerp(0,3,foot.z);
     weather.volume=MoveTowards(weather.volume,rain*weatherGain,dt*.5f);
     voice.volume=voiceGain;fx.volume=weatherGain;
  }

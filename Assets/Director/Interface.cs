@@ -16,7 +16,12 @@ public partial class Director {
     if(failed)return new[]{"RETRY CHECKPOINT","MAIN MENU"};
     if(Paused)return HaveSave?new[]{"RESUME","RETRY CHECKPOINT","SETTINGS","MAIN MENU"}:new[]{"RESUME","SETTINGS","MAIN MENU"};
     if(Stage==Phase.Results)return new[]{"PLAY AGAIN","MAIN MENU"};
-    return HaveSave?new[]{"NEW GAME","CONTINUE","MISSION SELECT","SETTINGS","CREDITS","QUIT"}:new[]{"NEW GAME","MISSION SELECT","SETTINGS","CREDITS","QUIT"};
+    var items=new List<string>{"NEW GAME"};
+    if(HaveSave)items.Add("CONTINUE");
+    items.Add("SAFEHOUSE");
+    if(crewAsset)items.Add("CREW");
+    items.AddRange(new[]{"MISSION SELECT","SETTINGS","CREDITS","QUIT"});
+    return items.ToArray();
  }
  void ReadSettings(){
     captionSize=Clamp(PlayerPrefs.GetInt(profile+"CaptionSize",1),0,2);
@@ -30,6 +35,8 @@ public partial class Director {
  void Pick(int d=1){
     Click();var key=Rows()[row];
     switch(key){
+        case "CREW":BeginCrew(crewAsset);return;
+        case "SAFEHOUSE":EnterFlat();return;
         case "RESUME":Pause(false);return;
         case "01    THE LAST FERRY":case "NEW GAME":case "PLAY AGAIN":Load();return;
         case "CONTINUE":case "RETRY CHECKPOINT":Load(true);return;
@@ -66,7 +73,7 @@ public partial class Director {
  float Scale=>Min(Screen.width/1280f,Screen.height/720f);
  float Left=>(Screen.width/Scale-1280)*.5f;
  float Top=>(Screen.height/Scale-720)*.5f;
- int RowHeight=>panel==2?41:48;
+ int RowHeight=>panel==2?41:Stage==Phase.Menu?41:48;
  int StartY=>panel==2?169:panel==1?451:panel==3?523:failed?380:Stage==Phase.Results?455:Paused?275:300;
  void Navigate(){
     if(review)return;
@@ -98,7 +105,7 @@ public partial class Director {
     if(tex){GUI.color=tint;GUI.DrawTexture(new Rect(x,y,w,h),tex,ScaleMode.ScaleToFit);GUI.color=Color.white;}
  }
  void OnGUI(){
-    if(Event.current.type!=EventType.Repaint)return;
+    if(crewActive||Event.current.type!=EventType.Repaint)return;
     var old=GUI.matrix;
     GUI.matrix=Matrix4x4.TRS(new Vector3(Left,Top)*Scale,Quaternion.identity,Vector3.one*Scale);
     if(busy){
@@ -108,12 +115,14 @@ public partial class Director {
         Text(94,604,860,34,loadNote,20,paper);
         Box(94,656,1092,2,new Color(1,1,1,.2f));Box(94,656,1092*loaded,2,gold);
     }
+    else if(flat)FlatHud();
     else if(inMap)DrawPlan();
     else if(Paused||Stage==Phase.Menu||Stage==Phase.Results)DrawMenu();
     else DrawStory();
     GUI.matrix=old;
  }
  void DrawMenu(){
+    if(crewError!=null)Text(635,536,600,44,crewError,17,gold);
     bool home=Stage==Phase.Menu&&!Paused;
     if(!home)Box(-Left,-Top,1280+2*Left,720+2*Top,new Color(0,.026f,.04f,.73f));
     for(int i=0;i<100;i++){
@@ -154,9 +163,10 @@ public partial class Director {
             Box(646,254,492,300,ink);
             Box(646,254,4,300,gold);
             Text(680,269,421,32,"FIELD NOTES     /     CONTROLS",15,gold);
-            Text(680,306,425,218,"M    Street map           E    Use / enter / exit\nSHIFT    Run     CTRL    Crouch     SPACE    Vault\nQ    Tools          F    Use          G    Stow tool\nX    Stow case              1–3    Guns     R    Reload\nV    Driver view            H    Lights      B    Wipers\nSPACE    Handbrake while driving",16,paper);
+            Text(680,306,425,218,"M    Street map           E    Use / enter / exit\nSHIFT    Run     CTRL    Crouch     SPACE    Vault\nQ    Tools          F    Use          G    Stow tool\nX    Stow case              1–3    Guns     R    Reload\nV    Driver view            H    Lights      B    Wipers\nP    Phone on foot       SPACE    Handbrake",16,paper);
         }else if(Stage==Phase.Results&&panel==0){
             Text(96,196,840,96,CaseTaken?"You brought Hesham home with the money.\nSeif counts it twice. Gomaa won't look at him.":"You left the money for Hesham.\nSeif rides home in silence.",23,paper);
+            MessageBox(EndingNote((int)lead),364);
             Text(96,312,730,48,$"{FloorToInt(elapsed/60):00}:{(int)elapsed%60:00}     /     {(Alarm?"ALARM RAISED":"UNDETECTED")}     /     {(CaseTaken?"PAYROLL TAKEN":"CASE LEFT BEHIND")}",17,gold);
         }
     }
@@ -189,7 +199,7 @@ public partial class Director {
             Box(1015,89,225*Clamp01(timer/150),3,gold);
             Text(1015,41,225,48,warning>0?"LAST CALL":$"FERRY      {seconds/60:00}:{seconds%60:00}",19,urgent?paper:gold,true);
         }
-        if(hint>0&&!Rescued){Box(42,115,262,32,ink);Text(62,115,242,32,"M     OPEN STREET MAP",14,gold);}
+        if(hint>0&&!Rescued){Box(42,115,262,32,ink);Text(62,115,242,32,"M   MAP      P   PHONE",14,gold);}
         if(noticeAge>0){Box(451,135,378,37,ink);Text(451,135,378,37,notice,17,gold,true);}
     }else{
         float bar=Stage==Phase.Intro?76*(1-SmoothStep(0,1,InverseLerp(54,59,ShotTime))):76;
@@ -203,6 +213,11 @@ public partial class Director {
     }
     if(Stage==Phase.Finale&&ShotTime>13.6f){
         Text(0,310,1280,84,CaseTaken?"Seif counts the notes. Hesham counts the knocks.":"The case stays on the quay. This time, nobody lets go.",21,paper,true);
+    }
+    if(Stage==Phase.Play){
+        if(phoning)Text(301,654,636,37,"↑ ↓   Browse    ENTER   OK    BACKSPACE   Back    L   Size    P   Stow",15,paper,true);
+        else if(ringLeft>0)Text(448,182,390,38,"P     INCOMING    /    SEIF",18,gold,true);
+        if(messageLeft>0&&line==0&&warning<=0)MessageBox(message,phoning?116:570);
     }
     if(line>0&&subtitles!=2){
         if(Stage==Phase.Play){

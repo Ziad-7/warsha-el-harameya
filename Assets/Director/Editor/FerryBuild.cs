@@ -27,7 +27,11 @@ namespace Harameya.Film.Editor {
         foreach(var id in new[]{"Latin","Title","Job","ElMarsa","Contact16","Contact33","Contact36","PlanTitle","PlanRail","PlanBridge","PlanStamp","PlanTip","PlanDot","PlanRing","PlanYard","PlanNile","PlanFerry","PlanScale","PlanMill","PlanMarket","PlanCorniche"}.Concat(Enumerable.Range(1,11).Select(i=>"Line"+i.ToString("00"))))
             if(!Resources.Load<Texture2D>("Ferry/"+id))errors.Add("Missing lettering "+id);
         foreach(var id in new[]{"Score","Rain"})if(!Resources.Load<AudioClip>("Ferry/"+id))errors.Add("Missing audio "+id);
-        foreach(var id in new[]{"Mirror","Print","Glass"})if(!Resources.Load<Shader>("Ferry/"+id))errors.Add("Missing shader "+id);
+        foreach(var id in new[]{"Mirror","Print","Glass","Apartment"})if(!Resources.Load<Shader>("Ferry/"+id))errors.Add("Missing shader "+id);
+        foreach(var id in new[]{"Delivery","Glyphs"})
+            if(!Resources.Load<TextAsset>("Ferry/"+id))errors.Add("Missing data "+id);
+        foreach(var id in new[]{"December","Scarf","Kilim","Docket","GateNote","LoadNote","Tiles","LocalTV0","LocalTV1","LocalTV2"}.Concat(Enumerable.Range(1,16).Select(i=>"Delivery"+i.ToString("00"))))
+            if(!Resources.Load<Texture2D>("Ferry/"+id))errors.Add("Missing prop "+id);
         foreach(var key in Director.Modules){
             var go=Resources.Load<GameObject>("Film/"+key);
             if(!go||!go.activeSelf){errors.Add("Missing or inactive Film/"+key);continue;}
