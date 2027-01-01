@@ -31,6 +31,7 @@ namespace Harameya.District
         public Transform streetStops;
         public Transform mapStreets;
         public Transform mapBlocks;
+        public Transform marketLife;
 
         [Header("Inactive Vehicle Templates")]
         public Transform sedanModel;
@@ -58,9 +59,37 @@ namespace Harameya.District
         bool sentCrossingClear;
         Vector3 ferryRestPos;
         bool capturedFerryRest;
+        bool batchedRuntime;
         Quaternion[] ropeRestRot;
         static readonly int WakeProp = Shader.PropertyToID("_WakeAmount");
         static readonly int FerryPosProp = Shader.PropertyToID("_FerryPos");
+
+        void Start()
+        {
+            ApplyRuntimeStaticBatching();
+        }
+
+        void ApplyRuntimeStaticBatching()
+        {
+            if (batchedRuntime) return;
+            batchedRuntime = true;
+            var geo = transform.Find("Geometry");
+            if (!geo) return;
+            var list = new System.Collections.Generic.List<GameObject>(1024);
+            void Collect(Transform t)
+            {
+                if (!t || t == ferryDeck || t == yellowTrain || t == convoyTruck || t == convoyEscortCar) return;
+                string n = t.name;
+                if (n.StartsWith("Pry_") || n.StartsWith("GateLeaf") || n.StartsWith("MooringRope") || n.StartsWith("Barrier") || n == "NileWater") return;
+                if (t.GetComponent<LODGroup>()) return;
+                if (t.TryGetComponent<MeshFilter>(out var mf) && mf.sharedMesh && mf.sharedMesh.isReadable && t.TryGetComponent<MeshRenderer>(out var mr) && mr.sharedMaterial && mr.sharedMaterial.renderQueue < 2500)
+                    list.Add(t.gameObject);
+                for (int i = 0; i < t.childCount; i++) Collect(t.GetChild(i));
+            }
+            Collect(geo);
+            if (list.Count > 1)
+                StaticBatchingUtility.Combine(list.ToArray(), geo.gameObject);
+        }
 
         void OnEnable()
         {
@@ -82,6 +111,7 @@ namespace Harameya.District
             RegisterIfSet("StreetStops", streetStops);
             RegisterIfSet("MapStreets", mapStreets);
             RegisterIfSet("MapBlocks", mapBlocks);
+            RegisterIfSet("MarketLife", marketLife);
 
             RegisterIfSet("SedanModel", sedanModel);
             RegisterIfSet("VanModel", vanModel);

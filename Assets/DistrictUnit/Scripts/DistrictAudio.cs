@@ -31,6 +31,10 @@ namespace Harameya.District
         public AudioSource ferryIdle;
         public AudioSource ferryHorn;
         public AudioSource thunderSource;
+        public AudioSource grocerRoom;
+        public AudioSource repairRoom;
+        public AudioSource marketVent;
+        public AudioSource unloadingDistant;
 
         [Header("Zone References")]
         public InteriorZone[] interiors;
@@ -74,7 +78,7 @@ namespace Harameya.District
         void CacheLandmarks()
         {
             if (spatialLandmarks != null && spatialLandmarks.Length > 0) return;
-            spatialLandmarks = new[] { trainWheels, textileLoomA, textileLoomB, marketAmbience, generatorHum, riverSlap, dockChain, bakeryOven, workshopClink, ferryIdle };
+            spatialLandmarks = new[] { trainWheels, textileLoomA, textileLoomB, marketAmbience, generatorHum, riverSlap, dockChain, bakeryOven, workshopClink, ferryIdle, grocerRoom, repairRoom, marketVent, unloadingDistant };
             landmarkBaseVol = new float[spatialLandmarks.Length];
             landmarkFilters = new AudioLowPassFilter[spatialLandmarks.Length];
             landmarkCurrentLpf = new float[spatialLandmarks.Length];
@@ -115,6 +119,10 @@ namespace Harameya.District
             EnsureLoopPlaying(bakeryOven);
             EnsureLoopPlaying(workshopClink);
             EnsureLoopPlaying(ferryIdle);
+            EnsureLoopPlaying(grocerRoom);
+            EnsureLoopPlaying(repairRoom);
+            EnsureLoopPlaying(marketVent);
+            EnsureLoopPlaying(unloadingDistant);
             // Randomize start times so loops never phase-lock
             RandomizeOffset(textileLoomB, 0.37f);
             RandomizeOffset(rainMetalRoof, 0.51f);
@@ -124,6 +132,10 @@ namespace Harameya.District
             RandomizeOffset(bakeryOven, 0.42f);
             RandomizeOffset(workshopClink, 0.71f);
             RandomizeOffset(ferryIdle, 0.13f);
+            RandomizeOffset(grocerRoom, 0.22f);
+            RandomizeOffset(repairRoom, 0.58f);
+            RandomizeOffset(marketVent, 0.41f);
+            RandomizeOffset(unloadingDistant, 0.77f);
         }
 
         void OnStageChanged(Phase stage)

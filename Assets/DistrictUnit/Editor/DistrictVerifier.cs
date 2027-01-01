@@ -98,6 +98,14 @@ namespace Harameya.District.Editor
             var zones = inst.GetComponentsInChildren<InteriorZone>(true);
 
             Check(defaultMats == 0, $"Zero Default-Material renderers (found {defaultMats})");
+
+            // Zero null MeshFilter.sharedMesh check (catches unsaved runtime meshes in prefabs)
+            int nullMeshes = 0;
+            foreach (var mf in inst.GetComponentsInChildren<MeshFilter>(true))
+            {
+                if (!mf.sharedMesh) { nullMeshes++; sb.AppendLine($"    NULL MESH: {mf.name}"); }
+            }
+            Check(nullMeshes == 0, $"Zero null MeshFilter.sharedMesh assets (found {nullMeshes})");
             Check(pryGates >= 2, $"Pryable route shortcuts present ({pryGates})");
             Check(zones.Length >= 6, $"Enterable/sheltered zones >= 6 ({zones.Length})");
             Check(FindByName(inst.transform, "Parking")?.childCount >= 24, $"Parking bays >= 24 ({FindByName(inst.transform, "Parking")?.childCount ?? 0})");
@@ -280,6 +288,93 @@ namespace Harameya.District.Editor
             var pryMkt = FindByName(inst.transform, "Pry_MarketAlleyDoor");
             Check(pryMill && pryMill.TryGetComponent<BoxCollider>(out var pmc) && pmc.enabled, "Pry_MillSideGate has enabled BoxCollider");
             Check(pryMkt && pryMkt.TryGetComponent<BoxCollider>(out var pkmc) && pkmc.enabled, "Pry_MarketAlleyDoor has enabled BoxCollider");
+
+            // 7. Phase 3 MarketLife Contract, GateLeaf +90 deg sweep, trolley path & continuous interiors!
+            var ml = FindByName(inst.transform, "MarketLife");
+            Check(ml != null, "MarketLife root exists");
+            if (ml)
+            {
+                string[] mlNames = { "BreadQueue", "UnloadStart", "UnloadEnd", "Witness", "Lookout", "FuseBox", "GateLeaf", "GateUse", "PickupStop", "RoofWatch", "StairDoor" };
+                int missingMl = 0, nonEmptyMl = 0;
+                foreach (var mn in mlNames)
+                {
+                    var child = ml.Find(mn);
+                    if (!child) { missingMl++; sb.AppendLine($"    MISSING MarketLife.{mn}"); continue; }
+                    if (mn != "GateLeaf")
+                    {
+                        if (child.childCount > 0 || child.GetComponent<Renderer>() || child.GetComponent<Collider>())
+                        { nonEmptyMl++; sb.AppendLine($"    NON-EMPTY MarketLife.{mn}"); }
+                    }
+                }
+                Check(missingMl == 0 && nonEmptyMl == 0, $"MarketLife exact 11 direct children, 10 empty (missing={missingMl}, nonEmpty={nonEmptyMl})");
+
+                // GateLeaf closed blocking check + +90 deg local Y open recess sweep
+                var gl = ml.Find("GateLeaf");
+                if (gl)
+                {
+                    var gcol = gl.GetComponent<BoxCollider>();
+                    Check(gcol != null && gcol.enabled, "GateLeaf has enabled blocking BoxCollider");
+                    bool closedBlocks = Physics.CheckCapsule(new Vector3(-123.6f, 0.45f, -16.8f), new Vector3(-123.6f, 1.65f, -16.8f), 0.30f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+                    var closedRot = gl.localRotation;
+                    gl.localRotation = closedRot * Quaternion.Euler(0f, 90f, 0f);
+                    Physics.SyncTransforms();
+                    bool openClear = !Physics.CheckCapsule(new Vector3(-123.6f, 0.45f, -16.8f), new Vector3(-123.6f, 1.65f, -16.8f), 0.30f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+                    bool openWestClear = !Physics.CheckCapsule(new Vector3(-125.0f, 0.45f, -16.8f), new Vector3(-125.0f, 1.65f, -16.8f), 0.30f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+                    bool openEastClear = !Physics.CheckCapsule(new Vector3(-122.4f, 0.45f, -16.8f), new Vector3(-122.4f, 1.65f, -16.8f), 0.30f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+                    gl.localRotation = closedRot;
+                    Physics.SyncTransforms();
+                    Check(closedBlocks && openClear && openWestClear && openEastClear, $"GateLeaf blocks closed ({closedBlocks}) & +90° local Y opens cleanly two-way (mid={openClear}, W={openWestClear}, E={openEastClear})");
+                }
+
+                // Trolley swept path UnloadStart -> UnloadEnd
+                var us = ml.Find("UnloadStart");
+                var ue = ml.Find("UnloadEnd");
+                int trolleyHits = 0;
+                if (us && ue)
+                {
+                    int steps = 12;
+                    for (int s = 0; s <= steps; s++)
+                    {
+                        Vector3 p = Vector3.Lerp(us.position, ue.position, s / (float)steps);
+                        if (Physics.CheckBox(p + Vector3.up * 0.85f, new Vector3(0.45f, 0.65f, 0.70f), Quaternion.identity, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                            trolleyHits++;
+                    }
+                }
+                Check(trolleyHits == 0, $"Trolley path UnloadStart->UnloadEnd clear ({trolleyHits} hits)");
+
+                // Continuous interior walk/crouch checks: MarketGrocer (z=-42..-28) & MarketRepairShop (z=-12..2)
+                int grocerHits = 0, repairHits = 0;
+                for (float gz = -43f; gz <= -27f; gz += 1.0f)
+                    if (Physics.CheckCapsule(new Vector3(-129f, 0.45f, gz), new Vector3(-129f, 1.65f, gz), 0.28f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                        grocerHits++;
+                for (float rz = -13f; rz <= 3f; rz += 1.0f)
+                    if (Physics.CheckCapsule(new Vector3(-129.5f, 0.45f, rz), new Vector3(-129.5f, 1.65f, rz), 0.28f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                        repairHits++;
+                Check(grocerHits == 0 && repairHits == 0, $"Continuous interiors capsule-clear (MarketGrocer={grocerHits}, MarketRepairShop={repairHits})");
+
+                // MarketApproachShade & StairDoor passability + Steel_MarketStairs crouch (0.95m) & standing (1.65m) clearances up to RoofWatch (x=-87.7, clear of railway!)
+                bool shadeClear = !Physics.CheckCapsule(new Vector3(-110f, 0.45f, -47f), new Vector3(-110f, 1.65f, -47f), 0.30f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+                bool stairDoorClear = !Physics.CheckCapsule(new Vector3(-87.7f, 0.45f, 25f), new Vector3(-87.7f, 1.65f, 25f), 0.30f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+                int stairStandHits = 0, stairCrouchHits = 0;
+                for (int s = 0; s <= 10; s++)
+                {
+                    float u = s / 10f;
+                    Vector3 foot = Vector3.Lerp(new Vector3(-87.7f, 0f, 26f), new Vector3(-87.7f, 3.8f, 33f), u);
+                    // Clear above tread by 0.48m to allow step surface beneath capsule
+                    if (Physics.CheckCapsule(foot + Vector3.up * 0.48f, foot + Vector3.up * 1.65f, 0.26f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                        stairStandHits++;
+                    if (Physics.CheckCapsule(foot + Vector3.up * 0.48f, foot + Vector3.up * 0.95f, 0.26f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                        stairCrouchHits++;
+                }
+                bool roofWatchClear = !Physics.CheckCapsule(new Vector3(-87.7f, 4.38f, 44f), new Vector3(-87.7f, 5.55f, 44f), 0.30f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+                Check(shadeClear && stairDoorClear && stairStandHits == 0 && stairCrouchHits == 0 && roofWatchClear,
+                    $"MarketApproachShade/StairDoor/Stairs/RoofWatch clear (shade={shadeClear}, door={stairDoorClear}, standHits={stairStandHits}, crouchHits={stairCrouchHits}, watch={roofWatchClear})");
+
+                // Phase 3 spatial audio emitters check
+                var da = inst.GetComponent<DistrictAudio>();
+                bool p3Audio = da && da.grocerRoom && da.grocerRoom.clip && da.repairRoom && da.repairRoom.clip && da.marketVent && da.marketVent.clip && da.unloadingDistant && da.unloadingDistant.clip;
+                Check(p3Audio, "Phase 3 spatial audio emitters & clips wired (grocer, repair, vent, unloading)");
+            }
             bool hasAsph = false, hasSteel = false, hasWood = false, hasMud = false;
             foreach (var c in inst.GetComponentsInChildren<Collider>(true))
             {

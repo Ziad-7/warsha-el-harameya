@@ -24,8 +24,10 @@ namespace Harameya.District.Editor
         public Material HeadlightMat { get; private set; }
         public Material BrakeLightMat { get; private set; }
         public Material GlassMat { get; private set; }
+        public Material CoachGlassMat { get; private set; }
         public Material VanGlassMat { get; private set; }
         public Material OilDecalMat { get; private set; }
+        public Material WearAtlasMat { get; private set; }
         public Material ShaftMat { get; private set; }
         public Material RainMat { get; private set; }
         public Material SteamMat { get; private set; }
@@ -102,6 +104,19 @@ namespace Harameya.District.Editor
             GlassMat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
             GlassMat.renderQueue = (int)RenderQueue.Transparent;
 
+            CoachGlassMat = GetOrCreate("Mat_CoachGlass", litShader);
+            CoachGlassMat.SetColor("_BaseColor", new Color(0.06f, 0.09f, 0.12f, 0.58f));
+            CoachGlassMat.SetFloat("_Smoothness", 0.72f);
+            CoachGlassMat.SetFloat("_Metallic", 0.12f);
+            CoachGlassMat.SetFloat("_Surface", 1f);
+            CoachGlassMat.SetFloat("_Blend", 0f);
+            CoachGlassMat.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
+            CoachGlassMat.SetInt("_DstBlend", (int)BlendMode.OneMinusSrcAlpha);
+            CoachGlassMat.SetInt("_ZWrite", 0);
+            CoachGlassMat.SetInt("_Cull", (int)CullMode.Off);
+            CoachGlassMat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            CoachGlassMat.renderQueue = (int)RenderQueue.Transparent;
+
             VanGlassMat = GetOrCreate("Mat_VanRearGlass", litShader);
             VanGlassMat.SetColor("_BaseColor", new Color(0.10f, 0.18f, 0.22f, 0.18f));
             VanGlassMat.SetFloat("_Smoothness", 0.55f);
@@ -125,6 +140,17 @@ namespace Harameya.District.Editor
             OilDecalMat.SetInt("_ZWrite", 0);
             OilDecalMat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
             OilDecalMat.renderQueue = (int)RenderQueue.Transparent + 1;
+
+            WearAtlasMat = GetOrCreate("Mat_WearAtlas", unlitPart);
+            var wearTex = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/DistrictUnit/Textures/Surfaces/wear_atlas_albedo.png");
+            if (wearTex) WearAtlasMat.SetTexture("_BaseMap", wearTex);
+            WearAtlasMat.SetColor("_BaseColor", new Color(1f, 1f, 1f, 0.88f));
+            WearAtlasMat.SetFloat("_Surface", 1f);
+            WearAtlasMat.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
+            WearAtlasMat.SetInt("_DstBlend", (int)BlendMode.OneMinusSrcAlpha);
+            WearAtlasMat.SetInt("_ZWrite", 0);
+            WearAtlasMat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            WearAtlasMat.renderQueue = (int)RenderQueue.Transparent + 1;
 
             ShaftMat = GetOrCreate("Mat_LampShaft", unlitPart);
             ShaftMat.SetColor("_BaseColor", new Color(1.0f, 0.72f, 0.36f, 0.055f));
@@ -324,6 +350,7 @@ namespace Harameya.District.Editor
             {
                 m.shader = shader;
             }
+            if (shader == litShader) m.enableInstancing = true;
             return m;
         }
     }

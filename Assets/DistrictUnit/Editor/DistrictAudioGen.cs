@@ -38,6 +38,10 @@ namespace Harameya.District.Editor
             WriteClip(report, "bakery_oven", 3.6f, true, GenBakeryOven);
             WriteClip(report, "workshop_clink", 4.0f, true, GenWorkshopClink);
             WriteClip(report, "ferry_idle", 3.2f, true, GenFerryIdle);
+            WriteClip(report, "grocer_room", 4.0f, true, GenGrocerRoom);
+            WriteClip(report, "repair_room", 4.0f, true, GenRepairRoom);
+            WriteClip(report, "market_vent", 3.6f, true, GenMarketVent);
+            WriteClip(report, "unloading_distant", 4.2f, true, GenUnloadingDistant);
 
             Directory.CreateDirectory("Logs/District");
             File.WriteAllText("Logs/District/audio_levels.txt", report.ToString());
@@ -341,6 +345,82 @@ namespace Harameya.District.Editor
                 lp += (w - lp) * 0.08f;
                 float chug = 0.72f + 0.28f * Mathf.Sin(2 * Mathf.PI * 7.5f * t);
                 d[i] = chug * (Mathf.Sin(2 * Mathf.PI * 42 * t) * 0.44f + Mathf.Sin(2 * Mathf.PI * 84 * t) * 0.22f + lp * 0.22f);
+            }
+            return d;
+        }
+
+        static float[] GenGrocerRoom(float[] d)
+        {
+            var rng = new System.Random(1616);
+            float lp = 0;
+            for (int i = 0; i < d.Length; i++)
+            {
+                float t = i / (float)SampleRate;
+                float w = (float)rng.NextDouble() * 2f - 1f;
+                lp += (w - lp) * 0.05f;
+                // Quiet old upright fridge compressor + warm room tone
+                float hum = Mathf.Sin(2 * Mathf.PI * 100 * t) * 0.26f
+                          + Mathf.Sin(2 * Mathf.PI * 200 * t) * 0.09f
+                          + Mathf.Sin(2 * Mathf.PI * 50 * t) * 0.16f;
+                float air = lp * (0.48f + 0.12f * Mathf.Sin(2 * Mathf.PI * 0.35f * t));
+                d[i] = hum + air;
+            }
+            return d;
+        }
+
+        static float[] GenRepairRoom(float[] d)
+        {
+            var rng = new System.Random(1717);
+            float lp = 0, click = 0;
+            for (int i = 0; i < d.Length; i++)
+            {
+                float t = i / (float)SampleRate;
+                float w = (float)rng.NextDouble() * 2f - 1f;
+                lp += (w - lp) * 0.10f;
+                // Fluorescent ballast + dusty exhaust fan + occasional quiet tool settle
+                float fan = (0.76f + 0.24f * Mathf.Sin(2 * Mathf.PI * 14f * t)) * lp * 0.36f;
+                float ballast = Mathf.Sin(2 * Mathf.PI * 120 * t) * 0.18f + Mathf.Sin(2 * Mathf.PI * 240 * t) * 0.06f;
+                if (rng.NextDouble() > 0.9996) click = 0.42f;
+                click *= 0.991f;
+                d[i] = fan + ballast + click * Mathf.Sin(2 * Mathf.PI * 1480 * t) * 0.35f;
+            }
+            return d;
+        }
+
+        static float[] GenMarketVent(float[] d)
+        {
+            var rng = new System.Random(1818);
+            float lp = 0, lp2 = 0;
+            for (int i = 0; i < d.Length; i++)
+            {
+                float t = i / (float)SampleRate;
+                float w = (float)rng.NextDouble() * 2f - 1f;
+                lp += (w - lp) * 0.16f;
+                lp2 += (lp - lp2) * 0.22f;
+                float wobble = 0.72f + 0.28f * Mathf.Sin(2 * Mathf.PI * 6.5f * t);
+                float duct = Mathf.Sin(2 * Mathf.PI * 78 * t) * 0.18f + Mathf.Sin(2 * Mathf.PI * 156 * t) * 0.07f;
+                d[i] = (lp2 * 0.62f + duct) * wobble;
+            }
+            return d;
+        }
+
+        static float[] GenUnloadingDistant(float[] d)
+        {
+            var rng = new System.Random(1919);
+            float lp = 0, thud = 0, rattle = 0;
+            for (int i = 0; i < d.Length; i++)
+            {
+                float t = i / (float)SampleRate;
+                float w = (float)rng.NextDouble() * 2f - 1f;
+                lp += (w - lp) * 0.09f;
+                // Distant wood crate thump & rolling cart squeak/rattle (non-doubling with Action cues)
+                float ph = t % 2.1f;
+                if (ph < 0.002f) thud = 0.62f;
+                thud *= 0.996f;
+                if (rng.NextDouble() > 0.9994) rattle = 0.38f;
+                rattle *= 0.994f;
+                float roll = (0.5f + 0.5f * Mathf.Sin(2 * Mathf.PI * 1.4f * t)) * lp * 0.24f;
+                d[i] = roll + thud * Mathf.Sin(2 * Mathf.PI * 92 * t) * 0.45f + rattle * (lp * 0.5f + Mathf.Sin(2 * Mathf.PI * 680 * t) * 0.2f);
             }
             return d;
         }
