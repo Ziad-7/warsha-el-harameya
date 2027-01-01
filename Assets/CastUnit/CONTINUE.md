@@ -72,13 +72,13 @@ Bodies: story actor 53–58 k triangles, peer 14 k, civilian 9 k, plus the head 
 
 ## Checked
 
-QA build: 199 checks with `-kit -driveWalk -trip -prints`, 160 with `-survey` at 1080p, save then continue in a second launch, 150 at normal speed. 39 checks on a local stage for peers, crowd and handset. All passed. These use scripted input and jumps between places. Nobody has played the mission by hand on this branch.
+QA build: 199 checks with `-kit -driveWalk -trip -prints`, 160 with `-survey` at 1080p, save then continue in a second launch, 150 at normal speed. 39 checks on a local stage for peers, crowd and handset. All passed. A fresh checkout of commit `0aa4771` (before the last van-acting edit) imported from nothing and passed 158. These use scripted input and jumps between places. Nobody has played the mission by hand on this branch.
 
 ## Known limits
 
 - Hands are on the large side: 20–22 cm.
 - No distance LOD for story actors or peers: a peer close to the camera costs the same as one far away.
-- At 24 pictures a second the recorded film has one 0.3 s gap.
+- The recorded film has no sound and a few short gaps; it is sampled, not a performance measurement.
 
 - The scans have ragged lower edges. At some angles loose strands show behind the jaw (Gomaa, Fathallah) and under the chin (Ziad, Wageeh). Fixing that means editing the scans, which this branch does not do.
 - Seif and Essmat were scanned smiling, so a faint smile survives in tense shots.

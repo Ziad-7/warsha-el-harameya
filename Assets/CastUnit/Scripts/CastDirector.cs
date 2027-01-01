@@ -1015,10 +1015,10 @@ namespace Harameya.Cast
             Vector3 heshamRight = -_prisonVan.right;
 
             Vector3 up = _prisonVan.up, inward = _prisonVan.forward, outward = -inward;
-            // His left hand steadies him on a bar; the chain decides how far the right one can go.
-            rotL = CastSkeleton.Aim(outward + up * .38f + heshamRight * .22f, up - outward * .3f);
-            targetL = CastSkeleton.WristFor(true, rotL.Value, glassCenter - heshamRight * .135f - up * .205f + inward * .035f, .024f, .082f);
-            poseL = HandPoseType.GripSteering;
+            // His left palm rests low on the pane and steadies him; the chain decides how far the right hand can go.
+            rotL = CastSkeleton.Aim(up - heshamRight * .30f + outward * .10f, heshamRight + up * .25f);
+            targetL = glassCenter - heshamRight * .118f - up * .262f + inward * .038f;
+            poseL = HandPoseType.FlatGlassWipe;
             if (wiping)
             {
                 // Open palm flat on the pane, two passes, fingers leaning into the direction of travel.
