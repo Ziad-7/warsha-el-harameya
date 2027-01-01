@@ -36,7 +36,7 @@ namespace Harameya.Online {
    if(order==Order.Restart&&m.id==local){Finish(Round.Lobby);return;}
    if(order==Order.Start&&m.id==local&&!Playing&&Ready){
     epoch++;round=Round.Search;clock=195;carrier=reader=wrong=0;known=-1;solution=Random.Range(0,3);
-    FlushVoice();paper=depot;panel=chatOpen=false;
+    FlushVoice();paper=depot;map=panel=chatOpen=false;ClearHistory();
     int seat=0;
     foreach(var person in members.Values)if(person.online){
      Spawn(person,ClearSpot(dispatch+new Vector3(.65f+seat++*1.05f,0,-3.1f)));
@@ -69,7 +69,7 @@ namespace Harameya.Online {
    }
   }
   void Finish(Round outcome){
-   round=outcome;epoch++;known=-1;carrier=reader=0;FlushVoice();panel=chatOpen=false;
+   round=outcome;epoch++;known=-1;carrier=reader=0;FlushVoice();map=panel=chatOpen=false;
    foreach(var m in members.Values){m.ready=m.id==local;if(m.motor)m.motor.gameObject.SetActive(false);}
    Publish();
   }

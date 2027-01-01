@@ -24,7 +24,7 @@ namespace Harameya.Online {
    if(Playing&&!chatOpen&&!panel&&Input.GetKeyDown(KeyCode.M)){map=!map;FlushVoice();}
    if(Playing&&!panel&&!map&&!chatOpen&&(Input.GetKeyDown(KeyCode.Y)||Input.GetKeyDown(KeyCode.P))){
     chatOpen=focusChat=true;direct=Input.GetKeyDown(KeyCode.P);entry="";recipient=0;
-    if(direct)NextPerson();StopMic();
+    if(direct)NextPerson();monitor=false;StopMic();
    }
    if(!inside&&!pending){
     if(Input.GetKeyDown(KeyCode.F1))Connect(true);

@@ -128,7 +128,7 @@ namespace Harameya.Online{
     if(Btn(32,height-103,172,direct?(members.TryGetValue(recipient,out var target)?"To "+target.Name:"Choose peer"):"Nearby")&&direct)NextPerson();
     GUI.SetNextControlName("crewLine");entry=GUI.TextField(new Rect(214,height-103,468,36),entry,112,field);
     if(focusChat){GUI.FocusControl("crewLine");focusChat=false;}
-    if(Btn(691,height-103,111,"Send")||Event.current.type==EventType.KeyDown&&Event.current.keyCode==KeyCode.Return){
+    if(Btn(691,height-103,111,"Send")||Event.current.rawType==EventType.KeyDown&&Event.current.keyCode==KeyCode.Return){
      if(!direct||recipient!=0)WriteChat(entry,direct?recipient:0);else Tell(Me,"No private recipient");
      chatOpen=false;entry="";
     }

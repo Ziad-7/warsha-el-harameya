@@ -117,10 +117,9 @@ namespace Harameya.Online {
     var peer=q.Accept();if(peer==null)return;
     if(user==null){
      user=new Member{id=++nextId,face=face,ticket=Token()};members.Add(user.id,user);
-     if(Playing)Spawn(user,TeamStart());
     }
     user.online=true;user.link=peer;user.inputNo=0;user.lastMove=0;user.stick=default;user.packets=0;
-    if(user.motor)user.motor.gameObject.SetActive(true);
+    if(Playing)Spawn(user,TeamStart());
     links.Add(peer,user);lastActions.Remove(user.id);
     Send(peer,Pack(Message.Welcome,w=>{w.Write(user.id);WriteText(w,user.ticket);}));
     Publish();if(reader==user.id)Clue(user);
@@ -139,7 +138,7 @@ namespace Harameya.Online {
    links.Remove(p);m.link=null;m.online=m.ready=false;m.until=Now+30;m.stick=default;
    if(m.motor)m.motor.gameObject.SetActive(false);
    Silence(m);
-   if(carrier==m.id){carrier=0;paper=depot;Everyone("Manifest returned to dispatch");}
+   if(carrier==m.id){carrier=0;paper=depot;Everyone("Manifest returned to the shipping crates");}
    if(reader==m.id&&round==Round.Search)reader=0;
    Publish();
   }
@@ -187,7 +186,7 @@ namespace Harameya.Online {
    int revision=r.ReadInt32();bool fresh=epoch!=revision;epoch=revision;
    round=(Round)r.ReadByte();clock=r.ReadSingle();reader=r.ReadInt32();carrier=r.ReadInt32();paper=Get(r);
    int prevWrong=wrong;wrong=r.ReadInt32();if(!fresh&&wrong>prevWrong)Alarm();int count=r.ReadByte();if(count>4)throw new InvalidDataException();
-   if(fresh){known=-1;inputNo=0;ClearHistory();FlushVoice();chatOpen=panel=false;}
+   if(fresh){known=-1;inputNo=0;ClearHistory();FlushVoice();map=chatOpen=panel=false;}
    var removed=new List<int>(members.Keys);
    for(int i=0;i<count;i++){
     int id=r.ReadInt32(),face=r.ReadByte();if(face>=7)throw new InvalidDataException();

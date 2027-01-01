@@ -28,9 +28,13 @@ namespace Harameya.Online {
    public void Add(int seq,byte[] bytes){
     if(seq<next||frames.ContainsKey(seq))return;
     float delta=Now-lastArrival;
-    if(delta>.24f||seq-next>12){frames.Clear();next=seq;started=false;}
+    if(lastArrival==0||delta>.24f||seq-next>12){frames.Clear();next=seq;started=false;}
     else jitter=Mathf.Lerp(jitter,Mathf.Abs(delta-.02f),.12f);
-    if(frames.Count>=8){frames.Clear();next=seq;started=false;}
+    if(frames.Count>=8){ // Keep the freshest eight frames during a burst.
+     using var it=frames.Keys.GetEnumerator();
+     if(!it.MoveNext()||seq<it.Current)return;
+     next=it.Current+1;frames.Remove(it.Current);
+    }
     lastArrival=Now;speaking=Now+.2f;frames.Add(seq,bytes);peak=Mathf.Max(peak,frames.Count);
    }
    public void Pump(){
