@@ -151,7 +151,7 @@ namespace Harameya.District
             {
                 if (weather) weather.SetInVehicle(true);
             }
-            else if (key == "VehicleExit" || key == "ExitCar")
+            else if (key == "VehicleExit" || key == "ExitCar" || key == "CheckpointRestore")
             {
                 if (weather) weather.SetInVehicle(false);
             }

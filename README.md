@@ -1,57 +1,37 @@
 # Warsha El Harameya · ورشة الحرامية
-## The Last Ferry / آخر معدية
+## The Last Ferry · آخر معدية
 
-Single-player first-person action thriller set in a fictional Egyptian river district in 2006. This is the clean production baseline. Expect the Unity starter scene until the modules are implemented. No café, previous prototype, multiplayer or team scans are included.
+A single-player Egyptian action thriller set in El Marsa in December 2006. This is the integrated Unity source for Mission 01, including the director, seven rigged characters, district and action systems.
 
-### Two PCs, four separate working folders
+### Play or build
 
-Use Windows, Git for Windows and Unity **6000.7.1f1** with Windows build support. The same Unity installation can open different worktrees. Open one project at a time if memory is tight. The checkout path is up to you. A short path without synced cloud folders is best.
+1. Clone this repository and open its root using Unity 6000.7.1f1 with Windows build support. Let package resolution and imports finish.
+2. Open [LastFerry.unity](Assets/Director/LastFerry.unity), press Play and select New Game. The sample scene and the older local rehearsal are separate from the live game.
+3. Use **Ferry → Validate production** and **Ferry → Build production** for a Windows player. The executable is `Builds/Warsha El Harameya/Warsha El Harameya.exe`. Keep the generated data and runtime folders together. Builds and caches stay local.
 
-First time, open PowerShell in a parent folder on the friend's PC and run
+Hold Space to skip the intro. Use E to leave the sedan, interact and drive. Hold E at the rear of the prison van to free Hesham. Use WASD and the mouse, Shift to sprint and Ctrl to crouch. Q cycles tools, F uses the selected tool and X stows the case. Escape pauses. The [director notes](Assets/Director/CONTINUE.md) cover the full controls and tests.
 
-```powershell
-git clone https://github.com/Ziad-7/warsha-el-harameya.git
-cd warsha-el-harameya
-.\Tools\Setup.cmd friend
-```
+### Character credits
 
-If you already have a clean clone, confirm the origin and use `git switch main` and `git pull --ff-only origin main` in that clone instead of cloning again. If your existing folder contains the old prototype or a different history, keep it intact and clone in a different parent. Don't reset or force-pull. The project owner uses `.\Tools\Setup.cmd owner` on the other machine.
+The seven team heads were created with [Meshy 6 Lite](https://www.meshy.ai/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). DUST edited the colors and portrait fit. Team Warsha adapted, textured and rigged the heads for Unity. See [CREDITS.md](CREDITS.md) for the original notice, scope and modification history.
 
-Setup creates sibling Git worktrees from the same baseline, each with its own branch and its own local Unity cache. It does not install or open Unity. Keep the main clone in place. Do not run two agents in that clone. To begin, open the specific sibling folder below in the assigned coding agent. Add the same folder in Unity Hub when needed. Keep its editor closed for batch builds.
+### Phase 2 · El Marsa wakes up
 
-| PC | Agent | Open this folder | Branch | Owned files |
-| --- | --- | --- | --- | --- |
-| Ziad | Codex | 01-Director | team/director | Assets/Director and final scene/settings |
-| Ziad | Gemini | 02-Cast | team/cast | Assets/CastUnit |
-| Friend | Gemini | 03-District | team/district | Assets/DistrictUnit |
-| Friend | GPT / Codex | 04-Action | team/action | Assets/ActionUnit |
+These are parallel development assignments. The map, camera toggle and other Phase 2 changes are planned features. Use the [shared interfaces and test plan](Briefs/Phase2/00-Shared.md) and the appropriate assignment.
 
-### Friend's Gemini prompt · 03-District
+| Agent | Worktree | Module | Prompt |
+| --- | --- | --- | --- |
+| Ziad’s Codex | 01-Director | Assets/Director | [Map, presentation and renderer](Briefs/Phase2/01-Director.md) |
+| Ziad’s Gemini | 02-Cast | Assets/CastUnit | [Acting, characters and clothing](Briefs/Phase2/02-Cast.md) |
+| Friend’s GPT | 04-Action | Assets/ActionUnit | [Tools, street life and the driving camera](Briefs/Phase2/04-Action.md) |
+| Friend’s Gemini | 03-District | Assets/DistrictUnit | [Buildings, interiors and atmosphere](Briefs/Phase2/03-District.md) |
 
-> Open the 03-District worktree. Verify the branch is team/district. Read README.md, Briefs/03-District.md and Assets/FilmLink.cs completely. Build the district now in this existing Unity project. Only change Assets/DistrictUnit and Assets/DistrictUnit.meta for delivery. Test with local proxies in Assets/LocalTest. Don't wait for the other agents. Save real test evidence locally, record what works and what doesn't in the module's CONTINUE.md, and commit only your module. Report the commit and any blockers. Do not push or merge.
+### Working in parallel
 
-### Friend's GPT prompt · 04-Action
+Each agent works in a separate checkout. On a new clone, run `Tools\Setup.cmd friend` for the two friend worktrees or `Tools\Setup.cmd owner` for the two owner worktrees. Existing worktrees keep their current commits. Updating the main checkout alone leaves those other folders unchanged.
 
-> Open the 04-Action worktree. Verify the branch is team/action. Read README.md, Briefs/04-Action.md and Assets/FilmLink.cs completely. Implement the first-person action systems now in this existing Unity project. Only change Assets/ActionUnit and Assets/ActionUnit.meta for delivery. Build a temporary local course under Assets/LocalTest. Don't wait for the other agents. Save real test evidence locally, record what works and what doesn't in the module's CONTINUE.md, and commit only your module. Report the commit and any blockers. Do not push or merge.
+Before starting a Phase 2 branch, check the branch and status in the assigned folder. Fetch the integrated main from https://github.com/Ziad-7/warsha-el-harameya.git even if origin is a fork. Work on a fresh phase2/cast, phase2/district or phase2/action branch from the shared snapshot. The integrated 01-Director worktree can stay on team/director. If a worktree contains edits, preserve them and use a new sibling worktree from the shared baseline. Avoid copying generated Unity caches. Keep the original main clone in place.
 
-### Returning the work
+All four agents use [FilmLink.cs](Assets/FilmLink.cs) unchanged. Test in the actual integrated scene with the other modules at baseline. Keep dependencies in your own module. Inspect staged paths and include each asset’s .meta. Keep local source photographs, credentials, personal files, temporary scenes, builds and logs outside Git. The integrated cast assets in this snapshot are approved for sharing with credit. Do not publish local branch histories. Return each local commit hash and test evidence to the owner before the next integration.
 
-Each agent commits its module and matching .meta files on its branch. Do not stage the whole tree. Exclude real faces, private data, unlicensed assets, credentials, builds, screenshots, Library and temporary test scenes. Keep individual files under 100 MB. Both agents can work at once. Stagger heavy imports/builds.
-
-From the friend's **main clone** after both agents finish, review the two diffs. If you have collaborator write access, run
-
-```powershell
-git diff --stat main...team/district
-git diff --stat main...team/action
-git push origin team/district team/action
-```
-
-Send Ziad the branch names and commit IDs. No force pushes or merges to main. If GitHub denies write access, create the following bundle from the main clone and send it privately to Ziad. This also works with no GitHub write access.
-
-```powershell
-git bundle create ../ferry-work.bundle team/district team/action ^main
-```
-
-### Integration for Ziad
-
-Fetch the two remote branches, or import the bundle with `git fetch <path-to-bundle> refs/heads/team/district:refs/remotes/import/district refs/heads/team/action:refs/remotes/import/action`. Inspect changes before integrating into team/director. Use clean module commits and Git merges so each asset and its GUID travel together. Keep the private cast branch local. No publishing private scans. Compile and test the entire mission from 01-Director before sharing a build. The full assignments are indexed in [Briefs](Briefs/00-READ-ME.md).
+[First-pass briefs](Briefs/00-READ-ME.md) remain available for coordinate, timing and contract details.

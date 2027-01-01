@@ -1,0 +1,64 @@
+# The Last Ferry | Integrated Windows build
+
+Use `Builds/Warsha El Harameya/Warsha El Harameya.exe` in the 01-Director worktree. Keep its data and runtime folders together. In Unity 6000.7.1f1 open `Assets/Director/LastFerry.unity`. The rehearsal executable and Assets/LocalTest scene are older stand-in tests.
+
+The seven Meshy Lite likenesses are included with attribution in CREDITS.md. Keep local branch history, builds and captures separate. The integrated sources are team/cast at 637ef3f, Action PR 1 at b657dc6 and District PR 2 at 4d19cdf. The opening casts Ziad in the passenger seat, Gomaa driving, Seif behind him and Hesham in the prison van. Essmat, Fathallah and Wageeh remain available for later missions. Crowd and guard models are separate.
+
+## Play
+
+Select New Game. Hold Space to skip the opening. Use E to get out. Escape pauses and shows the distance and direction to your current objective. The market route runs north just before the railway. The mill route crosses east over the tracks and turns north at the factory. Reach the bonded yard and hold E at the rear of the van for one second. Optionally take the payroll case at the riverside weigh station. Press X to stow it. After the rescue, head east along the river. Get both people onto the ferry before the countdown ends.
+
+WASD moves, Shift sprints, Ctrl crouches and Space jumps or vaults. Use the mouse to look, aim and fire. R reloads. Switch weapons with 1–3 after collecting them. Q cycles tools and F uses the selected tool. Use E by a stopped car, wait for Hesham to board and drive with WASD. Space applies the handbrake, H switches the lights, B runs the wipers and E exits at low speed.
+
+## Integration
+
+Ferry / Build production runs the prefab, GUID and reference validator and exports the Windows player. Director owns time and the camera until Play. District updates first during the opening. Cast samples after Action's wrist targets are positioned and before FinalCamera. The window socket is relative to the hinged door. Convert its world position to the van's local space before placing Hesham. Keep HandcuffBridge in its own source file with the same GUID. Cast owns the cassette clicks and the knocks, and District owns weather, including the outdoor sound reset after rescue retry. The menu and mix remain in Director. The score and ambience are original. Dialogue.tsv has the recording script. Arabic and English captions are available, with no recorded performances yet.
+
+For automated verification run Harameya.Film.Editor.FerryBuild.Verify, then run Builds/Review/Ferry.exe with -ferryCheck -force-d3d11 -screen-fullscreen 0 -screen-width 1280 -screen-height 720 -logFile verify.log from a new folder under Logs. Add -rushes to capture the continuous opening at 24 fps. Only verification builds enable the scripted pilot. The pilot supplies input for interaction, uses position jumps between locations and advances the ending clock. It does not prove uninterrupted manual route traversal or subjective control feel.
+
+
+## Combined test evidence
+
+Logs/Game4/verify.log covers the final skip to first person (zero positional and angular difference at FOV 65). Logs/Team/verify.log covers the continuous take. Both checked seven head meshes, dismount, payroll, freeing Hesham, death and retry, companion boarding, both ferry outcomes, replay and return to menu. Logs/The Last Ferry - Team Cut.mp4 uses captured player frames and a separate synchronized mix of the original score, District ambience and Cast Foley. Logs/Team/check.jpg shows the four leads. Logs/combinedRelease.log is the release export. No test defines ship in the player.
+
+## Historical notes for the isolated rehearsal
+
+The following notes describe the earlier prototype and are kept for reproducing those tests. Use the production instructions above for the combined game.
+
+# The Last Ferry | Director handoff
+
+## Playing this checkout
+
+Open `Builds/Rehearsal/Last Ferry.exe`. Keep the folder together. In Unity 6000.7.1f1 use `Assets/LocalTest/Rehearsal.unity`. Both use the same menu and director as the episode. The rehearsal scene, test performers, test district and interaction script under Assets/LocalTest stay on this machine. A fresh checkout of team/director requires the three production modules to play.
+
+- Press Enter on New Game. Move with the arrows, W/S, mouse or controller D-pad. Adjust settings with left/right. Arabic captions are the default. Hold Space or gamepad South for 0.75 seconds to skip. Escape pauses and backs out of menus.
+- Press E at the passenger door. Use WASD, mouse and left Shift. Follow the marked path to the prison van or detour to the yellow payroll case. Use E within five metres of a target. Free Hesham and get both people onto the ferry. The four-second warning precedes a 150-second clock.
+- Shortcuts after exiting the car in the local rehearsal include F9 then E for the case, F8 then E for rescue and F10 then E for departure. F6 tests death and F7 raises the alarm. The test ground has no walls or navigation. The escort follows a fixed offset. This proves event sequencing. It cannot establish travel times, driving, gunplay, stealth, safe spawns or the target play length.
+- Retry and Continue restore the car or the rescued pair. A new game replaces the active checkpoint on successful load. A completed crossing clears Continue and records the last case and alarm choices for Mission Select. Settings and progress use the LastFerry.1 PlayerPrefs prefix. The review player uses a separate checkpoint and ending key.
+
+## Production wiring
+
+`Assets/Director/LastFerry.unity` is the build entry. Director.Update runs at -900, FinalCamera.LateUpdate at 20000. The scene owns one camera, listener and menu. The mirror reuses that camera for a short render into a texture. After integration, inspect the angles at 18, 22, 26, 39, 51 and 58 seconds and the grips at 5 and 14 seconds of the ending against the real actors.
+
+- Keep Assets/FilmLink.cs unchanged. On mission load Director creates Film/District, Film/Cast and Film/Action in order. Register static anchors before Begin, performance anchors on Ready. CheckContract runs immediately after Begin. Action should provide Player, HandsRoot and EscortTarget at that point. Only attach the live car and enable player controls in Play.
+- A final Intro frame samples 60 seconds, FOV 65 and the forward axis of HeroCar pitched down 3 degrees at ZiadEyes. Action assumes control on the next frame. Ease out to the selected FOV using PlayerPrefs.GetFloat("LastFerry.1.Fov",70). Restore the safe rescue spawn, escort and getaway vehicle on the second checkpoint. Read flags on entering Play, then consume CheckpointRestore. Target the ferry trigger around (208,72) for the Ferry anchor.
+- Use Ferry / Validate production before shipping. It checks prefab provenance, missing scripts, materials, UI focus conflicts, duplicate GUIDs, local dependencies and director resources. Runtime checks cover active cameras, listeners, anchors, sockets, and district coordinates. Ferry / Build production runs the validator first. No combined build or merges in this pass.
+- The review player is built through Ferry / Build rehearsal with FERRY_PREVIEW. Run the executable with `-ferryCheck -force-d3d11 -screen-fullscreen 0 -screen-width 1280 -screen-height 720 -logFile verify.log` from an empty directory under Logs. Keep the player visible for screenshot readback. Add `-rushes` for a fixed 15 fps opening and a scripted walk. Exit 0 and FERRY COMPLETE indicate success. The review invokes test interactions directly. Keyboard, gamepad hardware and controller focus still need manual playthroughs.
+
+## Sound and dialogue
+
+`Assets/Director/Dialogue.tsv` is the recording script. Place authorized individual performances at `Assets/Director/Resources/Ferry/VO/Line01.wav` through `Line11.wav`. Match the cue lengths. No recorded voices in this pass. SoundTrack ducks the music under timed dialogue and drops it at the reveal. Rebuild Arabic caption images with Typeset.py on Windows using Pillow, arabic-reshaper, python-bidi, Tahoma Bold and Impact. No font files are included. Keep English words and timings in SoundTrack synchronized with the script.
+
+Score.ogg and Rain.ogg are original Sound generations. Transport, Bell, Crossing and Window are synthesized locally. Director owns the menu weather, music, dialogue and transport clicks. The local rehearsal supplies substitute crossing, rain and knocks. District supplies the production environment, train and ferry. Cast supplies window contact and actor Foley. Action supplies motors, weapons and movement. Check for duplicate loops on stage changes. Rebalance in headphones against voices and actual engines when available.
+
+## Verification
+
+Local Windows D3D11 tests on GTX 1660 SUPER. Logs/Film/verify.log and Logs/FullHD/verify.log cover the 1280×720 and 1920×1080 runs. The menu measured 59.3 and 59.8 fps respectively after warmup over a short 1.6 s sample with a 60 fps target. These figures exclude mission load and tell us nothing about performance in the combined district.
+
+The rehearsal tests use scripted inputs, time jumps and interaction triggers. They check initial focus, a visible menu, three skips at 2, 28 and 52 s, both cars' marks, camera match, exit, denied early boarding, PlayerDown, retry, pause, expiry, checkpoint flags, quiet rescue, alarm plus payroll, two endings, and return to menu. The rushes take also plays the continuous opening on a fixed clock, checks natural eye match, exits and walks into the street. Inspect Logs/Ferry for the latest capture after fixing the deck actor, route and case scale.
+
+Decoded score peak −5.0 dBFS and RMS −22.3 dBFS. Rain peak −5.7 and RMS −25.2 dBFS. The reference film uses a separate synchronized mix of game cues at −1.5 peak and −22.0 RMS dBFS. No live device recording or microphone capture. Standalone capture files stay in Logs.
+
+After authorization and delivery of the real units, test quiet and loud routes by hand, vehicle boarding with Hesham, death, save/load, both endings and replay. Validate camera and sound continuity and measure the actual trip to the ferry before changing the deadline.
+
+The final 720p run passed 33 checks in Logs/Ferry/verify.log. See Logs/The Last Ferry - Director Cut.mp4 for 1,003 frames at 15 fps and Logs/Ferry/check.jpg for the handoff and both deck variants. The negative test in Logs/gate.log correctly rejected the three absent Film prefabs. Re-run it after integration.

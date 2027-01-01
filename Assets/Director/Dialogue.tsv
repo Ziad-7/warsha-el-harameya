@@ -1,0 +1,12 @@
+id	section	in	out	speaker	direction	ar	en
+01	Intro	2	5	Hesham	Close mic, uneasy tape	هستناكم الناحية التانية.	I'll wait for you on the other side.
+02	Intro	18	21	Seif	Quickly, checking watch	الشنطة في العربية التانية.	The case is in the second vehicle.
+03	Intro	22	25	Gomaa	Dry, to the mirror	طب والأولى؟	And the first one?
+04	Intro	44	46	Ziad	Barely audible	ده هشام.	That's Hesham.
+05	Intro	48	51	Seif	Clipped, scared	إحنا جايين عشان الفلوس.	We're here for the money.
+06	Intro	56	58	Gomaa	Shout once	زياد، انزل!	Ziad, get out!
+07	Finale	7	10	Hesham	Sudden recognition	استنى… أنا عارف الصوت ده.	Wait… I know that voice.
+08	ExitCar	0	5	Seif	Catching breath	من السوق أهدى. المصنع أسرع.	The market's quieter. The mill's quicker.
+09	Rescue	0	4	Hesham	Out of breath	آخر معدية هتتحرك. يلا!	Last ferry's leaving. Move!
+10	CaseTaken	0	4	Seif	Dry laugh	أهو كده رجعنا للشغل.	Now we're back in business.
+11	Alarm	0	3	Gomaa	Under breath	يا نهار أبيض… سمعونا.	Oh hell… they heard us.

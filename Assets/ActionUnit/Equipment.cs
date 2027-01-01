@@ -202,8 +202,8 @@ namespace Harameya.Gameplay
             wristL.position = carrying ? caseModel.position : item.TransformPoint(-.025f, -.045f - dip * .09f, gun == 0 ? -.01f : .16f);
             if (Seated)
             {
-                wristR.localPosition = new(.18f, -.18f, .42f);
-                wristL.localPosition = new(-.18f, -.18f, .42f);
+                wristR.localPosition = new(.29f, -.245f, .33f);
+                wristL.localPosition = new(-.14f, -.31f, .29f);
                 if (current != null && current.wheel)
                 {
                     wristR.position = current.wheel.position + current.wheel.right * .14f;

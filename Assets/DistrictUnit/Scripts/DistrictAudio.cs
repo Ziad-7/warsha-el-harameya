@@ -126,6 +126,7 @@ namespace Harameya.District
             }
             else if (stage == Phase.Finale)
             {
+                inVehicle = false;
                 hornPlayedFinale = false;
             }
         }
@@ -133,7 +134,7 @@ namespace Harameya.District
         void OnSignal(string key, Vector3 position)
         {
             if (key == "VehicleEnter") inVehicle = true;
-            else if (key == "VehicleExit" || key == "ExitCar") inVehicle = false;
+            else if (key == "VehicleExit" || key == "ExitCar" || key == "CheckpointRestore") inVehicle = false;
         }
 
         public void SetInVehicle(bool inside) => inVehicle = inside;

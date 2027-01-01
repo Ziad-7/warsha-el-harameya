@@ -1,11 +1,13 @@
 # The Last Ferry
 
+For Phase 2 read Briefs/Phase2/00-Shared.md and the matching Phase 2 assignment first. The original briefs describe the baseline. Phase 2 branches phase2/cast, phase2/district and phase2/action may use fresh sibling worktrees. The Director stays on team/director. The owner approved publishing the integrated Unity cast models and textures with the attribution in CREDITS.md. Keep raw reference photos and private worktree histories local.
+
 Start by checking `git branch --show-current` and `git status --short`. Read README.md and your brief. Work only inside this assigned worktree. Do not switch branches in another agent's folder. On main, perform setup or review only.
 
 | Branch | Brief | Delivery |
 |---|---|---|
 | team/director | Briefs/01-Director.md | Assets/Director, build configuration and final integration |
-| team/cast | Briefs/02-Cast.md | Assets/CastUnit, kept local on Ziad's machine |
+| team/cast | Briefs/02-Cast.md | Assets/CastUnit, including the approved team rigs |
 | team/district | Briefs/03-District.md | Assets/DistrictUnit |
 | team/action | Briefs/04-Action.md | Assets/ActionUnit |
 
