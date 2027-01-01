@@ -1,5 +1,11 @@
 # The Last Ferry
 
+## Phase 4 priority
+
+For phase4/* work follow Briefs/Phase4/00-Contract.md, 00-Art.md and the matching numbered assignment. They supersede the older scope, branch and network rules below for this phase. The owner authorizes creating the assigned checkout and pushing its feature branch. Work independently, with no changes to main, Play, shared interfaces or other agents' folders. Keep test harnesses and private material out of the commit. Use the matching module's CONTINUE.md for the handoff.
+
+## Historical assignments
+
 For Phase 2 read Briefs/Phase2/00-Shared.md and the matching Phase 2 assignment first. The original briefs describe the baseline. Phase 2 branches phase2/cast, phase2/district and phase2/action may use fresh sibling worktrees. The Director stays on team/director. The owner approved publishing the integrated Unity cast models and textures with the attribution in CREDITS.md. Keep raw reference photos and private worktree histories local.
 
 Start by checking `git branch --show-current` and `git status --short`. Read README.md and your brief. Work only inside this assigned worktree. Do not switch branches in another agent's folder. On main, perform setup or review only.

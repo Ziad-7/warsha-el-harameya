@@ -1,4 +1,19 @@
 # Warsha El Harameya · ورشة الحرامية
+
+### Phase 4 development · The City Never Sleeps
+
+[Shared contract](Briefs/Phase4/00-Contract.md) · [Art targets and baseline](Briefs/Phase4/00-Art.md) · [C# boundary](Assets/Phase4Contract.cs)
+
+Pull main once, then start each assignment in its own sibling worktree. The scripts never switch the main checkout. The checked-in Windows player below still runs Phase 3 until the five branches are integrated.
+
+| Agent | Assignment | Setup from main |
+|---|---|---|
+| Your Codex | [01-Director](Briefs/Phase4/01-Director.md) | `Tools\Phase4.cmd director` |
+| Your Gemini | [02-Action](Briefs/Phase4/02-Action.md) | `Tools\Phase4.cmd action` |
+| Friend’s Gemini | [03-District](Briefs/Phase4/03-District.md) | `Tools\Phase4.cmd district` |
+| Friend’s GPT | [04-Online](Briefs/Phase4/04-Online.md) | `Tools\Phase4.cmd online` |
+| Claude | [05-Cast](Briefs/Phase4/05-Cast.md) | `Tools\Phase4.cmd cast` |
+
 ## The Last Ferry · آخر معدية
 
 **Phase 3 · The Market** brings the five units together in El Marsa, December 2006. Play the single-player campaign offline or choose Crew for a separate cooperative dispatch job.
