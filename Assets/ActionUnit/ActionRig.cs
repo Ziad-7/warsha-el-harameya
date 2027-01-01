@@ -12,10 +12,11 @@ namespace Harameya.Gameplay
         public int parkedBudget = 16, trafficBudget = 10, civilianBudget = 24;
 
         Transform player, escort, hands, hero, van, seat;
+        Transform footTargetL, footTargetR, seatTarget, doorTarget, ladderTarget;
         CharacterController body;
         Camera cam;
         float yaw, pitch, vertical, stride, step = 1.5f, grace, jumpBuffer, exitBlend;
-        float clock, dt, kick, aim, vitality = 100;
+        float clock, dt, kick, aim, vitality = 100, stamina = 100, lean;
         Vector3 velocity, exitFrom, vaultFrom, vaultTo;
         Quaternion exitRotation;
         float vault, originalFov, originalNear;
@@ -23,6 +24,8 @@ namespace Harameya.Gameplay
         string prompt;
         public Transform Player => player;
         public float Health => vitality;
+        public float Stamina => stamina;
+        public float LeanAmount => lean;
         public bool Seated => seat || passenger;
 
         Transform Node(string id, Transform parent, bool publish = false)
@@ -60,13 +63,18 @@ namespace Harameya.Gameplay
                 hands = Node("HandsRoot", FilmLink.View ? FilmLink.View.transform : transform, true);
                 Node("TargetL", hands);
                 Node("TargetR", hands);
+                footTargetL = Node("FootTargetL", player, true);
+                footTargetR = Node("FootTargetR", player, true);
+                seatTarget = Node("SeatTarget", transform, true);
+                doorTarget = Node("DoorTarget", transform, true);
+                ladderTarget = Node("LadderTarget", transform, true);
                 body = player.gameObject.AddComponent<CharacterController>();
                 body.enabled = false;
                 body.radius = .32f;
                 body.height = 1.8f;
                 body.center = up * .9f;
                 body.skinWidth = .035f;
-                body.stepOffset = .31f;
+                body.stepOffset = .34f;
                 body.slopeLimit = 48;
                 body.minMoveDistance = 0;
                 hands.gameObject.SetActive(false);
@@ -76,6 +84,11 @@ namespace Harameya.Gameplay
                 FilmLink.Register("Player", player);
                 FilmLink.Register("EscortTarget", escort);
                 FilmLink.Register("HandsRoot", hands);
+                if (footTargetL) FilmLink.Register("FootTargetL", footTargetL);
+                if (footTargetR) FilmLink.Register("FootTargetR", footTargetR);
+                if (seatTarget) FilmLink.Register("SeatTarget", seatTarget);
+                if (doorTarget) FilmLink.Register("DoorTarget", doorTarget);
+                if (ladderTarget) FilmLink.Register("LadderTarget", ladderTarget);
             }
             DriverAnchor();
             FilmLink.Ready += Prepare;
@@ -205,6 +218,16 @@ namespace Harameya.Gameplay
             if (!live || !cam) return;
             PauseAudio(FilmLink.Paused || finished);
             if (FilmLink.Paused || finished) return;
+            if (p4Attached)
+            {
+                dt = Mathf.Min(Time.deltaTime, .05f);
+                if (dt <= 0) return;
+                CaptureAttachedInput();
+                Pose();
+                Present();
+                UpdateBodyTargets();
+                return;
+            }
             dt = Mathf.Min(Time.deltaTime, .05f);
             if (dt <= 0) return;
             clock += dt;
@@ -235,7 +258,7 @@ namespace Harameya.Gameplay
             Pose();
             if (!Seated && vault <= 0) Weapons(); else Stow();
             Simulate();
-            if (live && !finished) Present();
+            if (live && !finished) { Present(); UpdateBodyTargets(); }
         }
 
         void Dismount()
@@ -270,7 +293,16 @@ namespace Harameya.Gameplay
                 return;
             }
             bool crouch = Held(KeyCode.LeftControl);
-            bool sprint = !crouch && !binocularsOpen && move.z > .2f && Held(KeyCode.LeftShift) && aim < .1f;
+            bool injured = vitality < 30f;
+            bool sprint = !crouch && !binocularsOpen && !injured && stamina > 4f && move.z > .2f && Held(KeyCode.LeftShift) && aim < .1f;
+            if (sprint) stamina = Mathf.Max(0f, stamina - 21f * dt);
+            else stamina = Mathf.Min(100f, stamina + (move.sqrMagnitude < .04f ? 22f : 13f) * dt);
+
+            // Lean left/right (Z / C) with camera obstruction check, returning cleanly to 0 at rest
+            float wantLean = (Held(KeyCode.C) ? 1f : 0f) - (Held(KeyCode.Z) ? 1f : 0f);
+            if (sprint || binocularsOpen || vault > 0) wantLean = 0f;
+            lean = Mathf.MoveTowards(lean, wantLean, dt * (wantLean == 0 ? 7.5f : 5.5f));
+
             if (!crouch && Physics.SphereCast(player.position + up * (body.height - .32f), .3f, up,
                     out _, 1.81f - body.height, Mask, Solid)) crouch = true;
             body.height = Mathf.MoveTowards(body.height, crouch ? 1.14f : 1.8f, dt * 4);
@@ -278,13 +310,14 @@ namespace Harameya.Gameplay
             player.rotation = Quaternion.Euler(0, yaw, 0);
             move.x *= .88f;
             float binoSlow = binocularsOpen ? .48f : 1f;
+            float injuryScale = injured ? .72f : 1f;
             var desired = player.rotation * move * (crouch ? 1.65f : sprint ? 6.6f : 3.95f)
-                          * (carrying ? .8f : 1) * (1 - .37f * aim) * binoSlow;
+                          * (carrying ? .8f : 1) * (1 - .37f * aim) * binoSlow * injuryScale;
             // Crisp ground accel/decel (no swimming momentum)
             velocity = MoveTowards(velocity, desired, dt * (body.isGrounded ? move == zero ? 38 : 27 : 7));
             grace = body.isGrounded ? .105f : grace - dt;
             jumpBuffer = Press(KeyCode.Space) ? .13f : jumpBuffer - dt;
-            if (body.isGrounded && vertical < 0) vertical = -2.8f;
+            if (body.isGrounded && vertical < 0) vertical = -3.4f; // Grounded stair stick without bouncing
             if (jumpBuffer > 0 && grace > 0 && !crouch && !binocularsOpen)
             {
                 grace = jumpBuffer = 0;
@@ -338,10 +371,20 @@ namespace Harameya.Gameplay
                 if (Physics.SphereCast(pivot, .13f, up, out var ceiling, reach, Mask, Solid))
                     reach = Mathf.Max(0, ceiling.distance - .025f);
                 eye = pivot + up * reach;
+                // Camera lean obstruction check (stays strictly level at rest!)
+                if (Mathf.Abs(lean) > .001f)
+                {
+                    Vector3 sideDir = Quaternion.Euler(0, yaw, 0) * right * Mathf.Sign(lean);
+                    float maxLean = .36f * Mathf.Abs(lean);
+                    if (Physics.SphereCast(eye, .15f, sideDir, out var wallLean, maxLean + .08f, Mask, Solid))
+                        maxLean = Mathf.Max(0f, wallLean.distance - .08f);
+                    eye += sideDir * maxLean;
+                }
             }
             exitBlend = Mathf.Max(0, exitBlend - dt * 3.2f);
             float t = Mathf.SmoothStep(0, 1, exitBlend);
-            var rot = Quaternion.Euler(pitch - kick, yaw, 0);
+            float roll = (reducedMotion || Seated || Mathf.Abs(lean) < .001f) ? 0f : -lean * 6.5f;
+            var rot = Quaternion.Euler(pitch - kick, yaw, roll);
             cam.transform.SetPositionAndRotation(Lerp(eye, exitFrom, t) - up * (.2f * Mathf.Sin(t * Mathf.PI)),
                 t > 0 ? Quaternion.Slerp(rot, exitRotation, t) : rot);
             float targetFov = passenger ? originalFov
@@ -367,5 +410,38 @@ namespace Harameya.Gameplay
         Vector3 CabinEye(Transform car, bool rightSeat) =>
             (rightSeat ? FilmLink.Find("ZiadEyes") : Socket(car, "EyeFL")) is Transform eye && eye ?
                 eye.position : car.TransformPoint(rightSeat ? .4f : -.4f, 1.18f, .32f);
+
+        /// <summary>
+        /// Supplies continuous foot, seat, door, and ladder targets for Cast rig integration,
+        /// and keeps Cast's local torso/legs visible on look-down without double arms or losing head shadows!
+        /// </summary>
+        void UpdateBodyTargets()
+        {
+            if (!player) return;
+            float phase = Mathf.Sin(stride);
+            float liftL = Mathf.Max(0, phase) * .09f * Mathf.Clamp01(velocity.magnitude / 3f);
+            float liftR = Mathf.Max(0, -phase) * .09f * Mathf.Clamp01(velocity.magnitude / 3f);
+            if (footTargetL) footTargetL.localPosition = new(-.14f, liftL, phase * .22f * Mathf.Clamp01(velocity.magnitude / 4f));
+            if (footTargetR) footTargetR.localPosition = new(.14f, liftR, -phase * .22f * Mathf.Clamp01(velocity.magnitude / 4f));
+            if (seatTarget && current != null && current.root)
+                seatTarget.SetPositionAndRotation(GetSeatWorldPos(current, 0), current.root.rotation);
+            if (doorTarget && market.gateLeaf)
+                doorTarget.SetPositionAndRotation(market.gateUsePos, market.gateLeaf.rotation);
+            if (ladderTarget)
+                ladderTarget.position = market.stairDoorPos;
+
+            // Show Cast's torso/legs on look-down while keeping head shadow-only (never spawning double arms!)
+            var castZiad = FilmLink.Find("Ziad");
+            if (castZiad && !Seated && !passenger)
+            {
+                castZiad.SetPositionAndRotation(player.position, player.rotation);
+                foreach (var r in castZiad.GetComponentsInChildren<Renderer>(true))
+                {
+                    string n = r.name.ToLowerInvariant();
+                    if (n.Contains("head") || n.Contains("hair") || n.Contains("face") || n.Contains("eye"))
+                        r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly;
+                }
+            }
+        }
     }
 }
