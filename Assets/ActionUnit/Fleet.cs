@@ -125,7 +125,6 @@ namespace Harameya.Gameplay
         partial void Drive(Vector3 input)
         {
             var v = current;
-            prompt = $"{Mathf.RoundToInt(Mathf.Abs(v.speed) * 3.6f)} km/h     {(v.speed < 0 ? "R" : "D")}     E  Exit";
             if (Press(KeyCode.E) && Mathf.Abs(v.speed) < 4) { Dismount(); return; }
             if (Press(KeyCode.H)) v.lights = !v.lights;
             if (Press(KeyCode.B)) v.wipers = !v.wipers;
@@ -139,6 +138,8 @@ namespace Harameya.Gameplay
             v.drift = Mathf.Lerp(v.drift, -v.steer * speed * (slide ? .53f : .093f), dt * (slide ? 3 : 7));
             float oldYaw = seat.eulerAngles.y;
             Advance(v, turn);
+            string hint = Mathf.Abs(v.speed) < 4 ? "E  Exit" : "V  View";
+            prompt = $"{Mathf.RoundToInt(Mathf.Abs(v.speed) * 3.6f)} km/h     {(v.speed < 0 ? "R" : "D")}     {hint}";
             yaw += Mathf.DeltaAngle(oldYaw, seat.eulerAngles.y);
             motor.transform.position = seat.position + seat.forward;
             tires.transform.position = seat.position;

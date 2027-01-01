@@ -101,7 +101,7 @@ namespace Harameya.Gameplay
             if (tool == 2 && (vitality >= 100 || meds == 0)) { Note(meds == 0 ? "No dressings" : "Already healthy"); return; }
             if (tool == 1 && radios == 0) { Note("No radios left"); return; }
             if (tool == 3 && !Gate(out _)) { Note("Move closer and aim at a marked gate"); return; }
-            feedbackUntil = 0;
+            feedback = ""; feedbackUntil = 0;
             actionLeft = actionDuration = tool == 2 ? 1.22f : tool == 3 ? .65f : tool == 1 ? .48f : .24f;
             pending = tool;
         }
@@ -119,7 +119,7 @@ namespace Harameya.Gameplay
             switch (tool)
             {
                 case 0:
-                    if (!torch.enabled && Physics.Raycast(at, view.forward, .29f, Mask, Solid)) { Note("Lens obstructed"); return; }
+                    if (!torch.enabled && Physics.SphereCast(at, .045f, view.forward, out _, .35f, Mask, Solid)) { Note("Lens obstructed"); return; }
                     torch.enabled = !torch.enabled;
                     switchCap.localPosition = new(0, .034f, torch.enabled ? .051f : .036f);
                     Sound(Cue.Bolt, at, .12f); break;
@@ -176,12 +176,13 @@ namespace Harameya.Gameplay
         {
             if (label == null) label = new GUIStyle(GUI.skin.label) { fontSize = 16, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleLeft };
             var old = GUI.color;
-            float x = w - 337, y = h - 98;
+            // Leave the central subtitle strip unobstructed on smaller displays.
+            float x = w - 337, y = h - Mathf.Clamp(h * .11f - 2, 77, 104);
             GUI.color = new Color(.035f, .05f, .05f, .85f); Ink(x, y, 317, 74);
             GUI.color = new Color(1, .78f, .4f); Ink(x, y, 3, 74);
             if (equipped)
             {
-                float a = x + 16, b = y + 25;
+                float a = x + 16, b = y + 9;
                 switch (tool)
                 {
                     case 0: Ink(a, b + 6, 22, 11); Ink(a + 22, b, 10, 23); break;
@@ -196,7 +197,7 @@ namespace Harameya.Gameplay
             GUI.Label(new Rect(x + 58, y + 6, 250, 30), equipped ? tools[tool] + "    /    " + quantity : status + "     " + rounds[gun] + " / " + reserve[gun], label);
             string help = equipped ? "F  " + purposes[tool] + "    Q  Next    G  Gun" : clock < firstHint ? "Q  Draw tools     F  Use" : "Q  Tools";
             if (clock < feedbackUntil) help = feedback;
-            GUI.Label(new Rect(x + 13, y + 36, 303, 30), help, label);
+            GUI.Label(new Rect(x + 13, y + 34, 303, 26), help, label);
             if (actionLeft > 0) Ink(x, y + 71, 317 * (1 - actionLeft / actionDuration), 3);
         }
     }

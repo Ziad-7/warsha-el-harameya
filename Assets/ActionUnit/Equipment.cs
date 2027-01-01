@@ -207,7 +207,18 @@ namespace Harameya.Gameplay
                     GUI.DrawTexture(new Rect(w / 2, h / 2 + s * gap - 2, 2, 5), Texture2D.whiteTexture);
                 }
             }
-            if (prompt != "") GUI.Box(new Rect(w / 2 - 125, h * .64f, 250, 28), prompt);
+            if (current != null)
+            {
+                var driving = new Rect(w - 292, h - 77, 270, 50);
+                GUI.color = new Color(.035f, .05f, .05f, .88f);
+                GUI.DrawTexture(driving, Texture2D.whiteTexture);
+                GUI.color = new Color(1, .78f, .4f);
+                Ink(driving.x, driving.y, 3, driving.height);
+                GUI.color = Color.white;
+                label ??= new GUIStyle(GUI.skin.label) { fontSize = 16, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleLeft };
+                GUI.Label(new Rect(driving.x + 14, driving.y + 5, 254, 40), prompt, label);
+            }
+            else if (prompt != "") GUI.Box(new Rect(w / 2 - 125, h * .64f, 250, 28), prompt);
             if (captions && clock < captionUntil) GUI.Box(new Rect(w / 2 - 100, h * .75f, 200, 27), caption);
             GUI.Box(new Rect(28, h - 61, 132, 32), "HEALTH     " + Mathf.CeilToInt(vitality));
             if (!Seated) KitHud(w, h);
