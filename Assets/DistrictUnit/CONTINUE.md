@@ -16,14 +16,17 @@
    - **Bright Stair Landing & Roof Lookout (`StairDoor` / `RoofWatch`)**: shifted east to **`x=-87.7`** (`1.7 m` clear east of railway ties at `-91.9`, `1.2 m` clear west of `Pry_MarketAlleyDoor` at `-84.0`). Brick portal (`سلم السطح`) with warm lamp tucked inside arch (zero sign glare), **18-step stairs** (`~0.21 m` rise + dark iron nosing bars) up to `y=3.8 m` grate overlook with **open steel safety handrails**, grounded support columns, 4 full awning posts, watch chair, and water jug.
    - **Stalls & Surface Polish**: `market_terrazzo` tiled curb risers, `wood_slat_crate` slotted fruit crates with varied produce loads, hand-painted price tags, and soft low-moire `corrugated_roof_soft`.
 
-2. **Mill, Approach & Ferry Fixes**:
-   - **Nile Textile Mill**: switched sawtooth roof to soft `corrugated_roof_soft` (kills moiré shimmer), added concrete pilasters framing `Sign_Mill`, numbered steel bay plates **`عنبر ١` / `عنبر ٢` / `عنبر ٣`**, and working shift beacon above the south doorway.
-   - **Crossing Booth**: worn teal dado exterior, framed glowing amber window, toned-down warm lamp (removed blown-out hotspot).
-   - **El-Marsa Ferry #4**: added solid **`Steel_DeckhouseBase`** (`y=0.05..1.95 m`) completely grounding the previously floating wheelhouse, deckhouse door, painted **`Sign_TicketWin`** (`شباك التذاكر`) + sill on `FerryTicketOffice`, and dockside cargo scale (`183.4, 0, 62.6`).
+2. **Mill, Approach, Rooftop Life & Ferry Fixes**:
+   - **Nile Textile Mill**: switched sawtooth roof to soft `corrugated_roof_soft` (kills moiré shimmer), added galvanized **`Steel_RoofPatch`** plates along roof ridges (`r=0,2`), concrete pilasters framing `Sign_Mill`, numbered steel bay plates **`عنبر ١` / `عنبر ٢` / `عنبر ٣`**, and toned down the shift-gate beacon over `Sign_MillShift` (`intensity=5.5`).
+   - **Crossing Booth & Microbus Bay**: worn teal dado exterior, framed glowing amber window, toned-down warm lamp (removed blown-out hotspot), plus **`ApproachMicrobusPullIn`** at `(-83.4, 0, -104.6)` (yellow curb, `Sign_ApproachMicrobus`, bench).
+   - **Bakery Queue, Rooftop Life & Yard Rush Storytelling**: added golden **`BreadStack`** loaves on `Wood_BreadRack` (`BakeryQueueProps`), **`BuildRooftopLife(...)`** (coping parapets, exposed rebar stub columns, water tanks, retired satellite dishes, grounded twin-pole clotheslines w/ laundry above `ElMarsaBakery`, `CornerGrocer`, `AutoWorkshop`), and **`YardRushProps`** in the Delivery Yard (tipped stool, dropped receipt, tilted spilled crate, fruit, curved wet tyre-scuff `WearQuadQ3` decals at `(-112, 0.044, -95)` & `(-113, 0.044, -55)`).
+   - **El-Marsa Ferry #4 & Nile Depth**: added solid **`Steel_DeckhouseBase`** (`y=0.05..1.95 m`) completely grounding the previously floating wheelhouse, deckhouse door, dockside cargo scale (`183.4, 0, 62.6`), moved **`Sign_TicketWin`** (`شباك التذاكر`), framed teller window, 3 security bars & sill cleanly onto the solid east pier (`x=179.35`, 100% clear of shutter), plus mid-distance river barge (`BuildFelucca` at `(246, -0.78, 24)`) and green-beacon **`NileNavBuoy`** at `(244, -0.72, 108)`.
 
 3. **All 5 Vehicle Templates Refined (`DistrictVehicleBuilder.cs`)**:
    - Preserved inactive roots, zero Rigidbodies, exact socket names/transforms, driver eye, and `VanModel` open rear-window aperture (no opaque `Steel_RearPanel`).
    - Added deeper solid dark underbody **`Steel_FloorPan`** across all 5 vehicles (eliminates seated feet peeking under `SedanModel`), sculpted wheel wells & arch brows/lips, thinner A-pillar, roof drip rails, dash trim line & glovebox, lowered wipers along cowl, and pickup tarp ropes + spare bed tire.
+   - **`PickupModel` Slatted Stake Racks**: replaced solid bed side blocks with authentic slatted Egyptian `ربع نقل` stake racks (3 `StakePost`s + `Wood_RailLow` + `Wood_RailTop` with clear air gaps).
+   - **`CoachModel` Tinted Glass & Roof Luggage**: switched windows to **`CoachGlassMat`** (`Mat_CoachGlass`, darker slate alpha `0.58`, smoothness `0.72`), tucked `Steel_StripeL/R` flush, and added roof `LuggageA`/`LuggageB`/`LuggageStrap`.
    - **`VanModel` Rear Assembly**: added solid rear jambs, rear header (closed 18 cm roof gap), trimmed side stripes, rear door hinges & mid-seam, and **`Steel_RearApron`** (`z=-2.55, sizeZ=0.24`, outer face flush at `-2.67`) cleanly behind `BrakeL/R` and `Plate_R` (`مصر ٩٠٥١٨`).
 
 4. **Materials, Reusable Wear Atlas, Saved Meshes & Authentic RTL Arabic Signage**:
@@ -88,23 +91,23 @@ z=-42  [MarketGrocer]  | Witness | Lookout
 
 ## Verification Evidence & Performance
 - **Hardware tested**: **NVIDIA GeForce RTX 3060 Laptop GPU (Direct3D 11)**, AMD Ryzen 7 5800H (16 logical cores), ~15.9 GB RAM. *Note: GTX 1660 SUPER was not physically available on this PC; `cpu`, `gpu`, and `alloc` columns from `CheckFilm.cs` report `0.00`/`-1` because `FrameTimingManager` GPU timestamps/alloc counters were uninstrumented in this D3D11 player config.*
-- **Prefab Verifier (`Logs/District/verify.txt`)**: **0 failures** (`Renderers: 3152+`, `Interior zones: 14`, `Pry shortcuts: 2`, `Zero null MeshFilter.sharedMesh`, `GateLeaf` closed/open `+90°` two-way sweep PASS, trolley path 0 hits, `MarketGrocer=0`, `MarketRepairShop=0`, `StairDoor/Stairs(stand+crouch)/RoofWatch` PASS, `Surface prefixes Asphalt/Steel/Wood/Mud=True`).
+- **Prefab Verifier (`Logs/District/verify.txt`)**: **0 failures** (`Renderers: 3284`, `Total triangles: 49,324`, `Unique materials: 201`, `Lights: 84`, `Interior zones: 14`, `Pry shortcuts: 2`, `Zero null MeshFilter.sharedMesh`, `GateLeaf` closed/open `+90°` two-way sweep PASS, trolley path 0 hits, `MarketGrocer=0`, `MarketRepairShop=0`, `StairDoor/Stairs(stand+crouch)/RoofWatch` PASS, `Surface prefixes Asphalt/Steel/Wood/Mud=True`).
 - **Double Rebuild & Persistence**: `District.prefab` GUID preserved (`e6ead2c9bb84cde4ab76b30b84f60675`); `DistrictVolumeProfile.asset` `Valid=5, Null=0, YAML '- {fileID: 0}' count=0`.
-- **Two-process Save/Continue (`Logs/Phase3/FinalPersist/`)**: `SAVE_EXIT=0` (`PASS saved`), `CONT_EXIT=0` (`PASS continue flags`, `PASS continue complete`).
+- **Continuous `-natural` Handoff (`Logs/Phase3/FinalNatural/`)**: `EXIT=0`, `PASS normal speed handoff`, `PASS complete`.
+- **Two-process Save/Continue (`Logs/Phase3/FinalPersist/`)**: `SAVE_EXIT=0` (`PASS saved`), `CONT_EXIT=0` (`PASS saved across process`, `PASS continue flags`, `PASS continue complete`).
+- **Crowd + 5-Vehicle & Low-Quality Checks (`Logs/Phase3/Pass3/`)**: verified visually in `Crowd5Veh_Test.png` and `LowQuality_Test.png` alongside `WalkSeq_00..15.png` and `DriveSeq_00..07.png`.
 - **Low-quality fallback**: `DistrictLighting.ApplyQualityTier(Low)` uses hard shadows, disables global post-processing `Volume`, scales rain emission to `35%`, halves practical lights, and culls distant lights at `52 m`.
 
-### Standalone `Builds/Review/Ferry.exe -ferryCheck -survey` (VSync 60 Hz)
+### Standalone `Builds/Review/Ferry.exe -ferryCheck -survey` (Pass 3 Final Build, VSync 60 Hz)
 | Area | Baseline 720p (p50 / p95 / max ms, draws) | Final 720p (p50 / p95 / max ms, draws) | Final 1080p (p50 / p95 / max ms, draws) |
 | --- | ---: | ---: | ---: |
-| Crossing | 16.68 / 19.72 / 24.54 (`7847`) | 16.67 / 16.70 / 17.50 (`7355`) | 16.67 / 16.69 / 20.72 (`8103`) |
-| Market | 16.67 / 19.37 / 21.54 (`3525`) | 16.67 / 16.69 / 16.85 (`3429`) | 16.67 / 16.78 / 16.90 (`3308`) |
-| Mill | 16.82 / 49.40 / 105.78 (`3011`) | 16.67 / 16.72 / 17.13 (`2970`) | 16.67 / 16.69 / 146.68 (`2956`) |
-| Ferry | 16.69 / 37.04 / 101.00 (`237`) | 16.67 / 16.68 / 17.05 (`224`) | 16.67 / 22.95 / 140.11 (`224`) |
-| Customs | 17.55 / 45.56 / 104.24 (`2455`) | 16.67 / 16.69 / 18.04 (`2769`) | 16.67 / 16.69 / 16.96 (`2180`) |
+| Crossing | 16.68 / 19.72 / 24.54 (`7847`) | 16.67 / 16.71 / 16.82 (`7518`) | 16.67 / 16.69 / 17.01 (`8275`) |
+| Market | 16.67 / 19.37 / 21.54 (`3525`) | 16.67 / 16.75 / 17.03 (`3493`) | 16.67 / 16.72 / 16.93 (`3364`) |
+| Mill | 16.82 / 49.40 / 105.78 (`3011`) | 16.67 / 16.69 / 17.01 (`3034`) | 16.67 / 16.76 / 16.86 (`3020`) |
+| Ferry | 16.69 / 37.04 / 101.00 (`237`) | 16.67 / 16.76 / 17.16 (`236`) | 16.67 / 16.69 / 16.75 (`236`) |
+| Customs | 17.55 / 45.56 / 104.24 (`2455`) | 16.67 / 16.68 / 16.80 (`2880`) | 16.67 / 16.68 / 16.69 (`2242`) |
 
-*(Note: Single-frame max spikes at `Mill`/`Ferry` during 1080p `-survey` occur immediately after teleporting across the map.)*
-
-- **Evidence folders** (local, untracked): `Logs/Phase3/Baseline/`, `Logs/Phase3/Pass1/`, `Logs/Phase3/Pass2/` (incl. `Captures/` with 6 viewpoints, 12-frame Market-to-Rooftop walk, `GateLeaf` closed/open both sides, Crossing→Mill→Ferry route, 5 vehicle templates, daylight inspection, `ContactSheet_Signs.png`, `audio_eval.txt`), `Logs/Phase3/Final720/`, `Logs/Phase3/Final1080/`, `Logs/Phase3/FinalPersist/`.
+- **Evidence folders** (local, untracked): `Logs/Phase3/Baseline/`, `Logs/Phase3/Pass1/`, `Logs/Phase3/Pass2/`, `Logs/Phase3/Pass3/` (targeted Pass 3 route/daylight/vehicle captures, `WalkSeq_00..15.png`, `DriveSeq_00..07.png`, `Crowd5Veh_Test.png`, `LowQuality_Test.png`), `Logs/Phase3/Final720/`, `Logs/Phase3/Final1080/`, `Logs/Phase3/FinalNatural/`, `Logs/Phase3/FinalPersist/`, `Logs/Phase3/BeforeAfter/` (6 matching pairs + `index.txt`).
 
 ## Known Limitations & Handoff Notes
 - GTX 1660 SUPER was not physically available; results are measured on RTX 3060 Laptop GPU (VSync-capped 60 fps).

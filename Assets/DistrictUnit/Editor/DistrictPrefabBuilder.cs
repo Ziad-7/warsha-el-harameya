@@ -325,10 +325,28 @@ namespace Harameya.District.Editor
             var bakery = Group("BakeryQueueProps", parent);
             bakery.position = new Vector3(-140.5f, 0f, -101.2f);
             Box("Wood_BreadRack", new Vector3(-2.9f, 0.9f, 0.4f), new Vector3(2.0f, 1.8f, 0.6f), mats.Surface("wood_crates", new Vector2(1, 1)), bakery, true);
+            // Warm flatbread stacks on rack shelves
+            var breadMat = mats.Solid("Mat_BreadWarm", new Color(0.76f, 0.56f, 0.34f), 0.14f);
+            for (int row = 0; row < 2; row++)
+                for (int b = -1; b <= 1; b++)
+                    MeshObj("BreadStack", meshes["Cylinder12"], new Vector3(-2.9f + b * 0.55f, 0.62f + row * 0.62f, 0.12f), bakery, breadMat, new Vector3(0.32f, 0.16f, 0.32f));
             Box("FlourSackA", new Vector3(2.6f, 0.35f, 0.5f), new Vector3(0.7f, 0.7f, 0.5f), mats.Solid("Mat_FlourSack", new Color(0.76f, 0.72f, 0.64f), 0.12f), bakery, true);
             Box("FlourSackB", new Vector3(3.35f, 0.32f, 0.6f), new Vector3(0.65f, 0.64f, 0.5f), mats.Solid("Mat_FlourSack", new Color(0.76f, 0.72f, 0.64f), 0.12f), bakery, true);
             Box("TubeLightBar", new Vector3(0f, 3.05f, 0.6f), new Vector3(3.2f, 0.10f, 0.14f), mats.EmissiveMat("Mat_FluorescentTube", DistrictPalette.FluorescentCool, 2.8f), bakery, false);
             AddWarmLamp(bakery, new Vector3(0f, 2.85f, 0.8f), DistrictPalette.FluorescentCool, 14f, 15f, true);
+
+            // Authentic Egyptian rooftop silhouette life above Bakery, Grocer & AutoWorkshop (parapet trims, tanks, retired dishes, clotheslines, brick/rebar stubs)
+            BuildRooftopLife(parent, new Vector3(-140.5f, 3.94f, -96f), 8.2f, 7.2f, concreteRaw, brick, ironMat, tankMat, laundryMats, true);
+            BuildRooftopLife(parent, new Vector3(-130.5f, 3.94f, -97f), 8.2f, 7.2f, concreteRaw, brick, ironMat, tankMat, laundryMats, false);
+            BuildRooftopLife(parent, new Vector3(-74f, 4.34f, -97f), 11.2f, 8.2f, concreteRaw, brick, ironMat, tankMat, laundryMats, true);
+
+            // Approach Boulevard route-board Microbus Pull-In Bay just west of AutoWorkshop (clear of road, stops & rail!)
+            var appBus = Group("ApproachMicrobusPullIn", parent);
+            appBus.position = new Vector3(-83.4f, 0f, -104.6f);
+            Box("BusCurbPaint", new Vector3(0f, 0.095f, -3.9f), new Vector3(5.4f, 0.04f, 0.35f), mats.Solid("Mat_HazardYellow", DistrictPalette.TrainYellow, 0.3f), appBus, false);
+            Box("Steel_BusPole", new Vector3(-1.8f, 1.85f, -1.6f), new Vector3(0.11f, 3.7f, 0.11f), ironMat, appBus, true);
+            PlaceSign(appBus, "Sign_ApproachMicrobus", new Vector3(-1.8f, 3.0f, -1.72f), Quaternion.identity, 1.9f, 0.88f, "sign_microbus");
+            Box("Wood_WaitBench", new Vector3(0.6f, 0.28f, 0.4f), new Vector3(2.2f, 0.56f, 0.58f), mats.Surface("wood_crates", new Vector2(1, 1)), appBus, true);
 
             // Enterable Interior 1: Corner Grocer (بقالة أبو كريم) at (-130.5, 0, -97)
             BuildEnterableShop(parent, interiorsRoot, "CornerGrocer", new Vector3(-130.5f, 0f, -97f), 9f, 8f, 3.8f,
@@ -705,6 +723,7 @@ namespace Harameya.District.Editor
             Box("MillSignBacker", new Vector3(5f, 5.45f, -42.34f), new Vector3(7.4f, 1.85f, 0.14f), ironMat, mill, false);
             PlaceSign(mill, "Sign_Mill", new Vector3(5f, 5.45f, -42.44f), Quaternion.identity, 7.0f, 1.65f, "sign_mill");
             PlaceSign(mill, "Sign_MillShift", new Vector3(-2.6f, 2.3f, -42.32f), Quaternion.identity, 2.2f, 1.0f, "sign_mill_shift");
+            AddWarmLamp(mill, new Vector3(-2.6f, 3.1f, -43.0f), DistrictPalette.WarmTungsten, 10f, 5.5f, true);
             PlaceSign(mill, "Sign_MillBay1", new Vector3(-10.5f, 3.2f, -42.32f), Quaternion.identity, 2.2f, 1.1f, "sign_mill_bay1");
             PlaceSign(mill, "Sign_MillBay2", new Vector3(14.5f, 3.2f, -42.32f), Quaternion.identity, 2.2f, 1.1f, "sign_mill_bay2");
             PlaceSign(mill, "Sign_MillBay3", new Vector3(22.5f, 3.2f, -42.32f), Quaternion.identity, 2.2f, 1.1f, "sign_mill_bay3");
@@ -727,12 +746,15 @@ namespace Harameya.District.Editor
             Box("NorthWallE", new Vector3(19.5f, 4.75f, -2f), new Vector3(17f, 9.5f, 0.5f), brick, mill, true);
             Box("NorthGateLintel", new Vector3(5f, 7.2f, -2f), new Vector3(12f, 4.6f, 0.5f), brick, mill, true);
 
-            // Sawtooth corrugated steel roof ridges (leaving sky silhouettes!)
+            // Sawtooth corrugated steel roof ridges (leaving sky silhouettes!) + visibly repaired galvanized patch plates
+            var patchMat = mats.Solid("Mat_RoofPatchGalv", new Color(0.56f, 0.59f, 0.61f), 0.42f, 0.62f);
             for (int r = 0; r < 4; r++)
             {
                 float rz = -37f + r * 10f;
                 Box("Steel_SawRoof", new Vector3(5f, 9.8f, rz), new Vector3(47f, 0.25f, 8.8f), roofMat, mill, true).localRotation = Quaternion.Euler(14f, 0, 0);
                 Box("SawGlass", new Vector3(5f, 10.6f, rz - 4.0f), new Vector3(44f, 1.8f, 0.14f), factoryGlass, mill, false);
+                if (r == 0 || r == 2)
+                    Box("Steel_RoofPatch", new Vector3(r == 0 ? -6.5f : 14.0f, 10.02f, rz - 0.6f), new Vector3(5.8f, 0.08f, 4.2f), patchMat, mill, false).localRotation = Quaternion.Euler(14f, 0, 0);
             }
 
             // Accessible Level 2: Elevated Steel Catwalk (y=3.8m) along west interior with two walkable stairs!
@@ -920,6 +942,16 @@ namespace Harameya.District.Editor
             Box("Steel_ScaleFrame", new Vector3(-0.2f, 1.35f, 0f), new Vector3(0.10f, 2.7f, 0.10f), darkIron, unload, false);
             Box("Steel_ScaleArm", new Vector3(0.25f, 2.55f, 0f), new Vector3(0.85f, 0.08f, 0.08f), darkIron, unload, false);
             MeshObj("ScalePan", meshes["Cylinder12"], new Vector3(0.55f, 1.6f, 0f), unload, darkIron, new Vector3(0.65f, 0.08f, 0.65f));
+
+            // Storytelling pocket ("who opened first & who left in a hurry") — strictly clear of UnloadStart->UnloadEnd (-129..-117.5, -24) & GateLeaf!
+            var story = Group("YardRushProps", market);
+            Box("TippedStool", new Vector3(-132.2f, 0.22f, -21.5f), new Vector3(0.42f, 0.42f, 0.42f), woodMat, story, false).localRotation = Quaternion.Euler(78f, 22f, 0f);
+            Box("DroppedReceipt", new Vector3(-131.6f, 0.06f, -21.9f), new Vector3(0.28f, 0.01f, 0.38f), mats.Solid("Mat_Newspaper", new Color(0.86f, 0.82f, 0.72f)), story, false).localRotation = Quaternion.Euler(0, 34f, 0);
+            var spilled = Box("Wood_SpilledCrate", new Vector3(-132.5f, 0.22f, -26.4f), new Vector3(0.95f, 0.36f, 0.72f), slatCrateMat, story, false);
+            spilled.localRotation = Quaternion.Euler(0, 28f, 16f);
+            MeshObj("SpilledFruitA", meshes["Cylinder12"], new Vector3(-131.7f, 0.11f, -26.2f), story, produceMats[0], new Vector3(0.14f, 0.12f, 0.14f));
+            MeshObj("SpilledFruitB", meshes["Cylinder12"], new Vector3(-131.5f, 0.11f, -26.6f), story, produceMats[2], new Vector3(0.13f, 0.11f, 0.13f));
+            MeshObj("SpilledFruitC", meshes["Cylinder12"], new Vector3(-131.9f, 0.11f, -26.8f), story, produceMats[0], new Vector3(0.12f, 0.11f, 0.12f));
 
             // Brick archway housing GateLeaf (2.4m shortcut gate at x=-123.6, z=-18.0..-15.6)
             // Closed yaw=180 deg (local +Z -> world -Z). Rotating +90 deg local Y swings West (-X) cleanly into recess!
@@ -1232,12 +1264,24 @@ namespace Harameya.District.Editor
             Box("Steel_QuayRailS", new Vector3(190.6f, 0.95f, 52f), new Vector3(0.10f, 0.95f, 20f), ironMat, wf, false);
             Box("Steel_QuayRailN", new Vector3(190.6f, 0.95f, 92f), new Vector3(0.10f, 0.95f, 20f), ironMat, wf, false);
 
-            // Enterable Interior 6: Ferry Ticket Office at (176, 0, 56) + painted ticket window + loading scales + timetable board
+            // Enterable Interior 6: Ferry Ticket Office at (176, 0, 56) + unobstructed painted teller window (solid pier x=179.35) + loading scales
             BuildEnterableShop(wf, interiorsRoot, "FerryTicketOffice", new Vector3(176f, 0f, 56f), 9f, 7.5f, 3.6f,
                 mats.Surface("plaster_cream", new Vector2(2, 1)), mats.Surface("shutter_teal", new Vector2(1, 1)), "sign_ferry", false);
             PlaceSign(wf, "Sign_Timetable", new Vector3(173.2f, 1.85f, 59.95f), Quaternion.Euler(0, 180, 0), 1.6f, 2.1f, "sign_timetable");
-            PlaceSign(wf, "Sign_TicketWin", new Vector3(178.4f, 2.55f, 59.92f), Quaternion.Euler(0, 180, 0), 1.8f, 0.72f, "sign_ticket_win");
-            Box("TicketWindowSill", new Vector3(178.4f, 1.15f, 59.95f), new Vector3(1.6f, 0.10f, 0.44f), woodMat, wf, false);
+            // Teller window & sign placed cleanly on solid EAST wall pier (x=179.35, 100% clear of 173.9..178.1 rolling shutter!)
+            PlaceSign(wf, "Sign_TicketWin", new Vector3(179.35f, 2.55f, 59.96f), Quaternion.Euler(0, 180, 0), 1.55f, 0.64f, "sign_ticket_win");
+            Box("TicketWindowFrame", new Vector3(179.35f, 1.66f, 59.92f), new Vector3(1.24f, 0.96f, 0.14f), ironMat, wf, false);
+            Box("TicketWindowGlow", new Vector3(179.35f, 1.66f, 59.96f), new Vector3(1.06f, 0.78f, 0.04f), mats.EmissiveMat("Mat_TellerAmber", new Color(0.95f, 0.72f, 0.38f), 0.75f), wf, false);
+            foreach (float bx in new[] { -0.32f, 0f, 0.32f })
+                Box("TicketBar", new Vector3(179.35f + bx, 1.66f, 59.99f), new Vector3(0.035f, 0.80f, 0.04f), ironMat, wf, false);
+            Box("TicketWindowSill", new Vector3(179.35f, 1.15f, 60.05f), new Vector3(1.36f, 0.09f, 0.34f), woodMat, wf, false);
+            // Mid-distance Nile barge & channel navigation buoy framing foreground -> mid -> opposite bank
+            BuildFelucca(wf, new Vector3(246f, -0.78f, 24f), 82f);
+            var buoy = Group("NileNavBuoy", wf);
+            buoy.position = new Vector3(244f, -0.72f, 108f);
+            MeshObj("BuoyBase", meshes["Cylinder12"], new Vector3(0, 0.35f, 0), buoy, funnelMat, new Vector3(1.1f, 0.8f, 1.1f));
+            MeshObj("BuoyTower", meshes["Cone12"], new Vector3(0, 1.35f, 0), buoy, ironMat, new Vector3(0.65f, 1.4f, 0.65f));
+            Box("BuoyBeacon", new Vector3(0, 2.15f, 0), new Vector3(0.18f, 0.18f, 0.18f), mats.SignalGreenMat, buoy, false);
             // Dockside cargo scale beside ferry ramp approach
             Box("Steel_DockScaleBase", new Vector3(183.4f, 0.10f, 62.6f), new Vector3(1.4f, 0.20f, 1.4f), ironMat, wf, true);
             Box("Steel_DockScalePost", new Vector3(183.4f, 0.85f, 62.0f), new Vector3(0.14f, 1.5f, 0.14f), ironMat, wf, false);
@@ -1497,6 +1541,39 @@ namespace Harameya.District.Editor
             PlaceWear(new(-123.3f, 0.9f, -19.0f), Quaternion.Euler(0, -90, 0), 1.4f, 1.4f, "WearQuadQ1");  // peeling plaster
             PlaceWear(new(-134.7f, 1.2f, -22.0f), Quaternion.Euler(0, -90, 0), 1.8f, 1.8f, "WearQuadQ4");  // riveted patch
             PlaceWear(new(-126.5f, 0.056f, -24.0f), Quaternion.Euler(90, 0, 0), 3.6f, 1.8f, "WearQuadQ3"); // trolley scuff
+            PlaceWear(new(-112.0f, 0.044f, -95.0f), Quaternion.Euler(90, 22f, 0), 4.8f, 2.2f, "WearQuadQ3"); // delivery turn tyre wear
+            PlaceWear(new(-113.0f, 0.044f, -55.0f), Quaternion.Euler(90, -14f, 0), 4.2f, 2.0f, "WearQuadQ3"); // shade entry turn scuff
+        }
+
+        static void BuildRooftopLife(Transform parent, Vector3 basePos, float w, float d, Material concMat, Material brickMat, Material ironMat, Material tankMat, Material[] laundryMats, bool hasLaundry)
+        {
+            var g = Group("RooftopLife", parent);
+            g.position = basePos;
+            // Coping parapet edges
+            Box("ParapetF", new Vector3(0, 0.25f, -d * 0.5f), new Vector3(w + 0.4f, 0.5f, 0.28f), concMat, g, false);
+            Box("ParapetB", new Vector3(0, 0.25f, d * 0.5f), new Vector3(w + 0.4f, 0.5f, 0.28f), concMat, g, false);
+            // Exposed unfinished corner columns + rebar stubs
+            foreach (float cx in new[] { -w * 0.42f, w * 0.42f })
+            {
+                Box("RoofStubCol", new Vector3(cx, 0.9f, d * 0.35f), new Vector3(0.34f, 1.8f, 0.34f), concMat, g, false);
+                Box("RoofRebar", new Vector3(cx, 2.1f, d * 0.35f), new Vector3(0.05f, 0.7f, 0.05f), ironMat, g, false);
+            }
+            // Water tank & retired satellite dish
+            MeshObj("RoofWaterTank", meshes["Cylinder12"], new Vector3(w * 0.24f, 0.85f, d * 0.12f), g, tankMat, new Vector3(1.5f, 1.4f, 1.5f));
+            var dish = Group("RoofSatDish", g);
+            dish.localPosition = new Vector3(-w * 0.28f, 0.9f, -d * 0.2f);
+            dish.localRotation = Quaternion.Euler(-24f, 35f, 0f);
+            MeshObj("DishPost", meshes["Cylinder12"], new Vector3(0, -0.35f, 0), dish, ironMat, new Vector3(0.08f, 0.7f, 0.08f));
+            MeshObj("DishBowl", meshes["Cone12"], Vector3.zero, dish, tankMat, new Vector3(1.1f, 0.28f, 1.1f));
+            // Grounded twin-pole clothesline with varied hanging laundry
+            if (hasLaundry)
+            {
+                Box("LinePostL", new Vector3(-2.1f, 0.95f, -d * 0.34f), new Vector3(0.07f, 1.9f, 0.07f), ironMat, g, false);
+                Box("LinePostR", new Vector3(1.5f, 0.95f, -d * 0.34f), new Vector3(0.07f, 1.9f, 0.07f), ironMat, g, false);
+                Box("LineWire", new Vector3(-0.3f, 1.72f, -d * 0.34f), new Vector3(3.6f, 0.03f, 0.03f), ironMat, g, false);
+                for (int i = 0; i < 3; i++)
+                    Box("RoofLaundry", new Vector3(-1.35f + i * 1.05f, 1.32f, -d * 0.34f), new Vector3(0.58f, 0.74f, 0.04f), laundryMats[i % laundryMats.Length], g, false);
+            }
         }
 
         static void BuildReflectionProbes(Transform parent)

@@ -222,7 +222,11 @@ namespace Harameya.District.Editor
                 {
                     Box("PillarF", new Vector3(side * 0.83f, 1.28f, 1.04f), new Vector3(0.08f, 0.76f, 0.08f), bodyMat, root, false).localRotation = Quaternion.Euler(-20f, 0, 0);
                     Box("RackPost", new Vector3(side * 0.84f, 1.30f, -0.38f), new Vector3(0.06f, 0.86f, 0.06f), trimMat, root, false);
-                    Box("Wood_Rail", new Vector3(side * 0.86f, 1.22f, -1.35f), new Vector3(0.08f, 0.56f, 2.02f), roofMat, root, false);
+                    // Authentic Egyptian pickup slatted side racks (3 vertical stakes + 2 timber rails w/ clear air gaps)
+                    foreach (float pz in new[] { -0.52f, -1.35f, -2.18f })
+                        Box("StakePost", new Vector3(side * 0.86f, 1.22f, pz), new Vector3(0.05f, 0.58f, 0.05f), trimMat, root, false);
+                    Box("Wood_RailLow", new Vector3(side * 0.86f, 1.12f, -1.35f), new Vector3(0.05f, 0.13f, 2.02f), roofMat, root, false);
+                    Box("Wood_RailTop", new Vector3(side * 0.86f, 1.38f, -1.35f), new Vector3(0.05f, 0.13f, 2.02f), roofMat, root, false);
                 }
                 Box("Windshield", new Vector3(0, 1.28f, 1.08f), new Vector3(1.62f, 0.68f, 0.035f), mats.GlassMat, root, false).localRotation = Quaternion.Euler(-22f, 0, 0);
                 Box("DashCowl", new Vector3(0, 0.94f, 1.04f), new Vector3(1.66f, 0.10f, 0.18f), sealMat, root, false);
@@ -238,16 +242,16 @@ namespace Harameya.District.Editor
             else if (isCoach)
             {
                 Box("Steel_Roof", new Vector3(0, cabinTopY - 0.07f, -0.05f), new Vector3(2.14f, 0.14f, 6.52f), bodyMat, root, true);
-                Box("Steel_StripeL", new Vector3(-1.12f, 1.18f, 0f), new Vector3(0.03f, 0.22f, 6.55f), roofMat, root, false);
-                Box("Steel_StripeR", new Vector3(1.12f, 1.18f, 0f), new Vector3(0.03f, 0.22f, 6.55f), roofMat, root, false);
-                Box("Windshield", new Vector3(0, 1.76f, 3.24f), new Vector3(2.04f, 1.32f, 0.04f), mats.GlassMat, root, false);
+                Box("Steel_StripeL", new Vector3(-1.08f, 1.18f, 0f), new Vector3(0.03f, 0.22f, 6.42f), roofMat, root, false);
+                Box("Steel_StripeR", new Vector3(1.08f, 1.18f, 0f), new Vector3(0.03f, 0.22f, 6.42f), roofMat, root, false);
+                Box("Windshield", new Vector3(0, 1.76f, 3.24f), new Vector3(2.04f, 1.32f, 0.04f), mats.CoachGlassMat, root, false);
                 // Route destination card inside windshield
                 Quad("CoachRouteCard", new Vector3(0.28f, 2.26f, 3.16f), Quaternion.Euler(0, 180, 0), new Vector2(1.12f, 0.28f), mats.Sign("sign_coach_route"), root);
                 var rg = Mark("RearGlass", new Vector3(0, 1.88f, -3.28f), root);
-                Box("GlassPane", Vector3.zero, new Vector3(1.94f, 0.96f, 0.04f), mats.GlassMat, rg, false);
+                Box("GlassPane", Vector3.zero, new Vector3(1.94f, 0.96f, 0.04f), mats.CoachGlassMat, rg, false);
                 for (int side = -1; side <= 1; side += 2)
                 {
-                    Box("SideGlass", new Vector3(side * 1.08f, 1.88f, 0f), new Vector3(0.035f, 0.94f, 5.85f), mats.GlassMat, root, false);
+                    Box("SideGlass", new Vector3(side * 1.08f, 1.88f, 0f), new Vector3(0.035f, 0.94f, 5.85f), mats.CoachGlassMat, root, false);
                     for (int p = -2; p <= 2; p++)
                         Box("Pillar", new Vector3(side * 1.08f, 1.88f, p * 1.45f), new Vector3(0.09f, 1.65f, 0.12f), bodyMat, root, false);
                 }
@@ -259,6 +263,10 @@ namespace Harameya.District.Editor
                     Box("CoachBack", new Vector3(0, 1.24f, rz - 0.20f), new Vector3(1.88f, 0.62f, 0.09f), seatMat, root, false);
                 }
                 Box("RoofRack", new Vector3(0, cabinTopY + 0.12f, -0.35f), new Vector3(1.75f, 0.16f, 3.6f), trimMat, root, false);
+                // Tied rooftop luggage bundles inside coach rack
+                Box("LuggageA", new Vector3(-0.35f, cabinTopY + 0.34f, -0.95f), new Vector3(0.76f, 0.38f, 0.92f), mats.Solid("Mat_Tarp", DistrictPalette.CanopyOchre, 0.2f), root, false);
+                Box("LuggageB", new Vector3(0.40f, cabinTopY + 0.30f, -0.10f), new Vector3(0.68f, 0.30f, 0.82f), mats.Solid("Mat_BarrelRust", DistrictPalette.BarrelRust, 0.25f), root, false);
+                Box("LuggageStrap", new Vector3(-0.35f, cabinTopY + 0.54f, -0.95f), new Vector3(0.80f, 0.03f, 0.05f), sealMat, root, false);
                 // Rear access ladder
                 Box("LadderL", new Vector3(-0.62f, 1.75f, -3.40f), new Vector3(0.04f, 1.95f, 0.04f), trimMat, root, false);
                 Box("LadderR", new Vector3(-0.26f, 1.75f, -3.40f), new Vector3(0.04f, 1.95f, 0.04f), trimMat, root, false);

@@ -24,6 +24,7 @@ namespace Harameya.District.Editor
         public Material HeadlightMat { get; private set; }
         public Material BrakeLightMat { get; private set; }
         public Material GlassMat { get; private set; }
+        public Material CoachGlassMat { get; private set; }
         public Material VanGlassMat { get; private set; }
         public Material OilDecalMat { get; private set; }
         public Material WearAtlasMat { get; private set; }
@@ -102,6 +103,19 @@ namespace Harameya.District.Editor
             GlassMat.SetInt("_Cull", (int)CullMode.Off); // Double-sided glass visibility!
             GlassMat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
             GlassMat.renderQueue = (int)RenderQueue.Transparent;
+
+            CoachGlassMat = GetOrCreate("Mat_CoachGlass", litShader);
+            CoachGlassMat.SetColor("_BaseColor", new Color(0.06f, 0.09f, 0.12f, 0.58f));
+            CoachGlassMat.SetFloat("_Smoothness", 0.72f);
+            CoachGlassMat.SetFloat("_Metallic", 0.12f);
+            CoachGlassMat.SetFloat("_Surface", 1f);
+            CoachGlassMat.SetFloat("_Blend", 0f);
+            CoachGlassMat.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
+            CoachGlassMat.SetInt("_DstBlend", (int)BlendMode.OneMinusSrcAlpha);
+            CoachGlassMat.SetInt("_ZWrite", 0);
+            CoachGlassMat.SetInt("_Cull", (int)CullMode.Off);
+            CoachGlassMat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            CoachGlassMat.renderQueue = (int)RenderQueue.Transparent;
 
             VanGlassMat = GetOrCreate("Mat_VanRearGlass", litShader);
             VanGlassMat.SetColor("_BaseColor", new Color(0.10f, 0.18f, 0.22f, 0.18f));
