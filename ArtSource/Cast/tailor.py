@@ -226,7 +226,7 @@ def zipper(B,color,x0):
         cl=np.tile([[.04]*3,[.13,.115,.09],[.13,.115,.09],[.03]*3],(len(c),1));B.add(V,q,np.repeat(W[c],4,0),cl,METAL,.38,"zip")
 def undershirt(B,color,fabric,neck="crew",off=.0):
     s=B.s;v=B.v;zipd=B.o.get('open') is not None and B.o['open'][1][0]>.005;keep=(B.T<.12)&(v[:,1]>(B.o['hem']+.012 if zipd else 1.24)*s)&(B.headw<.5);f,g,n,W,T,L=piece(B,keep,[lambda p,t,l:hole(B,p,off)+.0])
-    fc=g[f].mean(1);ok=(np.hypot(fc[:,0],fc[:,2]+.012*s)<.100*s)&(fc[:,1]>1.42*s)|(fc[:,2]>.02)&(abs(fc[:,0])<.072*s);f,(g,n,W,T),_=compact(f[ok],g,n,W,T)
+    fc=g[f].mean(1);ok=(fc[:,2]>.02)&(abs(fc[:,0])<.072*s)&(fc[:,1]<1.44*s) if neck is None else (np.hypot(fc[:,0],fc[:,2]+.012*s)<.100*s)&(fc[:,1]>1.42*s)|(fc[:,2]>.02)&(abs(fc[:,0])<.072*s);f,(g,n,W,T),_=compact(f[ok],g,n,W,T)
     g=evenloop(g,f,lambda p:p[:,1].mean()>1.38*s and abs(p[:,0]).max()<.14*s,4);b=np.unique(boundary(f));g=mend(smooth(g+n*(.0045 if B.spec.get('woman') else .002),f,8,.5,hold=np.isin(np.arange(len(g)),b)),f,B.poles,.045*s);sharea(W,["Head"],"Neck");sharea(W,["Neck"],"Chest",.6)
     X,f=subdivide(np.hstack([g,W]),f);g,W=X[:,:3],X[:,3:];g=tuck(g,B.top,B.topmesh[1],.0035*s);col=lin(color)*(1+.08*noise(g,25,11))[:,None];B.add(g,f,W,col,fabric,.86,"under");B.under=Surf(g,f,W),f
     if neck is None: return

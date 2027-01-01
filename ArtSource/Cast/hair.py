@@ -7,7 +7,7 @@ def unit(a): return a/np.maximum(np.linalg.norm(a,axis=-1,keepdims=True),1e-9)
 def st(a,b,x): t=np.clip((x-a)/(b-a),0,1);return t*t*(3-2*t)
 def scatter(p,w,n,seed):
     """Even spread of roots: farthest point sampling on the scalp."""
-    i=np.where(w>.5)[0];r=np.random.RandomState(seed);c=[i[r.randint(len(i))]];d=np.linalg.norm(p[i]-p[c[0]],axis=1)
+    i=np.where(w>.30)[0];r=np.random.RandomState(seed);c=[i[r.randint(len(i))]];d=np.linalg.norm(p[i]-p[c[0]],axis=1)
     for _ in range(n-1): k=d.argmax();c.append(i[k]);d=np.minimum(d,np.linalg.norm(p[i]-p[c[-1]],axis=1))
     return np.array(c)
 def tubes(C,N,wid,thk,sides=4):
@@ -40,7 +40,9 @@ def grow(skull,sn,scalp,body,o):
     C=C+side_*(amp*np.sin(freq*s*o["length"]+phase[:,None]))[...,None]+unit(C-c)*(amp*.7*np.cos(freq*s*o["length"]+phase[:,None]))[...,None]
     if tie is None and bt is not None:
         q=C.reshape(-1,3);db,jb=bt.query(q);hb=((q-body[0][jb])*body[1][jb]).sum(1);pb=(hb<.006)&(db<.06);q[pb]+=body[1][jb[pb]]*(.006-hb[pb])[:,None];C=q.reshape(C.shape)
-    wid=o.get("width",.010)*(.8+.4*r.rand(n))[:,None]*(st(-.15,.12,s)*(1-.62*st(.72,1.0,s)))*np.ones((n,m));thk=wid*o.get("flat",.38);N=unit(C-c)
+    # Neighbouring locks fall together: without this every lock is its own rope.
+    _,nb=cKDTree(P+np.stack([side*.05,0*side,0*side],1)).query(P+np.stack([side*.05,0*side,0*side],1),min(8,n));off=C-C[:,:1];g=o.get("clump",.72)*st(.05,.55,s)[...,None];off=off*(1-g)+off[nb].mean(1)*g;C=C[:,:1]+off
+    wid=o.get("width",.010)*(.8+.4*r.rand(n))[:,None]*(st(-.04,.20,s)*(1-.45*st(.82,1.0,s)))*np.ones((n,m));thk=wid*o.get("flat",.38);N=unit(C-c)
     V,q,U=tubes(C,N,wid,thk,o.get("sides",4));root=np.repeat(np.repeat(s,n,0)[:,:,None],o.get("sides",4),2).ravel();tone=np.repeat(1+.20*r.normal(size=n).clip(-1.5,1.5),m*o.get("sides",4));return V,q,U,root,tone
 def bun(c,R,n,seed,width=.012,rings=16):
     """Coiled knot: locks wound around a squashed ball."""

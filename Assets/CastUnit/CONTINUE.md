@@ -1,4 +1,99 @@
-# CastUnit · Phase 3 (agent 05, `phase3/cast`)
+# CastUnit · Phase 4 (agent 05, `phase4/cast`)
+
+This section is current. Phase 3 and Phase 2 notes follow as history; where they disagree, this wins.
+
+## What was wrong and what changed
+
+| Seen | Cause | Change |
+|---|---|---|
+| Two rounded bulges on every man's shirt | The anatomy has dense vertex poles at the nipples. Uniform smoothing shrinks those less than the cloth around them, which leaves a cone; inflation and the small cloth solver then enlarged it. Normals and AO only revealed it. | `cloth.mend` rebuilds the patch with a thin plate, `cloth.tent` bridges the sternum and lets cloth fall from the fullest point. Garments then hang in Blender's cloth solver |
+| Gomaa read as a tube from the side | No seat volume, shirt hanging over the trousers | `tailor.seat()` sculpts the glutes and hip, tucked shirt, belt, yoke, rear pockets. Joints and height unchanged |
+| Ziad's beard floated in front of his throat | My Phase 3 error: the throat was bound to a head joint that sits elsewhere in Unity. 37 mm for Ziad, 26 mm Essmat, 6 mm Wageeh | Bound to the real joint (`fit.py`) |
+| Torn scan edges, blurred sideburns, an open chin on Ziad and Wageeh | The scans | `repair.py` writes a separate overlay (`Data/HeadRepairs`). `Data/Heads` is byte-identical |
+| Cloth looked like one material | One normal map at the wrong size | Four weaves at true scale, separate response for hair, satin, skin and eyes |
+
+## Names and ownership
+
+Cast only presents. It writes no simulation state, owns no camera, listener, collider or input.
+
+- **`Film/Cast`** carries `CastModule : IUnit` (`Layer.Cast`) next to `CastDirector`. Detached, Phase 3 behaves as before.
+  - `Attach` reads Player states already published, so publish each `Variant` first. `Step` polls `TryRead(100..106)`; `Apply` also accepts pushed states. Old epochs and late ticks are ignored.
+  - Remote players become `Film/Peers/<name>` under `Context.World`. The local player gets sleeves for that variant and a `FirstPersonBody`.
+  - Poses from `Flags`: Down, Seated (Slot 0 steers, 1 front, 2–3 rear), Carrying, Crouched; Health under 30 is Wounded. Cues: Enter and Exit (odd `Option` = right side), Revive, Use/Interact, Call, Fire/Noise nearby.
+  - `Voice(id)`, `Speech(id, 0..1)`, `Socket(id, "HandSocketR")`, `Peer(id)` for Online, Action and Director. `Voice` is null for the local player.
+  - While a room is attached the story copies of Seif, Gomaa and Hesham stay hidden in Play. After `Detach` they return at the next `FilmLink.SetStage`.
+- **`Film/People/{Dispatcher,Mechanic,Reporter,Vendor,Driver,Resident}`** use the same component as the peers. All calls are `SendMessage(..., DontRequireReceiver)`:
+  - `SetPeerMotion(Vector3)` x side m/s, **y crouch 0..1**, z forward m/s; `SetPeerPose(string)`; `SetPeerSpeech(float)` as before
+  - new: `SetPeerAction(string)` plays any `CastMotion.Move`, empty stops; `SetPeerLook(Vector3)` / `SetPeerLookAway`; `SetPeerEmotion(string)`; `SetPeerLine(string)` moves the lips from an Arabic or English caption without audio; `SetPeerSteer(-1..1)`; `SetPeerSmile`, `SetPeerBrow`, `SetPeerJaw`
+  - in code: `Say(caption, seconds)`, `ReachL`/`ReachR` (world wrist targets), `Busy`, `Speaking`
+  - standing still they keep small habits of their own; `Habits = false` switches that off
+- **`CastMotion`**: 39 entries, all functions of time, metres in actor space. One-shots report `Length`. Interruptions blend from the real pose.
+- **`Film/Local/<name>`**: trunk and legs without arms, neck or head, plus a shadow-only figure. Used only through `FirstPersonBody`.
+- **`CivilianModel`** now has 14 variants (five women, nine men) with their own joint offsets. `GuardModel` is unchanged. Animator parameters are unchanged.
+- FilmLink anchors, `HandsRoot`, `PhoneGripL/R`, tool signals and cinematic timing are unchanged.
+
+## Requests to the others
+
+- **Online**: `Harbour.cs:159` passes a whole velocity to `SetPeerMotion`, so vertical speed becomes crouch. Send `(v.x, crouched ? 1 : 0, v.z)`.
+- **Director**: in the apartment every face and hand looks grey, before this branch too. The walls use `Ferry/Apartment` and light themselves; almost no real light reaches a character there. One warm point light near the lamp (about 3000 K) or an ambient set for that room fixes it. Gomaa's shins are inside the sofa: move him about 0.35 m towards the room.
+- **District**: `SedanModel` is solid up to the sills, so passengers show from the chest up. A floor about 45 cm below the seat would show whole people.
+- **Root `CREDITS.md`**: please add the MakeHuman line from `ArtSource/Cast/LICENSES.md`.
+
+Integration order: contract, District, Action, Director, **Cast**, Online. Cast has no compile-time use of the others. No package, project setting or renderer change is needed.
+
+## Rebuild
+
+Opening, building and playing need none of this.
+
+1. Cut or body changed: `python ArtSource/Cast/build_cast.py --export <dir>`, then `blender -b -P ArtSource/Cast/blender/drape.py -- <dir>` (Blender 4.5). Offsets land in `blender/drape`. A garment without a matching file falls back to the small solver and says so.
+2. `python ArtSource/Cast/repair.py` for scan edges, `weaves.py` for cloth detail.
+3. `python ArtSource/Cast/build_cast.py` (Python 3.12+, `numpy scipy moderngl pillow fast-simplification`), about 25 s for everybody.
+4. Props: `blender -b -P ArtSource/Cast/blender/props.py -- Watch Bag Cuffs`. Editable scenes sit beside the script. `blender/README.md` explains the workflow for vehicles and street objects.
+5. Unity: **Warsha → Cast → Build Cast.prefab**, then **Ferry → Validate production**.
+
+## Checked
+
+Windows player, QA define, D3D11, RTX 4060 Ti, i5-12400F. Input and room traffic were scripted. **Nobody has played this branch by hand, no second PC or internet session was used, and the other Phase 4 branches were not available.**
+
+| Run | Result |
+|---|---|
+| `-ferryCheck -kit -driveWalk -trip -prints` | 199 pass, 0 fail |
+| `-ferryCheck -kit -survey`, 1080p | 166 pass, 0 fail, same count as the base commit |
+| `-saveCheck`, then `-continueCheck` in a new process | 85 and 23 pass |
+| Real-time opening to ending, recorded | 156 pass, 71 s, longest gap between pictures 165 ms |
+| Local room fixture playing Director and Online | 44 pass: seven players, late and foreign packets, cues, respawn, seven sleeves, lips, 45 interrupted motions, pivot, detach and second attach |
+| Phase 3 stage: peers, crowd, handset | 39 pass |
+
+| 1920 × 1080, vsync | p50 | p95 | max | draws | memory |
+|---|---|---|---|---|---|
+| Crossing, base / this branch | 16.67 / 16.67 ms | 17.02 / 16.99 | 17.16 / 17.16 | 8407 / 8404 | 524 / 545 MB |
+| Market | 16.67 / 16.67 | 17.05 / 17.04 | 17.16 / 17.11 | 3381 / 3385 | 524 / 545 |
+| Customs | 16.67 / 16.67 | 17.04 / 17.07 | 17.18 / 17.19 | 2649 / 2647 | 527 / 546 |
+
+| Test floor, 1280 × 720, no vsync | p50 | p95 | draws | triangles with shadows | visible skinned |
+|---|---|---|---|---|---|
+| 7 players, 6 women, 32 passers-by | 1.91 ms | 2.28 | 307 | 4.10 M | 91 |
+| 7 players, 6 women | 0.99 | 1.41 | 97 | 2.59 M | 27 |
+| Six women at 9 m / 14 m | 0.98 / 0.94 | 1.43 / 1.10 | 96 / 73 | 2.58 / 0.67 M | 27 / 15 |
+
+The switch to the distance mesh lies between 9 and 14 m. Triangles: men 53–58 k plus the scan, women 52–61 k plus a 34 k head, peers 14 k, distance 9–11 k, passers-by 9–11 k plus 4.6 k. 53 bones, 29 for the crowd. All bodies share `Mat_Tailored`. New textures at BC7 come to roughly 18 MB (calculated, not profiled). No managed allocation per frame on the test floor.
+
+CPU and GPU times are not reported by this player, so headroom behind vsync is unknown. Not measured: GTX 1660 SUPER, a walked route with the crowd, load time.
+
+Matched views use `Film/District` under one neutral sun (46°, 140°, intensity 1.25, no fog, no grade) at `Market`, `SedanModel`, `VanModel` and `FerryDeck`, camera 1.6 m high, 46–50° lens, in a player of `3f52215` and of this branch. Pictures, films and logs are in the ignored `Logs/Phase4/deliver`; harness code stays in the ignored `Assets/LocalTest`.
+
+## Known limits
+
+- The scans stay the limit for the seven faces: eyes and glasses are painted on, so only the women's eyes turn. Seif and Essmat still carry a slight smile. The chin patch on Ziad and Wageeh has a visible edge below 40 cm.
+- Hair is solid locks. It moves with head, neck and chest, not by itself.
+- Cloth folds are fixed in the cut; they do not form while a joint bends. Long skirts stretch on a full running stride.
+- Crowd faces are vertex-coloured and soft at close range.
+- Entering and leaving cars uses generic sill and seat heights. Supply `ReachR` for a real handle.
+- The satchel does not swing. The film has no sound.
+
+---
+
+# Phase 3 notes (historical)
 
 The people of El Marsa: seven playable identities, six street types, guards, first-person arms, and the shader they share.
 Phase 2 notes follow at the end for contract history. Where they disagree, this section wins.

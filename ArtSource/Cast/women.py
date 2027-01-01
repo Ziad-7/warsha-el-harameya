@@ -23,7 +23,7 @@ WOMEN={
 "Reporter":dict(s=.94,sw=.80,heel=.028,mix=fem(thin=.25,cup=.05,waist=.6,hips=.1,seat_=.2),
   top=dict(**{**FITTED,"ease":.013},color="#5b1f22",worn="#9a5548",wear=.45,fabric=LEATHER,rough=.46,hem=.960,sleeve=1.93,open=OPEN,lapel=.008,seed=121,crease=.005),collar=("shirt","#4f1a1d",LEATHER,.44,.052,.022),zip=1,under=("#d2c6ae",KNIT,"roll",.0),
   legs=dict(color="#26344a",worn="#5c7391",fade=.65,fabric=DENIM,rough=.86,ease=.006,girth=[.080,.066,.066,.078,.096],slack=.022,seed=125),shoes=dict(**PUMP,color="#2b1a13",fabric=LEATHER,rough=.35,solecolor="#0f0c0a",laces=0,size=.88),
-  hair=dict(style="wave",color="#3a2012",n=230,length=.35,seed=13,part=.026,volume=.014,wave=.007,freq=30,width=.021,flat=.20),jewel=("hoops_s","pendant"),bag=1),
+  hair=dict(style="wave",color="#3a2012",n=260,length=.34,vary=.05,seed=13,part=.026,volume=.014,wave=.006,freq=30,width=.021,flat=.20),jewel=("hoops_s","pendant"),bag=1),
 # Up since three for the bread queue. Knows everyone's order and everyone's business.
 "Vendor":dict(s=.90,sw=.89,heel=0.,mix=fem(fat=.55,cup=.3,hips=.45,seat_=.4,hand=.0),
   top=dict(color="#3d2f4f",worn="#6d5a7c",wear=.25,fabric=COTTON,rough=.93,hem=.930,sleeve=1.90,ease=.022,ease_arm=.024,slack=.035,tent=.9,drop=.12,seed=131,print="flowers"),collar=None,
@@ -33,12 +33,12 @@ WOMEN={
 "Driver":dict(s=.93,sw=.84,heel=0.,mix=fem(cup=.0,waist=.45,hips=.25,seat_=.35),
   top=dict(color="#54708f",worn="#a3b6c6",wear=.6,fabric=DENIM,rough=.86,hem=1.000,sleeve=1.90,ease=.013,ease_arm=.013,slack=.022,tent=.6,drop=.5,rib="#4b6683",open=OPEN,lapel=.006,seed=141),collar=("shirt","#4c6784",DENIM,.86,.046,.016),under=("#d8d3c6",COTTON,"crew",-.018),pockets="chest2",
   legs=dict(color="#1c1f27",worn="#3b4150",fade=.35,fabric=DENIM,rough=.84,ease=.006,girth=[.082,.068,.062,.064,.074],slack=.022,seed=145),shoes=dict(**SNEAK,color="#a9352c",worn="#c9685a",stripe="#ded8ca",fabric=NYLON,rough=.7,solecolor="#d2ccbd",laces=5,lace="#e4dfd2",size=.90),
-  hair=dict(style="curl",color="#17100c",n=230,length=.165,seed=14,part=-.030,volume=.026,wave=.009,freq=60,width=.016,flat=.30),jewel=("hoops_l","shades")),
+  hair=dict(style="curl",color="#17100c",n=250,length=.165,clump=.45,seed=14,part=-.030,volume=.026,wave=.009,freq=60,width=.016,flat=.30),jewel=("hoops_l","shades")),
 # On her way home from a wedding that was still going when the lights went out.
 "Resident":dict(s=.925,sw=.79,heel=.040,mix=fem(thin=.08,cup=.25,waist=1.,hips=.45,seat_=.5),
   top=dict(**{**FITTED,"ease":.004,"tent":.30,"slack":.012},color="#0f4f45",worn="#2f8070",wear=.3,fabric=SATIN,rough=.36,hem=.940,sleeve=.10,neckoff=-.048,seed=151,crease=.003),collar=None,
   skirt=dict(color="#0f4f45",fabric=SATIN,rough=.36,hem=.12,flare=.020,seed=152,gown=1),sash=(1.005,"#0b3a33",SATIN,.3),shoes=dict(**PUMP,color="#b18a45",fabric=LEATHER,rough=.25,solecolor="#1c140c",laces=0,size=.86),
-  hair=dict(style="long",color="#1a0f0b",n=240,length=.46,seed=15,part=.030,volume=.017,wave=.010,freq=20,width=.024,flat=.18),jewel=("drops","necklace","bracelet"))}
+  hair=dict(style="long",color="#1a0f0b",n=270,length=.44,vary=.05,seed=15,part=.030,volume=.016,wave=.008,freq=20,width=.024,flat=.18),jewel=("drops","necklace","bracelet"))}
 def variant(a,top=None,legs_=None,face=None,**k):
     """A different person in a related cut: new face mix, build, colours and hair."""
     import copy;d=copy.deepcopy(WOMEN[a]);f=copy.deepcopy(Wf.WHO[a])
