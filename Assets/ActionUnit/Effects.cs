@@ -9,6 +9,7 @@ namespace Harameya.Gameplay
         enum Cue { Step, Steel, Wood, Mud, Pistol, Carbine, Pump, Bolt, Door, Engine, Tire, Radio, Breath, Asphalt, Wiper, Gear, Ring, Horn }
         readonly Dictionary<Cue, AudioClip> samples = new();
         readonly List<Material> materials = new();
+        readonly List<Texture2D> generatedTextures = new();
         readonly Dictionary<Color, Material> paint = new();
         readonly AudioSource[] pool = new AudioSource[24];
         AudioSource motor, tires;
@@ -86,13 +87,15 @@ namespace Harameya.Gameplay
             a.pitch = Random.Range(.91f, 1.07f);
             var delta = at - cam.transform.position;
             bool muffled = delta.magnitude > 3 && Physics.Raycast(cam.transform.position, delta, out _, delta.magnitude - .7f, Mask, Solid);
-            a.GetComponent<AudioLowPassFilter>().cutoffFrequency = muffled ? 1050 : Seated ? 2650 : Mathf.Lerp(17000, 2500, delta.magnitude / 85);
-            a.volume = volume * (muffled ? .44f : 1);
+            // Realistic car-door attenuation when seated inside a closed cabin
+            float cutoff = muffled ? 1050 : (Seated && !external) ? 1650 : Mathf.Lerp(17000, 2500, delta.magnitude / 85);
+            a.GetComponent<AudioLowPassFilter>().cutoffFrequency = cutoff;
+            a.volume = volume * (muffled ? .44f : (Seated && !external && delta.magnitude > 2.2f ? .68f : 1f));
             a.Play();
             if (hint == null) return;
             float side = Dot(cam.transform.right, delta.normalized);
             caption = hint + (side < -.4f ? "   <" : side > .4f ? "   >" : "");
-            captionUntil = clock + 1.4f;
+            captionUntil = clock + 2.2f;
         }
 
         static Cue Surface(Transform t)
@@ -138,9 +141,49 @@ namespace Harameya.Gameplay
         {
             foreach (var c in samples.Values) Destroy(c);
             foreach (var m in materials) Destroy(m);
+            foreach (var t in generatedTextures) Destroy(t);
+            generatedTextures.Clear();
         }
 
-        Transform Piece(Transform root, string id, Vector3 p, Vector3 size, Color color)
+        Material GetWeatheredMat(Color color, float metallic = 0.08f, float smoothness = 0.28f)
+        {
+            // Quantize color slightly to keep shared material count compact
+            Color key = new(Mathf.Round(color.r * 50) / 50f, Mathf.Round(color.g * 50) / 50f, Mathf.Round(color.b * 50) / 50f, Mathf.Round(metallic * 10) / 10f);
+            if (paint.TryGetValue(key, out var mat)) return mat;
+
+            // Hand-painted 2006 micro-wear texture (chipped paint, brushed metal/wood grain)
+            var tex = new Texture2D(64, 64, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Bilinear };
+            var rng = new System.Random(Mathf.Abs(key.GetHashCode()));
+            var px = new Color32[64 * 64];
+            for (int y = 0; y < 64; y++)
+            {
+                float rowGrain = ((float)rng.NextDouble() - .5f) * .07f;
+                for (int x = 0; x < 64; x++)
+                {
+                    float n = ((float)rng.NextDouble() - .5f) * .09f + rowGrain;
+                    bool edgeWear = (x < 3 || x > 60 || y < 3 || y > 60) && rng.NextDouble() > .55;
+                    float wear = edgeWear ? .14f : n;
+                    float r = Mathf.Clamp01(color.r + wear);
+                    float g = Mathf.Clamp01(color.g + wear);
+                    float b = Mathf.Clamp01(color.b + wear);
+                    px[y * 64 + x] = new Color(r, g, b, 1f);
+                }
+            }
+            tex.SetPixels32(px);
+            tex.Apply();
+            generatedTextures.Add(tex);
+
+            mat = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            mat.SetTexture("_BaseMap", tex);
+            mat.color = Color.white;
+            mat.SetFloat("_Metallic", metallic);
+            mat.SetFloat("_Smoothness", smoothness);
+            paint[key] = mat;
+            materials.Add(mat);
+            return mat;
+        }
+
+        Transform Piece(Transform root, string id, Vector3 p, Vector3 size, Color color, float metallic = 0.08f, float smoothness = 0.28f)
         {
             var cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
             cube.name = id;
@@ -150,14 +193,23 @@ namespace Harameya.Gameplay
             var box = cube.GetComponent<Collider>();
             box.enabled = false;
             Destroy(box);
-            if (!paint.TryGetValue(color, out var mat))
-            {
-                mat = new Material(Shader.Find("Universal Render Pipeline/Lit")) { color = color };
-                paint[color] = mat;
-                materials.Add(mat);
-            }
-            cube.GetComponent<Renderer>().sharedMaterial = mat;
+            cube.GetComponent<Renderer>().sharedMaterial = GetWeatheredMat(color, metallic, smoothness);
             return cube.transform;
+        }
+
+        Transform PieceCyl(Transform root, string id, Vector3 p, Vector3 size, Color color, Quaternion rot, float metallic = 0.15f, float smoothness = 0.35f)
+        {
+            var cyl = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            cyl.name = id;
+            cyl.transform.SetParent(root, false);
+            cyl.transform.localPosition = p;
+            cyl.transform.localRotation = rot;
+            cyl.transform.localScale = size;
+            var col = cyl.GetComponent<Collider>();
+            col.enabled = false;
+            Destroy(col);
+            cyl.GetComponent<Renderer>().sharedMaterial = GetWeatheredMat(color, metallic, smoothness);
+            return cyl.transform;
         }
     }
 }

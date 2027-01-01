@@ -108,7 +108,9 @@ namespace Harameya.Gameplay
         void Release()
         {
             ClearDriver(true);
+            ExitBinoculars();
             Stow();
+            handsetActive = false;
             if (live && cam) { cam.nearClipPlane = originalNear; cam.fieldOfView = originalFov; }
             live = false;
             if (body) body.enabled = false;
@@ -133,6 +135,8 @@ namespace Harameya.Gameplay
             rescued = FilmLink.Rescued;
             secured = FilmLink.CaseTaken;
             alarm = FilmLink.Alarm;
+            handsetActive = false;
+            pursuitActive = false;
             live = true;
             if (!worldBound)
             {
@@ -205,7 +209,8 @@ namespace Harameya.Gameplay
             if (dt <= 0) return;
             clock += dt;
             prompt = "";
-            float gain = sensitivity * (1 - .46f * aim);
+            float zoomScale = binocularsOpen ? (binoHighZoom ? .24f : .40f) : (1 - .46f * aim);
+            float gain = sensitivity * zoomScale;
             yaw += Axis("Mouse X") * gain;
             pitch = Mathf.Clamp(pitch - Axis("Mouse Y") * gain, -82, 82);
             kick = Mathf.MoveTowards(kick, 0, 15 * dt);
@@ -265,20 +270,22 @@ namespace Harameya.Gameplay
                 return;
             }
             bool crouch = Held(KeyCode.LeftControl);
-            bool sprint = !crouch && move.z > .2f && Held(KeyCode.LeftShift) && aim < .1f;
+            bool sprint = !crouch && !binocularsOpen && move.z > .2f && Held(KeyCode.LeftShift) && aim < .1f;
             if (!crouch && Physics.SphereCast(player.position + up * (body.height - .32f), .3f, up,
                     out _, 1.81f - body.height, Mask, Solid)) crouch = true;
             body.height = Mathf.MoveTowards(body.height, crouch ? 1.14f : 1.8f, dt * 4);
             body.center = up * (body.height * .5f);
             player.rotation = Quaternion.Euler(0, yaw, 0);
             move.x *= .88f;
+            float binoSlow = binocularsOpen ? .48f : 1f;
             var desired = player.rotation * move * (crouch ? 1.65f : sprint ? 6.6f : 3.95f)
-                          * (carrying ? .8f : 1) * (1 - .37f * aim);
-            velocity = MoveTowards(velocity, desired, dt * (body.isGrounded ? move == zero ? 34 : 25 : 7));
+                          * (carrying ? .8f : 1) * (1 - .37f * aim) * binoSlow;
+            // Crisp ground accel/decel (no swimming momentum)
+            velocity = MoveTowards(velocity, desired, dt * (body.isGrounded ? move == zero ? 38 : 27 : 7));
             grace = body.isGrounded ? .105f : grace - dt;
             jumpBuffer = Press(KeyCode.Space) ? .13f : jumpBuffer - dt;
             if (body.isGrounded && vertical < 0) vertical = -2.8f;
-            if (jumpBuffer > 0 && grace > 0 && !crouch)
+            if (jumpBuffer > 0 && grace > 0 && !crouch && !binocularsOpen)
             {
                 grace = jumpBuffer = 0;
                 var dir = player.forward;
@@ -325,7 +332,7 @@ namespace Harameya.Gameplay
             }
             else
             {
-                var bob = reducedMotion ? 0 : Mathf.Sin(stride * 2) * .021f * Mathf.Clamp01(velocity.magnitude / 4);
+                var bob = reducedMotion || binocularsOpen ? 0 : Mathf.Sin(stride * 2) * .021f * Mathf.Clamp01(velocity.magnitude / 4);
                 var pivot = player.position + up * (body.height * .5f);
                 float reach = body.height * .5f - .142f + bob;
                 if (Physics.SphereCast(pivot, .13f, up, out var ceiling, reach, Mask, Solid))
@@ -337,7 +344,10 @@ namespace Harameya.Gameplay
             var rot = Quaternion.Euler(pitch - kick, yaw, 0);
             cam.transform.SetPositionAndRotation(Lerp(eye, exitFrom, t) - up * (.2f * Mathf.Sin(t * Mathf.PI)),
                 t > 0 ? Quaternion.Slerp(rot, exitRotation, t) : rot);
-            cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, passenger ? originalFov : fieldOfView - aim * 17, 1 - Mathf.Exp(-10 * dt));
+            float targetFov = passenger ? originalFov
+                : binocularsOpen ? (binoHighZoom ? 15f : 25f)
+                : fieldOfView - aim * 17f;
+            cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, targetFov, 1 - Mathf.Exp(-10 * dt));
         }
 
         partial void PrepareWorld();
