@@ -24,7 +24,7 @@ namespace Harameya.Film.Editor {
             if(guid==null)errors.Add("Invalid meta "+file);
             else if(!seen.TryAdd(guid,file))errors.Add("Duplicate GUID "+file+" and "+seen[guid]);
         }
-        foreach(var id in new[]{"Latin","Title","Job"}.Concat(Enumerable.Range(1,11).Select(i=>"Line"+i.ToString("00"))))
+        foreach(var id in new[]{"Latin","Title","Job","Contact16","Contact33","Contact36","PlanTitle","PlanRail","PlanBridge","PlanStamp","PlanTip","PlanDot","PlanRing","PlanYard","PlanNile","PlanFerry","PlanScale","PlanMill","PlanMarket","PlanCorniche"}.Concat(Enumerable.Range(1,11).Select(i=>"Line"+i.ToString("00"))))
             if(!Resources.Load<Texture2D>("Ferry/"+id))errors.Add("Missing lettering "+id);
         foreach(var id in new[]{"Score","Rain"})if(!Resources.Load<AudioClip>("Ferry/"+id))errors.Add("Missing audio "+id);
         foreach(var id in new[]{"Mirror","Print","Glass"})if(!Resources.Load<Shader>("Ferry/"+id))errors.Add("Missing shader "+id);

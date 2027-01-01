@@ -15,12 +15,15 @@ public partial class Director : MonoBehaviour {
  ActionRig action;
  CastDirector actors;
  DistrictLighting lights;
+ [SerializeField] ScriptableRendererFeature ambientOcclusion;
+ bool originalAO;
  int quality=1;
  void ApplyOptions(){
     if(action){
         action.fieldOfView=fov;action.reducedMotion=motion==0;
         action.reducedFlashes=flashes==0;action.captions=subtitles!=2;
     }
+    if(ambientOcclusion)ambientOcclusion.SetActive(quality>0);
     if(lights){
         lights.reducedFlashes=flashes==0;
         lights.ApplyQualityTier((DistrictQualityTier)quality);
@@ -32,13 +35,14 @@ public partial class Director : MonoBehaviour {
     var data=cam.GetUniversalAdditionalCameraData();
     data.volumeLayerMask=1;
     data.renderPostProcessing=active;
-    if(!active)RenderSettings.fog=false;
+    if(!active){RenderSettings.fog=false;if(ambientOcclusion)ambientOcclusion.SetActive(originalAO);}
  }
  Transform menu,world,green;
  Backlot art;
  bool seekEnd;
  bool busy,failed,exited,handoff,firstFrame;
  bool review=false;
+ string loadNote="";float loaded;
  float timer,elapsed,skip,warning,noticeAge,fade;
  string notice="";
  int panel,row;
@@ -50,6 +54,7 @@ public partial class Director : MonoBehaviour {
  public static string[] Modules=>new[]{"District","Cast","Action"};
  public static string[] Anchors=>"Spawn VanDoor Payroll Ferry Mill Market CarStart VanStop HeroCar PrisonVan ZiadEyes GomaaEyes SeifEyes HeshamEyes Tape FlashbackTape FlashbackWrist Player EscortTarget HandsRoot FerryDeck".Split(' ');
  void Awake(){
+    originalAO=ambientOcclusion&&ambientOcclusion.isActive;
     cam=GetComponent<Camera>();cam.nearClipPlane=.018f;cam.farClipPlane=500;cam.clearFlags=CameraClearFlags.SolidColor;
 #if FERRY_PREVIEW || FERRY_QA
     review=System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-ferryCheck")>=0;
@@ -57,9 +62,13 @@ public partial class Director : MonoBehaviour {
     Application.runInBackground=true;Application.targetFrameRate=60;
     art=new Backlot();ReadSettings();AudioSetup();MakeMenu();FilmLink.View=cam;
     CursorMode(false);Click();
-    if(review){PlayerPrefs.DeleteKey(saveKey);PlayerPrefs.DeleteKey(saveKey+".last");StartCoroutine(rehearsal?Review():CheckFilm());}
+    if(review){
+        if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-continueCheck")<0){
+            PlayerPrefs.DeleteKey(saveKey);PlayerPrefs.DeleteKey(saveKey+".last");
+        }
+        StartCoroutine(rehearsal?Review():CheckFilm());}
  }
- void OnDestroy(){if(rearImage)Destroy(rearImage);if(silver)Destroy(silver);foreach(var t in prints)if(t)Destroy(t);Time.timeScale=1;AudioListener.pause=false;art?.Dispose();FilmLink.Signal-=OnSignal;}
+ void OnDestroy(){if(ambientOcclusion)ambientOcclusion.SetActive(originalAO);if(rearImage)Destroy(rearImage);if(silver)Destroy(silver);Time.timeScale=1;AudioListener.pause=false;art?.Dispose();FilmLink.Signal-=OnSignal;}
  void CursorMode(bool locked){Cursor.lockState=locked&&!review?CursorLockMode.Locked:CursorLockMode.None;Cursor.visible=!locked&&!review;}
  void MakeMenu(){
     menu=Node(null,"El Marsa / railway crossing");
@@ -85,22 +94,10 @@ public partial class Director : MonoBehaviour {
  GameObject rainGlass;
  readonly Texture2D[] prints=new Texture2D[3];
  void ContactPrints(){
-    var rt=RenderTexture.GetTemporary(456,228,24,RenderTextureFormat.ARGB32);
-    var prior=RenderTexture.active;
-    var signal=menu.Find("Signal");
-    Vector3[] eyes={new(-1,1.41f,3.3f),new(4,2,4),new(.85f,.69f,5.75f)};
-    Vector3[] looks={new(1,.94f,6),signal.position+Vector3.up*3,new(0,1.65f,16)};
-    cam.targetTexture=rt;
-    try{
-        for(int i=0;i<3;i++){
-            cam.transform.position=eyes[i];cam.transform.LookAt(looks[i]);cam.fieldOfView=i==2?23:32;
-            cam.Render();RenderTexture.active=rt;
-            prints[i]=new Texture2D(456,228,TextureFormat.RGB24,false);
-            prints[i].ReadPixels(new Rect(0,0,456,228),0,0);prints[i].Apply();
-        }
-    }finally{
-        cam.targetTexture=null;RenderTexture.active=prior;RenderTexture.ReleaseTemporary(rt);TitleCamera();
-    }
+    // Contact prints photographed from the integrated district, using the production camera.
+    prints[0]=Resources.Load<Texture2D>("Ferry/Contact16");
+    prints[1]=Resources.Load<Texture2D>("Ferry/Contact33");
+    prints[2]=Resources.Load<Texture2D>("Ferry/Contact36");
  }
  void TitleCamera(){
     float t=Time.unscaledTime;
@@ -118,6 +115,7 @@ public partial class Director : MonoBehaviour {
  }
  void Load(bool resume=false,bool home=false){if(!busy)StartCoroutine(Change(resume,home));}
  IEnumerator Change(bool resume,bool home){
+    loaded=.05f;loadNote=home?"Returning to the crossing":resume?"Restoring checkpoint":"The last ferry";
     busy=true;if(inMap)ClosePlan();Pause(false);CursorMode(false);StopLine();
     menu.gameObject.SetActive(false);rainGlass.SetActive(false);
     if(world){world.gameObject.SetActive(false);Destroy(world.gameObject);}
@@ -137,7 +135,8 @@ public partial class Director : MonoBehaviour {
         }else{
             foreach(var name in Modules){
                 var request=Resources.LoadAsync<GameObject>("Film/"+name);
-                yield return request;
+                while(!request.isDone){yield return null;}
+                loaded+=.30f;
                 if(!request.asset){Debug.LogError("Missing Film/"+name);home=true;break;}
                 Instantiate((GameObject)request.asset,world);
             }
@@ -238,8 +237,12 @@ public partial class Director : MonoBehaviour {
         elapsed+=dt;noticeAge-=dt;hint-=dt;
         bearing=Azimuth(cam.transform.forward,bearing);
         if(Rescued){
-            if(warning>0)warning-=dt;
-            else if((timer-=dt)<=0){timer=0;Defeat();}
+            if(warning>0)warning=Max(0,warning-dt);
+            else{
+                int previous=CeilToInt(timer);timer=Max(0,timer-dt);
+                if(timer<=0)Defeat();
+                else if(previous!=CeilToInt(timer)&&(previous==31||previous==16||previous<=6))fx.PlayOneShot(bell,.23f);
+            }
         }
     }
  }

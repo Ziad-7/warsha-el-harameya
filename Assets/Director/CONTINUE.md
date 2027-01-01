@@ -10,6 +10,32 @@ Select New Game. Hold Space to skip the opening. Use E to get out. M opens the n
 
 WASD moves, Shift sprints, Ctrl crouches and Space jumps or vaults. Use the mouse to look, aim and fire. R reloads. Switch weapons with 1–3 after collecting them. Q cycles tools and F uses the selected tool. Use E by a stopped car, wait for Hesham to board and drive with WASD. Space applies the handbrake, H switches the lights, B runs the wipers and E exits at low speed.
 
+## Phase 2 Director
+
+Start with the integrated LastFerry scene. New Game, M before leaving the passenger seat, then E to step out. Walk and open M again. The heading comes from the one active camera, while the location comes from Player. Try the map at the van, during the warning and in the getaway car. Gamepad Select opens it, the shoulders zoom, left stick pans, West locates Ziad, North resets the sheet, and East closes. Release held fire or interact after closing. The map keeps the game paused until those controls are up. V on the controls card is the agreed driver toggle from the Action branch. It does not work in the original Action module.
+
+StreetPlan.cs contains the measured fallback based on DistrictPrefabBuilder. It accepts optional MapStreets and MapBlocks on mission load. The two data sets fall back independently. The baseline plan shows selected blocks and roads, not every obstacle. In an editor or FERRY_QA player hold F8 over the map to check reference anchors. PlanType.py rebuilds Arabic labels and stamp art with the same dependencies as Typeset.py. Mission Select uses Contact16, Contact33 and Contact36 from a real mission camera. Refresh the three prints after the District and Cast merges using the JPGs written by the normal verification pass.
+
+Settings adds independent caption size and contrast. Test both languages, largest size and reduced motion. Low detail disables the existing PC ambient occlusion feature and asks District for hard key shadows. Medium and High retain SSAO and request soft shadows. The original feature state returns on menu and teardown. The District module still owns its grade and light rig. There is no added motion blur. Until the Action update, the only seat flag covers passengers as well as drivers and cannot safely identify a fast chase shot.
+
+### Local verification
+
+Use FerryBuild.Verify as described below. QA options only work with -ferryCheck on the Review player. Start each run in its own folder beneath Logs. Treat the tests as scripted checks. Position jumps between areas and direct signals do not prove path clearance, stealth, continuous driving or gamepad feel.
+
+- Default runs camera samples, seat, dismount, tools HUD, van, payroll, checkpoint, vehicle and two ferry branches. Map checks include invalid stages, cardinal headings, pause and restore, optional geometry, a vertical view and zoom projection round trips.
+- Add -survey for three skips, four paired SSAO comparisons and 90-frame samples at five locations. A CPU or GPU time of zero or a recorder count of -1 means unavailable. These samples are taken at the 60 fps cap.
+- Use -prints for Mission Select, -expire for timeout instead of a simulated death and -driveWalk for moving map checks.
+- Use -saveCheck then -continueCheck in successive player launches to test process persistence. Other QA launches reset the separate review checkpoint.
+- Use -natural -meter for the full opening at normal speed and sampled stereo output levels. Bins 0–11 are five-second slices. Bins 20–22 are seated, outside, and rescued. Bin 30 is the ferry. Samples are windows, not a continuous recording.
+- Use -rushes for a 24 fps frame sequence through the first steps. Do not use fixed capture timing for performance claims.
+
+### After integration
+
+1. Compare fresh street markers against the mill and market, inspect new footprints at 4x zoom, and check the ferry landing. Capture a new set of contact prints.
+2. Test M and V in both orders, in motion and with held fire, after an exit, and after a checkpoint. Check for a single listener, no double wrists, restored view and the correct seated position.
+3. Check Seif at 17.5 seconds, the 22-second mirror, the 39–41 second knocks, Ziad at 51, the last sampled eye pose and Gomaa's 12.85-second stop. Confirm the controls card matches the new Action bindings.
+4. Run both routes manually across the rebuilt streets. Time the escort on foot and by car, check occlusion and crowd response, and profile the busiest district after all four modules are together.
+
 ## Integration
 
 Ferry / Build production runs the prefab, GUID and reference validator and exports the Windows player. Director owns time and the camera until Play. District updates first during the opening. Cast samples after Action's wrist targets are positioned and before FinalCamera. The window socket is relative to the hinged door. Convert its world position to the van's local space before placing Hesham. Keep HandcuffBridge in its own source file with the same GUID. Cast owns the cassette clicks and the knocks, and District owns weather, including the outdoor sound reset after rescue retry. The menu and mix remain in Director. The score and ambience are original. Dialogue.tsv has the recording script. Arabic and English captions are available, with no recorded performances yet.

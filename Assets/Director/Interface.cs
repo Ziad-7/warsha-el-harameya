@@ -7,10 +7,11 @@ namespace Harameya.Film {
 public partial class Director {
  readonly Color paper=new Color32(247,237,206,255),gold=new Color32(254,180,65,255),ink=new Color32(7,14,16,244);
  readonly Dictionary<string,Texture2D> images=new();
+ int captionSize,captionBackdrop;
  GUIStyle type; Vector3 mouse;
  string[] Rows(){
     if(panel==1)return new[]{"01    THE LAST FERRY","BACK"};
-    if(panel==2)return new[]{"SUBTITLES","FIELD OF VIEW","CAMERA MOTION","LIGHT PULSES","SCORE","ATMOSPHERE","DIALOGUE","WORLD DETAIL","BACK"};
+    if(panel==2)return new[]{"SUBTITLES","FIELD OF VIEW","CAMERA MOTION","LIGHT PULSES","SCORE","ATMOSPHERE","DIALOGUE","WORLD DETAIL","CAPTION SIZE","CAPTION PANEL","BACK"};
     if(panel==3)return new[]{"BACK"};
     if(failed)return new[]{"RETRY CHECKPOINT","MAIN MENU"};
     if(Paused)return HaveSave?new[]{"RESUME","RETRY CHECKPOINT","SETTINGS","MAIN MENU"}:new[]{"RESUME","SETTINGS","MAIN MENU"};
@@ -18,6 +19,8 @@ public partial class Director {
     return HaveSave?new[]{"NEW GAME","CONTINUE","MISSION SELECT","SETTINGS","CREDITS","QUIT"}:new[]{"NEW GAME","MISSION SELECT","SETTINGS","CREDITS","QUIT"};
  }
  void ReadSettings(){
+    captionSize=Clamp(PlayerPrefs.GetInt(profile+"CaptionSize",1),0,2);
+    captionBackdrop=Clamp(PlayerPrefs.GetInt(profile+"CaptionPanel",1),0,2);
     quality=Clamp(PlayerPrefs.GetInt(profile+"Detail",1),0,2);
     subtitles=Clamp(PlayerPrefs.GetInt(profile+"Sub",0),0,2);
     fov=PlayerPrefs.GetFloat(profile+"Fov",70);
@@ -46,8 +49,12 @@ public partial class Director {
                 case 4:scoreGain=Cycle(scoreGain);break;
                 case 5:weatherGain=Cycle(weatherGain);break;
                 case 6:voiceGain=Cycle(voiceGain);break;
+                case 8:captionSize=(captionSize+3+d)%3;break;
+                case 9:captionBackdrop=(captionBackdrop+3+d)%3;break;
                 case 7:quality=(quality+d+3)%3;break;
             }
+            PlayerPrefs.SetInt(profile+"CaptionSize",captionSize);
+            PlayerPrefs.SetInt(profile+"CaptionPanel",captionBackdrop);
             ApplyOptions();PlayerPrefs.SetInt(profile+"Detail",quality);
             PlayerPrefs.SetInt(profile+"Sub",subtitles);PlayerPrefs.SetFloat(profile+"Fov",fov);
             PlayerPrefs.SetFloat(profile+"Motion",motion);PlayerPrefs.SetFloat(profile+"Light",flashes);
@@ -59,7 +66,8 @@ public partial class Director {
  float Scale=>Min(Screen.width/1280f,Screen.height/720f);
  float Left=>(Screen.width/Scale-1280)*.5f;
  float Top=>(Screen.height/Scale-720)*.5f;
- int StartY=>panel==2?196:panel==1?451:panel==3?523:failed?380:Stage==Phase.Results?455:Paused?275:300;
+ int RowHeight=>panel==2?41:48;
+ int StartY=>panel==2?169:panel==1?451:panel==3?523:failed?380:Stage==Phase.Results?455:Paused?275:300;
  void Navigate(){
     if(review)return;
     var p=Pad.current;
@@ -70,11 +78,11 @@ public partial class Director {
     var m=Input.mousePosition;
     if(m!=mouse||Input.GetMouseButtonDown(0)){
         mouse=m;float x=m.x/Scale-Left,y=(Screen.height-m.y)/Scale-Top;
-        var i=FloorToInt((y-StartY)/48);
-        if(x>=85&&x<548&&i>=0&&i<n){row=i;if(Input.GetMouseButtonDown(0)){Pick(x<435&&panel==2&&row<8?-1:1);return;}}
+        var i=FloorToInt((y-StartY)/RowHeight);
+        if(x>=85&&x<548&&i>=0&&i<n){row=i;if(Input.GetMouseButtonDown(0)){Pick(x<435&&panel==2&&row<10?-1:1);return;}}
     }
-    if(panel==2&&row<8&&(Key(KeyCode.LeftArrow)||p?.dpad.left.wasPressedThisFrame==true)){Pick(-1);return;}
-    if(Key(KeyCode.Return)||p?.buttonSouth.wasPressedThisFrame==true||panel==2&&row<8&&(Key(KeyCode.RightArrow)||p?.dpad.right.wasPressedThisFrame==true))Pick();
+    if(panel==2&&row<10&&(Key(KeyCode.LeftArrow)||p?.dpad.left.wasPressedThisFrame==true)){Pick(-1);return;}
+    if(Key(KeyCode.Return)||p?.buttonSouth.wasPressedThisFrame==true||panel==2&&row<10&&(Key(KeyCode.RightArrow)||p?.dpad.right.wasPressedThisFrame==true))Pick();
     if(p?.buttonEast.wasPressedThisFrame==true){if(panel!=0)panel=row=0;else if(Paused&&!failed)Pause(false);}
  }
  void Box(float x,float y,float w,float h,Color c){
@@ -93,7 +101,13 @@ public partial class Director {
     if(Event.current.type!=EventType.Repaint)return;
     var old=GUI.matrix;
     GUI.matrix=Matrix4x4.TRS(new Vector3(Left,Top)*Scale,Quaternion.identity,Vector3.one*Scale);
-    if(busy){Box(-Left,-Top,1280+Left*2,720+Top*2,ink);Text(92,594,800,45,"LOADING     /     THE LAST FERRY",17,gold);}
+    if(busy){
+        Box(-Left,-Top,1280+Left*2,720+Top*2,ink);
+        Logo("Job",87,468,325,80,paper);
+        Text(94,570,900,36,"EL MARSA     /     DECEMBER 2006",15,gold);
+        Text(94,604,860,34,loadNote,20,paper);
+        Box(94,656,1092,2,new Color(1,1,1,.2f));Box(94,656,1092*loaded,2,gold);
+    }
     else if(inMap)DrawPlan();
     else if(Paused||Stage==Phase.Menu||Stage==Phase.Results)DrawMenu();
     else DrawStory();
@@ -124,6 +138,14 @@ public partial class Director {
                 var tex=prints[i];
                 if(tex){Box(96+i*162,365,156,79,paper);GUI.DrawTexture(new(99+i*162,368,150,73),tex,ScaleMode.ScaleAndCrop);}
             }
+        }else if(panel==2){
+            Box(579,221,624,269,new Color(.025f,.05f,.07f,.64f));
+            Text(609,241,560,29,"CAPTION PREVIEW     /     HESHAM",14,gold);
+            Caption(1,891,302,583,true);
+            Caption(1,891,387,583,false);
+        }else if(panel==0&&failed){
+            Text(96,194,875,45,Rescued?"Resume at the customs yard with Hesham.":"Resume inside the sedan at the crossing.",21,paper);
+            Text(96,251,875,45,Rescued?"The ferry clock restarts after the warning.":"The passenger door is still closed.",16,gold);
         }else if(panel==3){
             Text(96,200,640,230,"WARSHA    /    THE LAST FERRY\n\nZIAD    •    SEIF    •    GOMAA    •    HESHAM\n\nDIRECTION    /    TEAM WARSHA\nORIGINAL SCORE    /    SOUND\n"+(rehearsal?"BLOCKING REHEARSAL    /    TEMPORARY CAST":""),19,paper);
         }else if(Paused&&panel==0&&!failed&&Stage==Phase.Play){
@@ -140,12 +162,12 @@ public partial class Director {
     }
     string[] choices=Rows();
     for(int i=0;i<choices.Length;i++){
-        bool active=i==row;int y=StartY+i*48;
+        bool active=i==row;int y=StartY+i*RowHeight;
         if(active){Box(95,y+6,4,32,gold);Box(101,y+6,445,32,new Color(1,.67f,.21f,.085f));}
         Text(112,y,38,44,(i+1).ToString("00"),12,active?gold:new Color(.59f,.63f,.61f));
         Text(154,y,395,44,choices[i],19,active?gold:paper);
-        if(panel==2&&i<8){
-            var value=i switch{0=>new[]{"ARABIC","ENGLISH","OFF"}[subtitles],1=>fov.ToString(),2=>motion>0?"FULL":"LOW",3=>flashes>0?"FULL":"LOW",7=>new[]{"LOW","MEDIUM","HIGH"}[quality],_=>Round((i==4?scoreGain:i==5?weatherGain:voiceGain)*100)+"%"};
+        if(panel==2&&i<10){
+            var value=i switch{0=>new[]{"ARABIC","ENGLISH","OFF"}[subtitles],1=>fov.ToString(),2=>motion>0?"FULL":"LOW",3=>flashes>0?"FULL":"LOW",8=>new[]{"SMALL","NORMAL","LARGE"}[captionSize],9=>new[]{"FAINT","DARK","SOLID"}[captionBackdrop],7=>new[]{"LOW","MEDIUM","HIGH"}[quality],_=>Round((i==4?scoreGain:i==5?weatherGain:voiceGain)*100)+"%"};
             Text(345,y,182,44,"<    "+value+"    >",15,active?gold:paper,true);
         }
     }
@@ -160,8 +182,11 @@ public partial class Director {
         Text(62,48,395,23,"01    /    THE LAST FERRY",13,gold);
         Text(62,72,395,35,goal,19,paper);
         if(Rescued){
-            Box(1015,41,225,48,ink);
-            Text(1015,41,225,48,warning>0?"LAST CALL":$"FERRY      {(int)timer/60:00}:{(int)timer%60:00}",19,timer<30?Color.red:gold,true);
+            bool urgent=warning<=0&&timer<=30;
+            int seconds=CeilToInt(timer);
+            Box(1015,41,225,48,urgent?new Color(.45f,.08f,.04f,.95f):ink);
+            Box(1015,89,225*Clamp01(timer/150),3,gold);
+            Text(1015,41,225,48,warning>0?"LAST CALL":$"FERRY      {seconds/60:00}:{seconds%60:00}",19,urgent?paper:gold,true);
         }
         if(hint>0&&!Rescued){Box(42,115,262,32,ink);Text(62,115,242,32,"M     OPEN STREET MAP",14,gold);}
         if(noticeAge>0)Text(0,134,1280,40,notice,18,gold,true);
@@ -170,16 +195,25 @@ public partial class Director {
         Box(-Left,-Top,1280+Left*2,Top+bar,Color.black);Box(-Left,720-bar,1280+Left*2,Top+bar,Color.black);
         if(fade>0)Box(-Left,-Top,1280+Left*2,720+Top*2,new Color(0,0,0,fade));
         if(Stage==Phase.Intro){
-            if(ShotTime>7&&ShotTime<12)Text(73,542,600,59,"FREIGHT OFFICE     /     SIX HOURS EARLIER",16,paper);
-            if(ShotTime>15&&ShotTime<18)Text(73,542,610,59,"EL MARSA     /     05 : 17",19,paper);
+            if(ShotTime>7&&ShotTime<12)Text(73,486,600,59,"FREIGHT OFFICE     /     SIX HOURS EARLIER",16,paper);
+            if(ShotTime>15&&ShotTime<18)Text(73,486,610,59,"EL MARSA     /     05 : 17",19,paper);
             if(ShotTime<4||skip>0){Text(1066,654,200,38,"HOLD SPACE     SKIP",13,paper);Box(1066,694,149*Clamp01(skip/.75f),3,gold);}
         }
     }
-    if(line>0&&subtitles!=2){
-        Box(285,554,710,83,new Color(0,0,0,.74f));Text(290,557,700,24,cast[line],14,gold,true);
-        if(subtitles==0)Logo("Line"+line.ToString("00"),318,583,644,43,paper);
-        else Text(288,580,704,48,words[line],23,paper,true);
+    if(Stage==Phase.Finale&&ShotTime>13.6f){
+        Text(0,310,1280,84,CaseTaken?"Seif counts the notes. Hesham counts the knocks.":"The case stays on the quay. This time, nobody lets go.",21,paper,true);
     }
+    if(line>0&&subtitles!=2){
+        Caption(line,640,Stage==Phase.Play?573:551,825,subtitles==0);
+    }
+ }
+ void Caption(int cue,float x,float y,float width,bool arabic){
+    float opacity=captionBackdrop==0?.42f:captionBackdrop==1?.78f:1;
+    Box(x-width/2,y,width,81,new Color(.012f,.021f,.027f,opacity));
+    Text(x-width/2,y+1,width,23,cast[cue],14,gold,true);
+    float h=33+captionSize*8;
+    if(arabic)Logo("Line"+cue.ToString("00"),x-width/2+12,y+51-h/2,width-24,h,paper);
+    else Text(x-width/2+4,y+23,width-8,55,words[cue],18+captionSize*4,paper,true);
  }
 }
 }

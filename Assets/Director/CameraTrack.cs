@@ -61,15 +61,15 @@ public partial class Director {
     fade=0;
     if(Stage==Phase.Finale){
         var deck=P("FerryDeck");
-        if(t<5)Shot(deck+new Vector3(2.5f-2*U(0,5),1.68f,-4.4f),deck+Vector3.up,35);
-        else if(t<7)Shot(P("SeifEyes")+new Vector3(.49f,-.32f,-1.87f),P("SeifEyes")-Vector3.up*.665f,48,-4);
-        else if(t<11)Shot(P("HeshamEyes")+new Vector3(.11f,.04f,-.654f+.132f*U(7,11)),P("HeshamEyes")-Vector3.up*.04f,37);
-        else if(t<12.2f)Shot(P("GomaaEyes")+new Vector3(-.16f,.04f,-.58f),P("GomaaEyes"),36);
+        if(t<5)Shot(deck+new Vector3(2.5f-2*U(0,5),1.59f,-4.7f),deck+Vector3.up*1.08f,35);
+        else if(t<7)Shot(P("SeifEyes")+new Vector3(.62f,-.19f,-2.35f),P("SeifEyes")-Vector3.up*(CaseTaken?.46f:.32f),48,-2);
+        else if(t<11)Shot(P("HeshamEyes")+new Vector3(.115f,.04f,-.79f+.124f*U(7,11)),P("HeshamEyes")-Vector3.up*.046f,39);
+        else if(t<11.96f)Shot(P("GomaaEyes")+new Vector3(-.16f,.04f,-.58f),P("GomaaEyes"),36);
         else {
             var recorder=rehearsal?Find("Tape"):Find("FinaleTape");
-            Local(recorder,new(.05f,.254f,-.17f),new(-.02f,.04f,0),32,6);
+            Local(recorder,new(.065f,.307f,-.22f),new(-.012f,.04f,0),34,4);
         }
-        fade=rehearsal?U(14.7f,15.03f):U(12.85f,13.2f);return;
+        fade=rehearsal?U(14.7f,15.03f):U(13.12f,13.62f);return;
     }
     rainGlass.SetActive(t>=15&&t<55&&(rehearsal||t<18||t>=26&&t<36.15f||t>=37&&t<43||t>=47.4f&&t<48));
     fade=1-U(.7f,1.8f);
@@ -77,10 +77,13 @@ public partial class Director {
         var tape=P("Tape")+(rehearsal?Vector3.zero:new Vector3(-.036f,.05f,.01f));Shot(tape+new Vector3(-.036f+.055f*U(0,6),.155f,-.085f),tape,29,-5);
     }else if(t<15){
         Vector3 a=P("FlashbackWrist"),b=P("FlashbackTape");float e=U(6,14);
-        Shot(a+new Vector3(-.082f+.21f*e,.26f+.29f*e,.135f+.18f*e),Vector3.Lerp(a,b,e*.57f),36,-6+e*5);
+        Shot(a+new Vector3(-.082f+.21f*e,.34f+.245f*e,.173f+.145f*e),Vector3.Lerp(a,b,.08f+e*.52f),39,-6+e*5);
         fade=U(14.5f,15);
-    }else if(t<18){
-        float u=U(15,18);Local(car,new(-4.8f+u,1.16f,-3+u*4),new(0,.85f,0),47,-3);
+    }else if(t<17.18f){
+        float u=U(15,17.18f);Local(car,new(-4.8f+u,1.16f,-3+u*4),new(0,.85f,0),47,-3);
+    }else if(t<18.25f){
+        // Seif raises his left wrist before the first line in the car.
+        Local(car,new(.013f,1.172f,-.54f),new(-.36f,.96f,-.34f),42,-3);
     }else if(t<22){
         var face=P("SeifEyes");float lift=U(18.6f,20.3f);
         Shot(face+car.rotation*new Vector3(.26f,.062f,.407f),face-Vector3.up*Lerp(.112f,.037f,lift),Lerp(66,49,lift),2);
@@ -90,15 +93,15 @@ public partial class Director {
     else if(t<28.7f)RearView(car,true);
     else if(t<29.5f)Local(car,new(0,1.1f,.26f),new(0,1.35f,25),64+3*U(26,29));
     else if(t<31.4f)Local(car,new(-1.72f,.15f,.8f),new(-.86f,.38f,1.46f),49,5);
-    else if(t<35.2f)Local(car,new(.24f,1.1f,.48f),new(0,1.5f,25),39-7*U(31,35));
-    else if(t<36.15f)Local(van,new(-2.63f,1.08f,-6.9f),new(0,1.29f,-1.78f),39,-4);
+    else if(t<34.58f)Local(car,new(.24f,1.1f,.48f),new(0,1.5f,25),39-7*U(31,35));
+    else if(t<36.15f)Local(van,new(-2.63f,1.08f,-7.5f+.8f*U(34.58f,36.15f)),new(0,1.29f,-1.78f),39,-4);
     else if(t<37)Face("ZiadEyes",new(-.15f,.042f,.415f),41,0);
     else if(t<43){
         var q=P("HeshamEyes");Shot(q+van.rotation*new Vector3(.084f-.135f*U(37,43),.022f,-1.18f+.54f*U(37,43)),q-Vector3.up*.052f,37,-1);
-    }else if(t<47.4f)Face("ZiadEyes",new(-.202f+.14f*U(43,47),.052f,.49f),39,-2);
+    }else if(t<47.4f)Face("ZiadEyes",new(-.202f+.14f*U(43,47),.052f,.51f),44,-2);
     else if(t<48)Local(van,new(-2.6f,1.33f,-6.5f),new(0,1.24f,-1.86f),39,2);
     else if(t<50.8f)Face("SeifEyes",new(.26f,.01f,.46f),44,2);
-    else if(t<52.6f)Local(car,new(-.03f,1.193f,-.309f),new(.36f,1.168f,.34f),40,-2);
+    else if(t<52.6f)Face("ZiadEyes",new(-.31f,.006f,.355f+.04f*U(50.8f,52.6f)),46,-1);
     else if(t<55)Face("GomaaEyes",new(.342f,.058f,.34f),44,-2);
     else{
         var u=U(55,58);

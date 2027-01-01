@@ -56,12 +56,13 @@ public partial class Director {
  }
  void Mix(){
     float dt=Time.unscaledDeltaTime;
+    if(Paused)return;
     if(line>0&&(lineLeft-=Time.deltaTime)<=0)StopLine();
     float t=ShotTime;
-    bool silent=Stage==Phase.Intro&&(t<6||t>=34&&t<46)||Stage==Phase.Finale&&t>13;
+    bool silent=Stage==Phase.Intro&&(t<6||t>=33.45f&&t<46)||Stage==Phase.Finale&&t>11.8f;
     float score=silent?0:Stage==Phase.Menu?.76f:Stage==Phase.Play?(Alarm?.65f:.25f):.53f;
     music.pitch=Stage==Phase.Play&&Alarm?1.06f:1;
-    music.volume=MoveTowards(music.volume,scoreGain*score*(line>0?.46f:1),dt*.58f);
+    music.volume=MoveTowards(music.volume,scoreGain*score*(line>0?.46f:1),dt*(silent?2.4f:line>0?1.4f:.58f));
     float rain=Stage==Phase.Menu?.61f:rehearsal?(Stage==Phase.Intro&&t<15?.04f:Stage==Phase.Play&&exited?.48f:.31f):0;
     weather.volume=MoveTowards(weather.volume,rain*weatherGain,dt*.5f);
     voice.volume=voiceGain;fx.volume=weatherGain;

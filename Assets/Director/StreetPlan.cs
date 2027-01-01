@@ -120,9 +120,13 @@ public partial class Director {
         Lot(172,18,14,22);Lot(172,-24,14,24);Lot(172,102,14,18);
     }
 
+    static Matrix4x4 RotateLocal(Vector2 pivot,float degrees){
+        Vector3 p=pivot;
+        return GUI.matrix*Matrix4x4.TRS(p,Quaternion.Euler(0,0,degrees),Vector3.one)*Matrix4x4.Translate(-p);
+    }
     void Patch(Vector2 p,float w,float h,Color c,float angle=0){
         var matrix=GUI.matrix;
-        if(angle!=0)GUIUtility.RotateAroundPivot(angle,p);
+        if(angle!=0)GUI.matrix=RotateLocal(p,angle);
         Box(p.x-w/2,p.y-h/2,w,h,c);
         GUI.matrix=matrix;
     }
@@ -141,7 +145,7 @@ public partial class Director {
     }
     void You(Vector2 p,float angle){
         var matrix=GUI.matrix;
-        GUIUtility.RotateAroundPivot(angle,p);
+        GUI.matrix=RotateLocal(p,angle);
         Logo("PlanTip",p.x-10,p.y-24,20,18,Color.white);
         Logo("PlanTip",p.x-8,p.y-22,16,16,blue);
         GUI.matrix=matrix;
@@ -163,7 +167,9 @@ public partial class Director {
     }
     void DrawPlan(){
         Box(MapX,MapY,PlanWidth,PlanHeight,stock);
-        GUI.BeginGroup(new Rect(MapX,MapY,PlanWidth,PlanHeight));
+        // Keep everything, including the heading pivot, in sheet coordinates until final scaling.
+        var screenMatrix=GUI.matrix;
+        GUI.matrix=screenMatrix*Matrix4x4.Translate(new Vector3(MapX,MapY,0));
         var faint=new Color32(31,68,82,38);
         for(int i=-200;i<=200;i+=50)Stroke(Plot(new(i,-165)),Plot(new(i,165)),1,faint);
         for(int i=-150;i<=150;i+=50)Stroke(Plot(new(-240,i)),Plot(new(240,i)),1,faint);
@@ -196,7 +202,7 @@ public partial class Director {
 #endif
         var me=Plot(Ground(Find("Player").position));var target=Plot(Ground(Objective.position));
         Destination(target,Vector2.Distance(me,target)<34);You(me,bearing);
-        GUI.EndGroup();
+        GUI.matrix=screenMatrix;
         // Rotated IMGUI primitives clip in local space, so mask the four margins last.
         SolidSurround();
         Box(MapX-3,MapY-3,870,2,blue);Box(MapX-3,MapY+595,870,2,blue);
@@ -207,7 +213,7 @@ public partial class Director {
         Logo("PlanTitle",933,63,275,54,blue);
         Text(944,125,285,27,"MUNICIPAL STREET PLAN",18,blue);
         Box(944,170,267,2,blue);
-        You(new(966,217),bearing);Text(1001,194,221,42,"Your position",18,blue);
+        You(new(966,217),30);Text(1001,194,221,42,"Your position",18,blue);
         Destination(new(966,266),false);Text(1001,244,231,44,Rescued?"Ferry landing":"Prison van",18,red);
         Text(944,304,285,66,Rescued?"Get Hesham aboard\nthe last ferry.":"Free Hesham from the van\nin the customs yard.",18,blue);
         Box(944,393,267,1,blue);

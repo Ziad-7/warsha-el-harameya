@@ -164,6 +164,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Harameya.Film.Director
   rehearsal: 0
+  ambientOcclusion: {fileID: 7833122117494664109, guid: f288ae1f4751b564a96ac7587541f7a2, type: 2}
 --- !u!81 &1254488094
 AudioListener:
   m_ObjectHideFlags: 0
