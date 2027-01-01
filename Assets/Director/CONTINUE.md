@@ -2,34 +2,43 @@
 
 Use `Builds/Warsha El Harameya/Warsha El Harameya.exe` in the 01-Director worktree. Keep its data and runtime folders together. In Unity 6000.7.1f1 open `Assets/Director/LastFerry.unity`. The rehearsal executable and Assets/LocalTest scene are older stand-in tests.
 
-The seven Meshy Lite likenesses are included with attribution in CREDITS.md. Keep local branch history, builds and captures separate. The integrated sources are team/cast at 637ef3f, Action PR 1 at b657dc6 and District PR 2 at 4d19cdf. The opening casts Ziad in the passenger seat, Gomaa driving, Seif behind him and Hesham in the prison van. Essmat, Fathallah and Wageeh remain available for later missions. Crowd and guard models are separate.
+The seven Meshy Lite likenesses are included with attribution in CREDITS.md. Keep local branch history, builds and captures separate. The integrated Phase 2 sources include Cast bc9f9a8, District 7ab43a5 and Action 462d200. The opening casts Ziad in the passenger seat, Gomaa driving, Seif behind him and Hesham in the prison van. Essmat, Fathallah and Wageeh remain available for later missions. Crowd and guard models are separate.
 
 ## Play
 
-Select New Game. Hold Space to skip the opening. Use E to get out. M opens the north-up street plan. M or Escape folds it. The dot faces the camera heading and the red stamp moves from the van to the ferry after rescue. Wheel zooms, drag or WASD pans, C locates Ziad and Home resets. Escape during play opens pause and the controls reference. The market route runs north just before the railway. The mill route crosses east over the tracks and turns north at the factory. Reach the bonded yard and hold E at the rear of the van for one second. Optionally take the payroll case at the riverside weigh station. Press X to stow it. After the rescue, head east along the river. Get both people onto the ferry before the countdown ends.
+Select New Game. Hold Space to skip the opening. Use E to get out. The lower-left minimap follows Ziad. M opens the aerial map. M or Escape closes it. L toggles labels. The dot faces the camera heading and the red stamp moves from the van to the ferry after rescue. Wheel zooms, drag or WASD pans, C locates Ziad and Home resets. Escape during play opens pause and the controls reference. The market route runs north just before the railway. The mill route crosses east over the tracks and turns north at the factory. Reach the bonded yard and hold E at the rear of the van for one second. Optionally take the payroll case at the riverside weigh station. Press X to stow it. After the rescue, head east along the river. Get both people onto the ferry before the countdown ends.
 
 WASD moves, Shift sprints, Ctrl crouches and Space jumps or vaults. Use the mouse to look, aim and fire. R reloads. Switch weapons with 1–3 after collecting them. Q cycles tools and F uses the selected tool. Use E by a stopped car, wait for Hesham to board and drive with WASD. Space applies the handbrake, H switches the lights, B runs the wipers and E exits at low speed.
 
 ## Phase 2 Director
 
-Start with the integrated LastFerry scene. New Game, M before leaving the passenger seat, then E to step out. Walk and open M again. The heading comes from the one active camera, while the location comes from Player. Try the map at the van, during the warning and in the getaway car. Gamepad Select opens it, the shoulders zoom, left stick pans, West locates Ziad, North resets the sheet, and East closes. Release held fire or interact after closing. The map keeps the game paused until those controls are up. V on the controls card is the agreed driver toggle from the Action branch. It does not work in the original Action module.
+Start with the integrated LastFerry scene. New Game, M before leaving the passenger seat, then E to step out. Walk and open M again. The heading comes from the one active camera, while the location comes from Player. Try the map at the van, during the warning and in the getaway car. Gamepad Select opens it, the shoulders zoom, left stick pans, West locates Ziad, North resets the sheet, and East closes. Release held fire or interact after closing. The map keeps the game paused until those controls are up. V switches between the cabin and chase cameras while driving. Q draws and cycles tools, F uses the tool and G stows it.
 
-StreetPlan.cs contains the measured fallback based on DistrictPrefabBuilder. It accepts optional MapStreets and MapBlocks on mission load. The two data sets fall back independently. The baseline plan shows selected blocks and roads, not every obstacle. In an editor or FERRY_QA player hold F8 over the map to check reference anchors. PlanType.py rebuilds Arabic labels and stamp art with the same dependencies as Typeset.py. Mission Select uses Contact16, Contact33 and Contact36 from a real mission camera. Refresh the three prints after the District and Cast merges using the JPGs written by the normal verification pass.
+The minimap and the large map share one orthographic render of the merged district. Both use X east and Z north, with dark static shadows and changing player and objective markers. Walking shows 124 m across. Driving shows 183 m. The camera heading turns the player symbol. The red marker is only drawn inside the visible bounds. Press Home on the large map to see the entire area.
 
-Settings adds independent caption size and contrast. Test both languages, largest size and reduced motion. Low detail disables the existing PC ambient occlusion feature and asks District for hard key shadows. Medium and High retain SSAO and request soft shadows. The original feature state returns on menu and teardown. The District module still owns its grade and light rig. There is no added motion blur. Until the Action update, the only seat flag covers passengers as well as drivers and cannot safely identify a fast chase shot.
+After changing the district layout, export the QA player with FerryBuild.Verify and launch it with -ferryCheck -atlas from a new Logs directory. It reuses the mission camera once to produce ElMarsa.png, without moving traffic, actors or weather. Copy this file into Assets/Director/Resources/Ferry while retaining the .meta. Bake again after geometry changes. The capture is 2880 by 1980 and uses a 480 by 330 metre rectangle centered on the world origin. The QA player also exports Contact16, Contact33 and Contact36 for the mission selector during a standard run. Hold F8 over the large map in an editor or QA build to check anchors.
+
+Settings adds independent caption size and contrast. Test both languages, largest size and reduced motion. Low detail disables the existing PC ambient occlusion feature and asks District for hard key shadows. Medium and High retain SSAO and request soft shadows. The original feature state returns on menu and teardown. The District module still owns its grade and light rig. There is no added motion blur.
 
 ### Local verification
 
 Use FerryBuild.Verify as described below. QA options only work with -ferryCheck on the Review player. Start each run in its own folder beneath Logs. Treat the tests as scripted checks. Position jumps between areas and direct signals do not prove path clearance, stealth, continuous driving or gamepad feel.
 
-- Default runs camera samples, seat, dismount, tools HUD, van, payroll, checkpoint, vehicle and two ferry branches. Map checks include invalid stages, cardinal headings, pause and restore, optional geometry, a vertical view and zoom projection round trips.
+- Default runs camera samples, seat, dismount, tools HUD, van, payroll, checkpoint, vehicle and two ferry branches. Map checks include invalid stages, cardinal headings, pause and restore, world-to-texture alignment, a vertical view and zoom projection round trips.
+- Add -kit to cycle the four props and activate the torch. The car test toggles V twice and opens the map in both camera modes.
 - Add -survey for three skips, four paired SSAO comparisons and 90-frame samples at five locations. A CPU or GPU time of zero or a recorder count of -1 means unavailable. These samples are taken at the 60 fps cap.
 - Use -prints for Mission Select, -expire for timeout instead of a simulated death and -driveWalk for moving map checks.
 - Use -saveCheck then -continueCheck in successive player launches to test process persistence. Other QA launches reset the separate review checkpoint.
 - Use -natural -meter for the full opening at normal speed and sampled stereo output levels. Bins 0–11 are five-second slices. Bins 20–22 are seated, outside, and rescued. Bin 30 is the ferry. Samples are windows, not a continuous recording.
 - Use -rushes for a 24 fps frame sequence through the first steps. Do not use fixed capture timing for performance claims.
 
-### Director pass evidence on the development PC
+### Combined Phase 2 verification
+
+For the merged player, add -kit -driveWalk -trip -prints to exercise the tool grips, cabin and external cameras, the moving map and the companion boarding the getaway car. The -trip test waits for Hesham, drives, opens the map while moving, brakes, changes camera again and exits. The -survey run also measures short frame-time samples and verifies skips at 2, 28 and 52 seconds. Check the launch log for PASS complete. The QA export includes a contrast check at 40 seconds because a previous material change hid Hesham in the van.
+
+The original local build machine has an offline gallery at Logs/Joined2/Review.html. Open this file beside its capture folders. Logs/Joined2/map_test.py takes a folder name and checks screen pixels for the four headings, the two objective locations and the inset on foot and in both vehicle views. It uses Pillow and NumPy. The moving map is a crop of a level snapshot. It does not track traffic or people and requires a fresh capture if the street plan changes. V switches only when driving, not in the opening passenger seat.
+
+### Historical Director tests before merging the other three modules
 
 Logs/P2/Director-Review.html compares the original and revised shots. Handoff.mp4 and Opening.mp4 are silent copies of the fixed 24 fps capture. The game has audio. Logs/P2/final.log confirms both Windows exports via FerryBuild.ReviewAndRelease. The release assembly has the map and omits the QA pilot.
 
@@ -39,7 +48,7 @@ On the GTX 1660 SUPER, Logs/P2/retest/verify.log sampled 90 frames per site with
 
 The earlier cut3 run covered timeout and retry. The saved and continued runs verified alarm, rescue and payroll across two launches. Logs/P2/natural/verify.log covers the normal-speed handoff and sampled game listener levels. Five-second opening windows peaked at −10.2 dBFS or lower. The loudest sampled gameplay window peaked at −6.3 dBFS. The 11 bilingual cues and recording directions remain in Dialogue.tsv. No new voice recordings.
 
-### After integration
+### Manual checks for future district and cast revisions
 
 1. Compare fresh street markers against the mill and market, inspect new footprints at 4x zoom, and check the ferry landing. Capture a new set of contact prints.
 2. Test M and V in both orders, in motion and with held fire, after an exit, and after a checkpoint. Check for a single listener, no double wrists, restored view and the correct seated position.

@@ -5,6 +5,23 @@ namespace Harameya.Film {
 public partial class Director {
  RenderTexture rearImage;
  Material silver;
+ Material rearPane;
+ void SetRevealGlass(){
+    // District uses double-sided premultiplied glass. Two bright reflections were
+    // masking Hesham. Use a single low-reflectance surface only on this story van.
+    var van=Find("PrisonVan");
+    if(!van)return;
+    foreach(var pane in van.GetComponentsInChildren<Renderer>(true)){
+        if(pane.name!="GlassPane"||!pane.transform.parent||pane.transform.parent.name!="RearGlass")continue;
+        if(!rearPane){
+            rearPane=new Material(Resources.Load<Shader>("Ferry/Glass")){name="Van / recognition"};
+            rearPane.SetFloat("_Mode",-1);
+            rearPane.SetColor("_Tint",new Color(.38f,.55f,.62f,.14f));
+        }
+        pane.sharedMaterial=rearPane;
+        break;
+    }
+ }
  Transform mirror;
  void RearView(Transform car,bool backSeat=false){
     if(!mirror){

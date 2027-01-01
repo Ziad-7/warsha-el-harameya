@@ -154,7 +154,7 @@ public partial class Director {
             Box(646,254,492,300,ink);
             Box(646,254,4,300,gold);
             Text(680,269,421,32,"FIELD NOTES     /     CONTROLS",15,gold);
-            Text(680,306,425,218,"M    Street map           E    Use / enter / exit\nSHIFT    Run     CTRL    Crouch     SPACE    Vault\nQ    Select tool              F    Use tool\nX    Stow case              1–3    Guns     R    Reload\nV    Driver view            H    Lights      B    Wipers\nSPACE    Handbrake while driving",16,paper);
+            Text(680,306,425,218,"M    Street map           E    Use / enter / exit\nSHIFT    Run     CTRL    Crouch     SPACE    Vault\nQ    Tools          F    Use          G    Stow tool\nX    Stow case              1–3    Guns     R    Reload\nV    Driver view            H    Lights      B    Wipers\nSPACE    Handbrake while driving",16,paper);
         }else if(Stage==Phase.Results&&panel==0){
             Text(96,196,840,96,CaseTaken?"You brought Hesham home with the money.\nSeif counts it twice. Gomaa won't look at him.":"You left the money for Hesham.\nSeif rides home in silence.",23,paper);
             Text(96,312,730,48,$"{FloorToInt(elapsed/60):00}:{(int)elapsed%60:00}     /     {(Alarm?"ALARM RAISED":"UNDETECTED")}     /     {(CaseTaken?"PAYROLL TAKEN":"CASE LEFT BEHIND")}",17,gold);
@@ -177,6 +177,7 @@ public partial class Director {
  }
  void DrawStory(){
     if(Stage==Phase.Play){
+        MiniMap();
         string goal=Rescued?"Reach the ferry with Hesham":exited?"Find Hesham in the customs yard":rehearsal?"E    Open the passenger door":"Get out at the crossing";
         Box(42,41,415,74,ink);Box(42,41,4,74,gold);
         Text(62,48,395,23,"01    /    THE LAST FERRY",13,gold);
@@ -204,7 +205,13 @@ public partial class Director {
         Text(0,310,1280,84,CaseTaken?"Seif counts the notes. Hesham counts the knocks.":"The case stays on the quay. This time, nobody lets go.",21,paper,true);
     }
     if(line>0&&subtitles!=2){
-        Caption(line,640,Stage==Phase.Play?573:551,825,subtitles==0);
+        if(Stage==Phase.Play){
+            // Action's kit and driving panels use physical pixels at the lower right.
+            // Bound captions between that panel and the inset map at small resolutions.
+            float right=Min(1010,1280+Left-348/Scale);
+            float left=Max(222-Left,1280-right-100);
+            Caption(line,(left+right)/2,615,right-left,subtitles==0);
+        }else Caption(line,640,551,825,subtitles==0);
     }
  }
  void Caption(int cue,float x,float y,float width,bool arabic){
@@ -213,7 +220,13 @@ public partial class Director {
     Text(x-width/2,y+1,width,23,cast[cue],14,gold,true);
     float h=33+captionSize*8;
     if(arabic)Logo("Line"+cue.ToString("00"),x-width/2+12,y+51-h/2,width-24,h,paper);
-    else Text(x-width/2+4,y+23,width-8,55,words[cue],18+captionSize*4,paper,true);
+    else{
+        int size=18+captionSize*4;
+        type.fontSize=size;
+        float needed=type.CalcSize(new GUIContent(words[cue])).x;
+        if(needed>width-12)size=Max(13,FloorToInt(size*(width-12)/needed));
+        Text(x-width/2+4,y+23,width-8,55,words[cue],size,paper,true);
+    }
  }
 }
 }

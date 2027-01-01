@@ -68,7 +68,7 @@ public partial class Director : MonoBehaviour {
         }
         StartCoroutine(rehearsal?Review():CheckFilm());}
  }
- void OnDestroy(){if(ambientOcclusion)ambientOcclusion.SetActive(originalAO);if(rearImage)Destroy(rearImage);if(silver)Destroy(silver);Time.timeScale=1;AudioListener.pause=false;art?.Dispose();FilmLink.Signal-=OnSignal;}
+ void OnDestroy(){if(ambientOcclusion)ambientOcclusion.SetActive(originalAO);if(rearImage)Destroy(rearImage);if(silver)Destroy(silver);if(rearPane)Destroy(rearPane);Time.timeScale=1;AudioListener.pause=false;art?.Dispose();FilmLink.Signal-=OnSignal;}
  void CursorMode(bool locked){Cursor.lockState=locked&&!review?CursorLockMode.Locked:CursorLockMode.None;Cursor.visible=!locked&&!review;}
  void MakeMenu(){
     menu=Node(null,"El Marsa / railway crossing");
@@ -152,6 +152,7 @@ public partial class Director : MonoBehaviour {
             if(!action||!actors||!lights){Debug.LogError("Film missing required components");home=true;}
         }
         FilmLink.Begin();
+        if(!rehearsal)SetRevealGlass();
         if(!rehearsal&&!CheckContract())home=true;
         foreach(var id in Anchors)if(!Find(id)){Debug.LogError("Missing anchor "+id);home=true;}
         if(FindObjectsByType<Camera>().Length!=1||FindObjectsByType<AudioListener>().Length!=1){Debug.LogError("Expected one camera and listener");home=true;}
@@ -161,7 +162,7 @@ public partial class Director : MonoBehaviour {
         SetWorldLook(false);menu.gameObject.SetActive(true);rainGlass.SetActive(true);TitleCamera();
         SetStage(Phase.Menu);
     }else{
-        TracePlan();
+        if(!aerial)aerial=Resources.Load<Texture2D>("Ferry/ElMarsa");
         if(resume){
             var s=PlayerPrefs.GetInt(saveKey);
             Rescued=exited=(s&2)!=0;CaseTaken=(s&4)!=0;Alarm=(s&8)!=0;

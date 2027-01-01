@@ -7,6 +7,43 @@ using static Harameya.FilmLink;
 namespace Harameya.Film {
 public partial class Director {
 #if FERRY_QA
+ // Offline only. Use the district's colliders to shade the aerial capture even for
+ // unlit rooftop materials. Sweep a shadow horizon diagonally across the height field.
+ static void ShadeRelief(Texture2D plate){
+    int w=plate.width/2,h=plate.height/2;
+    var heights=new float[w*h];var shade=new float[w*h];
+    var horizon=new float[w*h];var colors=plate.GetPixels32();
+    Physics.SyncTransforms();
+    for(int y=h-1;y>=0;y--)for(int x=0;x<w;x++){
+        int i=x+w*y;
+        Vector3 origin=new((x+.5f)/3-240,80,(y+.5f)/3-165);
+        float z=Physics.Raycast(origin,Vector3.down,out var hit,84,~0,QueryTriggerInteraction.Ignore)?Mathf.Clamp(hit.point.y,0,26):0;
+        heights[i]=z;
+        float shadow=x>0&&y<h-1?horizon[i+w-1]-.48f:0;
+        horizon[i]=Mathf.Max(z,shadow);
+        shade[i]=Mathf.Clamp01((shadow-z)*.65f)*.34f;
+    }
+    for(int y=0;y<h;y++)for(int x=0;x<w;x++){
+        int i=x+w*y;
+        float ao=0,cast=0;
+        for(int j=-1;j<=1;j++)for(int k=-1;k<=1;k++){
+            int near=Mathf.Clamp(x+k,0,w-1)+Mathf.Clamp(y+j,0,h-1)*w;
+            cast+=shade[near]/9;
+            int far=Mathf.Clamp(x+k*5,0,w-1)+Mathf.Clamp(y+j*5,0,h-1)*w;
+            ao+=Mathf.Clamp01((heights[far]-heights[i])*.4f)*.036f;
+        }
+        float d=cast+ao;
+        for(int j=0;j<2;j++)for(int k=0;k<2;k++){
+            int pixel=(y*2+j)*plate.width+x*2+k;
+            Color col=colors[pixel];
+            float l=col.grayscale;
+            col=Color.LerpUnclamped(new Color(l,l,l,1),col,1.22f);
+            col*=new Color(1.06f-d,1.045f-d*.91f,1.035f-d*.75f,1);
+            colors[pixel]=col;
+        }
+    }
+    plate.SetPixels32(colors);plate.Apply();
+ }
  sealed class Pilot:Gameplay.IControls {
     public KeyCode tap,hold;
     public float advance;
@@ -26,7 +63,16 @@ public partial class Director {
     IEnumerator Snap(string id){
         yield return end;
         var shot=ScreenCapture.CaptureScreenshotAsTexture();
-        File.WriteAllBytes(id+".jpg",shot.EncodeToJPG(94));Destroy(shot);
+        File.WriteAllBytes(id+".jpg",shot.EncodeToJPG(94));
+        if(id=="T40"){
+            float dark=1,bright=0;
+            for(int x=40;x<60;x++)for(int y=39;y<67;y++){
+                float light=shot.GetPixel(x*shot.width/100,y*shot.height/100).grayscale;
+                bright=Mathf.Max(bright,light);dark=Mathf.Min(dark,light);
+            }
+            Test(bright-dark>.11f,"rear glass contrast");
+        }
+        Destroy(shot);
     }
     IEnumerator MapCheck(string id){
         var player=Find("Player").position;
@@ -38,7 +84,14 @@ public partial class Director {
         Test(OpenPlan()&&Paused&&Time.timeScale==0&&AudioListener.pause,id+" open");
         Test(Objective==Find(Rescued?"Ferry":"VanDoor"),id+" objective");
         Test(Plot(new(-240,165))==Vector2.zero&&Plot(new(240,-165))==new Vector2(864,594),"plan limits");
-        Test(streets.Count>0&&blocks.Count>0,"plan geometry");
+        Test(aerial&&aerial.width*330==aerial.height*480,"district aerial ratio");
+        foreach(var pos in new[]{Ground(player),new Vector2(-218,-152),new Vector2(208,72)}){
+            var bounds=Coverage(pos,124,100);
+            var uv=UV(bounds);
+            var screen=Pin(new Rect(0,0,248,200),bounds,pos);
+            var sampled=uv.min+Vector2.Scale(uv.size,new Vector2(screen.x/248,1-screen.y/200));
+            Test(Vector2.Distance(sampled,new Vector2((pos.x+240)/480,(pos.y+165)/330))<.0001f,"minimap alignment");
+        }
         foreach(var f in new[]{Vector3.forward,Vector3.right,Vector3.back,Vector3.left}){
             var direction=Azimuth(f,-42);
             Test(Mathf.Abs(Mathf.DeltaAngle(direction,Vector3.SignedAngle(Vector3.forward,f,Vector3.up)))<.01f,"heading "+direction);
@@ -137,27 +190,46 @@ public partial class Director {
     if(Flag("-prints")){ContactPrints();panel=1;yield return Snap("Select");panel=0;}
     Load();while(busy)yield return null;
     Test(Stage==Phase.Intro&&!OpenPlan(),"load");
+    if(Flag("-atlas")){
+        yield return end;
+        var district=world.GetComponentInChildren<District.DistrictDirector>();
+        foreach(Transform unit in world)if(unit!=district.transform)unit.gameObject.SetActive(false);
+        foreach(var mobile in new[]{district.yellowTrain,district.convoyTruck,district.convoyEscortCar})
+            if(mobile)mobile.gameObject.SetActive(false);
+        foreach(var fx in district.GetComponentsInChildren<ParticleSystem>())fx.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
+        foreach(var l in district.GetComponentsInChildren<Light>())l.enabled=l==lights.keyLight;
+        var sun=lights.keyLight;
+        sun.transform.rotation=Quaternion.Euler(55,-43,0);sun.color=new Color(1,.92f,.79f);sun.intensity=1.62f;
+        RenderSettings.ambientMode=UnityEngine.Rendering.AmbientMode.Flat;
+        RenderSettings.ambientLight=new Color(.68f,.74f,.8f);
+        RenderSettings.fog=false;
+        var pipeline=(UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset)UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline;
+        pipeline.shadowDistance=350;
+        cam.transform.SetPositionAndRotation(new(0,90,0),Quaternion.Euler(90,0,0));
+        cam.orthographic=true;cam.orthographicSize=165;cam.aspect=480f/330;
+        cam.nearClipPlane=1;cam.farClipPlane=150;
+        cam.GetComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>().renderPostProcessing=false;
+        var tile=RenderTexture.GetTemporary(2880,1980,24,RenderTextureFormat.ARGB32);
+        var previous=RenderTexture.active;
+        var atlas=new Texture2D(2880,1980,TextureFormat.RGB24,false);
+        cam.targetTexture=tile;
+        cam.Render();RenderTexture.active=tile;
+        atlas.ReadPixels(new Rect(0,0,2880,1980),0,0);atlas.Apply();
+        ShadeRelief(atlas);
+        File.WriteAllBytes("ElMarsa.png",atlas.EncodeToPNG());
+        cam.targetTexture=null;RenderTexture.active=previous;RenderTexture.ReleaseTemporary(tile);
+        Destroy(atlas);
+        Debug.Log("PASS aerial");Application.Quit();yield break;
+    }
     int oldQuality=quality;
     foreach(int tier in new[]{0,1,2}){
         quality=tier;ApplyOptions();
         Test(ambientOcclusion&&ambientOcclusion.isActive==(tier>0)&&cam.allowHDR&&lights.reducedFlashes==(flashes==0),"quality "+tier);
     }
     quality=oldQuality;ApplyOptions();
-    if(!Find("MapStreets")&&!Find("MapBlocks")){
-        var a=new GameObject("QA map streets").transform;
-        var b=new GameObject("QA map blocks").transform;
-        Register("MapStreets",a);Register("MapBlocks",b);
-        TracePlan();Test(streets.Count>1&&blocks.Count>1,"empty markers fallback");
-        var street=new GameObject("short street").transform;street.SetParent(a);
-        foreach(var x in new[]{5,8,12,12,500}){
-            var vertex=new GameObject("QA point").transform;vertex.SetParent(street);vertex.position=new Vector3(x,0,8);
-        }
-        var block=new GameObject("QA shed").transform;block.SetParent(b);
-        block.localScale=new Vector3(12,1,8);block.rotation=Quaternion.Euler(0,37,0);
-        TracePlan();
-        Test(streets.Count==2&&blocks.Count==1&&blocks[0].size==new Vector2(12,8)&&Mathf.Abs(blocks[0].angle-37)<.1f,"open streets and oriented footprints");
-        Destroy(a.gameObject);Destroy(b.gameObject);yield return null;TracePlan();
-    }
+    Test(Find("MapStreets")&&Find("MapBlocks")&&Find("StreetStops")&&Find("DriverPose"),"integrated district and driver anchors");
+    var cues=new System.Collections.Generic.HashSet<string>();
+    void Collect(string cue,Vector3 position)=>cues.Add(cue);
     var pilot=new Pilot();action.Controls=pilot;
     foreach(var a in new[]{actors.Ziad,actors.Seif,actors.Gomaa,actors.Hesham,actors.Wageeh,actors.Fathallah,actors.Essmat})
         Test(a&&a.HeadRenderer&&a.HeadRenderer.sharedMesh&&a.HeadRenderer.sharedMesh.vertexCount>2000,a.name+" scan");
@@ -240,6 +312,20 @@ public partial class Director {
         }
         Test(!failed,"survey alive");
     }
+    if(Flag("-kit")){
+        Signal+=Collect;
+        foreach(var name in new[]{"ToolTorch","ToolRadio","ToolBandage","ToolCrowbar"}){
+            yield return Tap(KeyCode.Q);yield return new WaitForSeconds(.35f);
+            Test(cues.Contains(name),name);
+            yield return Snap(name);
+            if(name=="ToolTorch"){
+                yield return Tap(KeyCode.F);yield return new WaitForSeconds(.4f);
+                Test(cues.Contains("ToolUse"),"torch use");
+            }
+        }
+        yield return Tap(KeyCode.G);Test(cues.Contains("ToolStowed"),"tool stowed");
+        Signal-=Collect;
+    }
     Place(Find("Payroll").position+Vector3.left);
     yield return Tap(KeyCode.E);yield return Snap("Payroll");
     Test(CaseTaken,"case pickup");
@@ -275,14 +361,37 @@ public partial class Director {
     Debug.Log("CAR nearest "+nearest+" "+spot.position);
     Place(spot.position-spot.right*1.35f);
     yield return Tap(KeyCode.E);
+    Test(action.Seated,"enter getaway vehicle");
     if(action.Seated){
+        Signal+=Collect;
         yield return Snap("Car");
+        yield return Tap(KeyCode.V);
+        Test(cues.Contains("DriverViewExternal")&&actors.Ziad.HeadRenderer.enabled,"chase view with Ziad");
+        yield return Snap("Chase");yield return MapCheck("ChasePlan");
+        yield return Tap(KeyCode.V);
+        Test(cues.Contains("DriverViewCabin"),"return to cabin");
+        yield return Snap("CabinAgain");
+        Signal-=Collect;
         if(Flag("-driveWalk")){pilot.advance=1;yield return new WaitForSeconds(.45f);}
         yield return MapCheck("CarPlan");pilot.advance=0;
         for(int i=0;i<240&&!action.CompanionAboard&&!failed;i++)yield return null;
-        Debug.Log("CAR aboard "+action.CompanionAboard);
+        Test(action.CompanionAboard,"Hesham boarded");
+        if(Flag("-trip")){
+            var parked=action.Player.position;
+            yield return Tap(KeyCode.V);
+            pilot.advance=1;yield return new WaitForSeconds(1.7f);
+            pilot.advance=0;
+            yield return Snap("Driving");
+            Debug.Log("Trip distance "+Vector3.Distance(parked,action.Player.position));
+            Test(Vector3.Distance(parked,action.Player.position)>1,"driving displacement");
+            yield return MapCheck("MovingCarPlan");
+            pilot.hold=KeyCode.Space;yield return new WaitForSeconds(2);
+            pilot.hold=KeyCode.None;
+            yield return Tap(KeyCode.V);
+        }
         yield return Tap(KeyCode.E);
-    }else Debug.LogWarning("CAR failed to enter");
+        Test(!action.Seated,"exit after V");
+    }
     Place(Find("Ferry").position);
     Find("EscortTarget").position=action.Player.position+Vector3.right;
     yield return null;yield return null;

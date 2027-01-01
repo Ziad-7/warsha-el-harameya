@@ -9,7 +9,7 @@ A single-player Egyptian action thriller set in El Marsa in December 2006. This 
 2. Open [LastFerry.unity](Assets/Director/LastFerry.unity), press Play and select New Game. The sample scene and the older local rehearsal are separate from the live game.
 3. Use **Ferry → Validate production** and **Ferry → Build production** for a Windows player. The executable is `Builds/Warsha El Harameya/Warsha El Harameya.exe`. Keep the generated data and runtime folders together. Builds and caches stay local.
 
-Hold Space to skip the intro. Use E to leave the sedan, interact and drive. Hold E at the rear of the prison van to free Hesham. Use WASD and the mouse, Shift to sprint and Ctrl to crouch. Q cycles tools, F uses the selected tool and X stows the case. Escape pauses. The [director notes](Assets/Director/CONTINUE.md) cover the full controls and tests.
+Hold Space to skip the intro. Use E to leave the sedan, interact and drive. Hold E at the rear of the prison van to free Hesham. Use WASD and the mouse, Shift to sprint and Ctrl to crouch. Q draws or cycles tools, F uses one and G puts it away. X stows the case. V switches driving cameras. The minimap follows Ziad. Press M for a full aerial view, L to toggle place names and Home to reset the zoom. Escape pauses. The [director notes](Assets/Director/CONTINUE.md) cover the full controls and tests.
 
 ### Character credits
 
@@ -17,7 +17,7 @@ The seven team heads were created with [Meshy 6 Lite](https://www.meshy.ai/) und
 
 ### Phase 2 · El Marsa wakes up
 
-These are parallel development assignments. The map, camera toggle and other Phase 2 changes are planned features. Use the [shared interfaces and test plan](Briefs/Phase2/00-Shared.md) and the appropriate assignment.
+All four assignments are integrated. The map now uses a top-down render of the district, with a blue player marker and a red ring at the van or ferry. Use the [shared interfaces and test plan](Briefs/Phase2/00-Shared.md) and the appropriate assignment.
 
 | Agent | Worktree | Module | Prompt |
 | --- | --- | --- | --- |

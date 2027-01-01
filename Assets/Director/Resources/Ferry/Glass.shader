@@ -14,6 +14,13 @@ Shader "Ferry/Glass" {
  V o; o.uv=uv; o.pos=TransformObjectToHClip(p.xyz); if(_Mode>0)o.pos=float4(uv*2-1,0,1);return o;}
  float rnd(float2 p){float3 a=frac(p.xyx*.1031);a+=dot(a,a.yzx+33.33);return frac((a.x+a.y)*a.z);}
  float4 frag(V i):SV_Target{
+ if(_Mode<0){
+ // A diegetic window under the rain layer. Keep the center clear for the face.
+ float2 q=abs(i.uv-.5);
+ float edge=smoothstep(.29,.5,max(q.x,q.y));
+ float streak=exp(-80*abs(i.uv.x+i.uv.y*.28-.39));
+ return float4(_Tint.rgb,_Tint.a*(.22+.53*edge+.25*streak));
+ }
  if(_Mode==0){
  float2 q=i.uv-.5;float r=length(q)*2;
  return float4(_Tint.rgb,saturate((exp(-5*r)+exp(-55*abs(q.y)-6*abs(q.x))*.26)*(1-r))*_Tint.a);
