@@ -24,7 +24,11 @@ namespace Harameya.Gameplay
 
         void Mode(bool outside)
         {
-            external = outside; history = false;
+            external = outside;
+            // Preserve exact world look direction across V toggle (no jarring yaw/pitch jump!)
+            followYaw = yaw;
+            followPitch = Mathf.Clamp(12 + pitch, -3, 45);
+            history = false;
             if (!outside) { hands.localPosition = zero; hands.localRotation = Quaternion.identity; }
             Hip();
             FilmLink.Send(outside ? "DriverViewExternal" : "DriverViewCabin", seat.position);
@@ -76,7 +80,7 @@ namespace Harameya.Gameplay
             var eye = current.eye ? current.eye.position : seat.TransformPoint(-.4f, 1.18f, .32f);
             player.SetPositionAndRotation(seat.position, seat.rotation);
             cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, fieldOfView, 1 - Mathf.Exp(-9 * dt));
-            var inside = Quaternion.Euler(pitch, yaw, 0);
+            var inside = Quaternion.Euler(pitch + (current != null ? current.suspPitch : 0f), yaw, current != null ? current.suspRoll * .45f : 0f);
             if (!external) { cam.transform.SetPositionAndRotation(eye, inside); return; }
 
             bool snap = !history || reducedMotion || (lastCar - seat.position).sqrMagnitude > 36;

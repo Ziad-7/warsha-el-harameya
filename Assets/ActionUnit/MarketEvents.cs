@@ -8,7 +8,7 @@ namespace Harameya.Gameplay
     {
         public int marketSeed = 517;
 
-        enum RoutineKind { Generic, PorterA, PorterB, VendorCrate, BreadQueue, Mechanic, Commuter, ElderWatch, MarketWitness }
+        enum RoutineKind { Generic, PorterA, PorterB, VendorCrate, BreadQueue, Mechanic, Commuter, ElderWatch, MarketWitness, KioskWoman, Reporter }
         enum DeliveryStage { Waiting, TruckArriving, Unloading, TrolleyCrossing, PorterWaving, LaneClearing, Done }
 
         struct MarketAnchors
@@ -38,9 +38,10 @@ namespace Harameya.Gameplay
         bool hasWorkshopKey;
         float gateOpenProgress;
 
-        Transform deliveryTrolley, workshopKeyProp;
+        Transform deliveryTrolley, workshopKeyProp, kioskStand;
         Vehicle deliveryTruck;
-        Person porterA, porterB, marketWitness, marketLookout;
+        Person porterA, porterB, marketWitness, marketLookout, kioskWoman, reporterCiv;
+        Vector3 weddingPos, checkpointPos;
         readonly List<Person> breadQueuePeople = new();
         float breadServeTimer;
 
@@ -136,6 +137,13 @@ namespace Harameya.Gameplay
             t = Child("StairDoor");
             market.stairDoorPos = t ? t.position : new Vector3(-92f, 0, 26f);
 
+            // Resolve optional Phase 4 District Sites (Phase4Sites) with safe baseline fallbacks!
+            var p4Sites = FilmLink.Find("Phase4Sites");
+            var wed = p4Sites ? p4Sites.Find("Wedding") : null;
+            weddingPos = wed ? wed.position : new Vector3(mkt.x - 16f, 0, mkt.z - 22f);
+            var chk = p4Sites ? p4Sites.Find("Checkpoint") : null;
+            checkpointPos = chk ? chk.position : new Vector3(mkt.x + 28f, 0, mkt.z - 32f);
+
             BuildMarketProps();
             SpawnMarketCast();
         }
@@ -218,6 +226,16 @@ namespace Harameya.Gameplay
                     Piece(propRoot, "LedgerBoard", zero, new(.22f, .28f, .02f), wood);
                     Piece(propRoot, "LedgerSheet", new(0, 0, -.014f), new(.18f, .23f, .008f), paper);
                     break;
+                case RoutineKind.KioskWoman:
+                    propRoot.localPosition = new(.20f, 1.00f, .28f);
+                    PieceCyl(propRoot, "TeaKettle", zero, new(.14f, .11f, .14f), new(.72f, .52f, .18f), Quaternion.identity, .65f, .55f);
+                    PieceCyl(propRoot, "TeaGlass", new(-.14f, -.02f, .04f), new(.06f, .07f, .06f), new(.84f, .88f, .86f), Quaternion.identity, .1f, .85f);
+                    break;
+                case RoutineKind.Reporter:
+                    propRoot.localPosition = new(.22f, 1.04f, .28f);
+                    Piece(propRoot, "PressCamera", zero, new(.14f, .09f, .08f), new(.08f, .08f, .09f), .3f, .4f);
+                    Piece(propRoot, "PressNotebook", new(-.24f, -.04f, .02f), new(.14f, .18f, .02f), paper);
+                    break;
                 default:
                     Destroy(propRoot.gameObject);
                     a.handProp = null;
@@ -253,7 +271,7 @@ namespace Harameya.Gameplay
                         col.center = up * .9f; col.height = 1.8f; col.radius = .32f;
                     }
                     var anim = go.GetComponentInChildren<Animator>();
-                    a = new Person { root = go, anim = anim && anim.runtimeAnimatorController ? anim : null, civilian = true, goal = at, mark = at, number = people.Count };
+                    a = new Person { entityId = nextCivilianId++, root = go, anim = anim && anim.runtimeAnimatorController ? anim : null, civilian = true, goal = at, mark = at, number = people.Count };
                     people.Add(a);
                 }
                 if (a == null) return null;
@@ -306,6 +324,20 @@ namespace Harameya.Gameplay
             var elder = AcquireMarketCiv(new Vector3(mkt.x + 6.5f, 0, mkt.z + 10f), left, RoutineKind.ElderWatch, 0.88f);
             if (elder != null) elder.altPos = Safe(new Vector3(mkt.x + 6.5f, 0, mkt.z - 4f));
 
+            // 7. Woman running a corner tea/snack kiosk + Kiosk Counter prop
+            Vector3 kioskAt = Safe(new Vector3(mkt.x - 10.5f, 0, mkt.z - 6.5f));
+            kioskWoman = AcquireMarketCiv(kioskAt, right, RoutineKind.KioskWoman, 0.95f);
+            if (kioskStand) Destroy(kioskStand.gameObject);
+            kioskStand = Node("CornerKiosk", transform);
+            kioskStand.SetPositionAndRotation(kioskAt + right * .85f, Quaternion.LookRotation(right));
+            Color kWood = new(.44f, .28f, .15f), kBrass = new(.84f, .62f, .22f);
+            Piece(kioskStand, "Counter", new(0, .52f, 0), new(1.65f, 1.04f, .62f), kWood, .08f, .22f);
+            Piece(kioskStand, "Samovar", new(-.42f, 1.24f, 0), new(.22f, .38f, .22f), kBrass, .65f, .55f);
+
+            // 8. Local Reporter walking between market, witness, and checkpoint taking notes/photos
+            reporterCiv = AcquireMarketCiv(new Vector3(mkt.x + 9.5f, 0, mkt.z + 1.5f), left, RoutineKind.Reporter, 1.26f);
+            if (reporterCiv != null) reporterCiv.altPos = Safe(new Vector3(mkt.x + 4.0f, 0, mkt.z - 16f));
+
             // Ensure a dedicated Market Lookout guard watches the service passage (without exceeding patrol caps)
             marketLookout = people.Find(p => !p.civilian && p.hp > 0 && Distance(p.root.position, market.lookoutPos) < 22f);
             if (marketLookout == null && patrol)
@@ -324,6 +356,7 @@ namespace Harameya.Gameplay
                     var ga = gt.GetComponentInChildren<Animator>();
                     marketLookout = new Person
                     {
+                        entityId = nextOfficerId++,
                         root = gt, anim = ga && ga.runtimeAnimatorController ? ga : null,
                         civilian = false, path = patrol, index = 0,
                         goal = gAt, homePos = gAt, homeFace = market.lookoutFace,
@@ -666,6 +699,23 @@ namespace Harameya.Gameplay
                 case RoutineKind.MarketWitness:
                     desiredGoal = a.homePos;
                     desiredFace = Distance(player.position, t.position) < 9f ? Flat(player.position - t.position) : a.homeFace;
+                    break;
+
+                case RoutineKind.KioskWoman:
+                    desiredGoal = a.homePos;
+                    desiredFace = Distance(player.position, t.position) < 7f ? Flat(player.position - t.position) : a.homeFace;
+                    if (clock > a.until) { a.until = clock + 8f; TelemetryCompletedRoutines++; }
+                    break;
+
+                case RoutineKind.Reporter:
+                    if (a.until < clock)
+                    {
+                        a.routinePhase = 1 - a.routinePhase;
+                        a.until = clock + 13f;
+                        if (a.routinePhase == 0) TelemetryCompletedRoutines++;
+                    }
+                    desiredGoal = a.routinePhase == 0 ? a.homePos : a.altPos;
+                    desiredFace = Flat(market.unloadStart - t.position);
                     break;
             }
 

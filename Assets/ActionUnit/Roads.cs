@@ -68,15 +68,15 @@ namespace Harameya.Gameplay
             if (!Floor(p, out at) || Mathf.Abs(at.y - p.y) > .48f) return false;
             return !Physics.CheckBox(at + up * 1.05f, new(1.12f, .82f, half), rot, Mask, Solid);
         }
-        Vehicle CreateCar(int kind, Vector3 pos, Quaternion rot)
+        Vehicle CreateCar(int kind, Vector3 pos, Quaternion rot, bool makePoliceVariant = false)
         {
             var template = FilmLink.Find(templates[kind]);
             if (!template) return null;
             var car = Instantiate(template, pos, rot, transform);
             car.gameObject.SetActive(true);
-            return Track(car);
+            return Track(car, makePoliceVariant);
         }
-        bool Park(Vector3 origin, Quaternion rot, int kind, List<Circuit> lanes)
+        bool Park(Vector3 origin, Quaternion rot, int kind, List<Circuit> lanes, bool makePoliceVariant = false)
         {
             // Some painted bays sit directly on top of a lane center.
             for (int k = 0; k < 5; k++)
@@ -93,7 +93,7 @@ namespace Harameya.Gameplay
                     if (offset.magnitude < 2.6f + Mathf.Abs(Dot(rot * forward, Cross(up, dir))) * (kind == 2 ? 2.5f : 1.5f)) conflict = true;
                 }
                 if (conflict || !Clear(at - rot * right * 1.64f) || !Clear(at + rot * right * 1.64f)) continue;
-                return CreateCar(kind, at, rot) != null;
+                return CreateCar(kind, at, rot, makePoliceVariant) != null;
             }
             return false;
         }
@@ -109,12 +109,22 @@ namespace Harameya.Gameplay
                 if (d < dist) { closest = t; dist = d; }
             }
             int parked = 0;
+            bool policeSpawned = false, microbusSpawned = false;
             if (closest && Park(closest.position, closest.rotation, 3, lanes)) parked++;
             if (parked == 0 && Park(VanDoor + new Vector3(-8, 0, 16), Quaternion.identity, 3, lanes)) parked++;
             if (bays) foreach (Transform t in bays)
             {
                 if (parked >= Mathf.Min(16, parkedBudget)) break;
-                if (t != closest && Park(t.position, t.rotation, t.GetSiblingIndex() % templates.Length, lanes)) parked++;
+                if (t == closest) continue;
+                // Guarantee 1 usable Police Car variant and 1 usable Microbus/Van in the district!
+                bool asPolice = !policeSpawned && parked == 2;
+                int kind = asPolice ? 3 : (!microbusSpawned && parked == 3) ? 4 : t.GetSiblingIndex() % templates.Length;
+                if (Park(t.position, t.rotation, kind, lanes, asPolice))
+                {
+                    if (asPolice) policeSpawned = true;
+                    if (kind == 4) microbusSpawned = true;
+                    parked++;
+                }
             }
             float total = 0; foreach (var c in lanes) total += c.length;
             int budget = Mathf.Clamp(trafficBudget, 0, 12), used = 0;
@@ -209,6 +219,16 @@ namespace Harameya.Gameplay
                     if (a.hp <= 0) continue;
                     var local = t.InverseTransformPoint(a.root.position);
                     if (local.z > 1 && local.z < reach + 3 && Mathf.Abs(local.x) < 1.48f) { v.yielding = true; break; }
+                }
+                // Yield for active wedding procession (Event 5003) and emergency/police siren vehicles!
+                if (p4WeddingActive && Distance(t.position, weddingPos) < 16f) v.yielding = true;
+                if (!v.isPoliceCar)
+                {
+                    foreach (var other in fleet)
+                    {
+                        if (other == v || !other.isPoliceCar || !other.sirenOn || !other.root) continue;
+                        if (Distance(t.position, other.root.position) < 18f) { v.yielding = true; break; }
+                    }
                 }
                 StreetMotor(v);
             }
