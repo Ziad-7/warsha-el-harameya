@@ -10,3 +10,4 @@
 *.wav binary
 *.ogg binary
 *.bytes binary
+Play/** binary

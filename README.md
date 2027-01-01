@@ -17,11 +17,15 @@
 
 [Story and phone](Assets/Director/CONTINUE.md) · [Action and street life](Assets/ActionUnit/CONTINUE.md) · [District](Assets/DistrictUnit/CONTINUE.md) · [Cast and animation](Assets/CastUnit/CONTINUE.md) · [Network](Assets/NetworkUnit/NETWORKING.md)
 
-### Play or build
+### Play on Windows x64
+
+Close the game before updating. Pull `main` and double-click **Play/Warsha El Harameya.exe**. Leave the data folder, DLLs and notices beside it. This player was built from `825f2e6`. Both players should use this copy and choose **Crew**. See the private co-op instructions above.
+
+### Build from Unity
 
 1. Clone this repository and open its root using Unity 6000.7.1f1 with Windows build support. Let package resolution and imports finish.
 2. Open [LastFerry.unity](Assets/Director/LastFerry.unity), press Play and select New Game. The sample scene and the older local rehearsal are separate from the live game.
-3. Use **Ferry → Validate production** and **Ferry → Build production** for a Windows player. The executable is `Builds/Warsha El Harameya/Warsha El Harameya.exe`. Keep the generated data and runtime folders together. Builds and caches stay local.
+3. Use **Ferry → Validate production** and **Ferry → Build production** for a Windows player. The executable is `Builds/Warsha El Harameya/Warsha El Harameya.exe`. Keep the generated data and runtime folders together. Local exports and caches stay in the ignored folders. The Play folder contains the shared Windows build.
 
 Hold Space to skip the intro. Use E to leave the sedan, interact and drive. Hold E at the rear of the prison van to free Hesham. Use WASD and the mouse, Shift to sprint and Ctrl to crouch. Q draws or cycles tools, F uses one and G puts it away. X stows the case. V switches driving cameras. The minimap follows Ziad. Press M for a full aerial view, L to toggle place names and Home to reset the zoom. Escape pauses. The [director notes](Assets/Director/CONTINUE.md) cover the full controls and tests.
 
