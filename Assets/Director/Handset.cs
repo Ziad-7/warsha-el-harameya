@@ -40,8 +40,8 @@ public partial class Director {
  void BuildPhone(){
     phone=Node(cam.transform,"Nile / 4");
     // Cast samples wrist pivots in phone space. +Z follows the fingers, +Y the thumb.
-    gripL=Node(phone,"PhoneGripL",new(-.078f,-.091f,.014f));
-    gripR=Node(phone,"PhoneGripR",new(.096f,-.105f,-.022f));
+    gripL=Node(phone,"PhoneGripL",new(-.096f,-.094f,.014f));
+    gripR=Node(phone,"PhoneGripR",new(.102f,-.105f,-.022f));
     gripL.localRotation=Quaternion.LookRotation(new(.34f,.78f,.30f),new(-.55f,.25f,-.75f));
     gripR.localRotation=Quaternion.LookRotation(new(-.42f,.70f,.42f),new(-.45f,.35f,-.80f));
     Register("PhoneGripL",gripL);Register("PhoneGripR",gripR);
