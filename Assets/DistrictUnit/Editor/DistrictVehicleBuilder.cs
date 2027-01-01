@@ -95,17 +95,30 @@ namespace Harameya.District.Editor
             hullCol.center = new Vector3(0f, isVan || isCoach ? 0.56f : 0.48f, 0f);
             hullCol.size = new Vector3(width * 0.96f, isVan || isCoach ? 0.72f : 0.58f, length * 0.96f);
 
-            // Solid watertight lower chassis core + fender/rocker flares + inner wheel wells
+            // Solid watertight lower chassis core, dark underbody floor pan (hides seated feet!), wheel arches & rocker panels
             float bodyTopY = isCoach ? 1.04f : isVan ? 0.92f : isPickup ? 0.88f : 0.78f;
             float bodyBotY = isCoach ? 0.36f : isVan ? 0.34f : isPickup ? 0.34f : 0.28f;
             float bodyH = bodyTopY - bodyBotY;
             float bodyMidY = (bodyTopY + bodyBotY) * 0.5f;
             Box("Steel_ChassisBody", new Vector3(0f, bodyMidY, 0f), new Vector3(width * 0.94f, bodyH, length * 0.94f), bodyMat, root, false);
+            Box("Steel_FloorPan", new Vector3(0f, bodyBotY - 0.08f, 0f), new Vector3(width * 0.90f, 0.14f, length * 0.90f), sealMat, root, false);
+            if (isVan)
+            {
+                // Solid lower rear skirt/apron closing gap between floor and bottom of rear doors
+                Box("Steel_RearApron", new Vector3(0f, 0.62f, -length * 0.485f), new Vector3(width * 0.95f, 0.56f, 0.16f), bodyMat, root, false);
+            }
             for (int side = -1; side <= 1; side += 2)
             {
-                Box("Steel_FenderF", new Vector3(side * width * 0.46f, wheelRadius + 0.28f, wheelZFront), new Vector3(0.14f, 0.24f, wheelRadius * 2.25f), bodyMat, root, false);
-                Box("Steel_FenderR", new Vector3(side * width * 0.46f, wheelRadius + 0.28f, wheelZRear), new Vector3(0.14f, 0.24f, wheelRadius * 2.25f), bodyMat, root, false);
-                Box("Steel_Rocker", new Vector3(side * width * 0.47f, bodyBotY + 0.08f, 0f), new Vector3(0.10f, 0.14f, length * 0.88f), trimMat, root, false);
+                // Sculpted wheel-arch brows and dark inner wheel wells
+                foreach (float wz in new[] { wheelZFront, wheelZRear })
+                {
+                    Box("WheelWell", new Vector3(side * (width * 0.43f), wheelRadius + 0.08f, wz), new Vector3(0.24f, wheelRadius * 1.48f, wheelRadius * 2.18f), sealMat, root, false);
+                    Box("Steel_ArchTop", new Vector3(side * (width * 0.485f), wheelRadius + 0.32f, wz), new Vector3(0.08f, 0.12f, wheelRadius * 2.30f), bodyMat, root, false);
+                    Box("Steel_ArchLipF", new Vector3(side * (width * 0.485f), wheelRadius + 0.14f, wz + wheelRadius * 1.06f), new Vector3(0.08f, 0.36f, 0.10f), bodyMat, root, false);
+                    Box("Steel_ArchLipR", new Vector3(side * (width * 0.485f), wheelRadius + 0.14f, wz - wheelRadius * 1.06f), new Vector3(0.08f, 0.36f, 0.10f), bodyMat, root, false);
+                }
+                Box("Steel_Rocker", new Vector3(side * width * 0.475f, bodyBotY + 0.06f, 0f), new Vector3(0.09f, 0.14f, length * 0.88f), sealMat, root, false);
+                Box("SideTrimStrip", new Vector3(side * (width * 0.495f), bodyTopY - 0.14f, 0f), new Vector3(0.03f, 0.045f, length * 0.84f), trimMat, root, false);
                 Box("MudflapR", new Vector3(side * wheelX, 0.22f, wheelZRear - wheelRadius - 0.06f), new Vector3(0.22f, 0.26f, 0.04f), tireMat, root, false);
             }
 
@@ -148,11 +161,18 @@ namespace Harameya.District.Editor
             // Vehicle-specific cabin superstructures
             if (isVan)
             {
-                Box("Steel_Roof", new Vector3(0, cabinTopY - 0.06f, -0.35f), new Vector3(1.94f, 0.12f, 4.45f), bodyMat, root, true);
-                Box("Steel_StripeL", new Vector3(-0.99f, 1.05f, -0.3f), new Vector3(0.03f, 0.16f, 4.8f), roofMat, root, false);
-                Box("Steel_StripeR", new Vector3(0.99f, 1.05f, -0.3f), new Vector3(0.03f, 0.16f, 4.8f), roofMat, root, false);
-                Box("Steel_SideL", new Vector3(-0.95f, 1.65f, -1.05f), new Vector3(0.08f, 1.44f, 3.05f), bodyMat, root, true);
-                Box("Steel_SideR", new Vector3(0.95f, 1.65f, -1.05f), new Vector3(0.08f, 1.44f, 3.05f), bodyMat, root, true);
+                Box("Steel_Roof", new Vector3(0, cabinTopY - 0.06f, -0.45f), new Vector3(1.96f, 0.12f, 4.44f), bodyMat, root, true);
+                Box("Steel_RoofDripL", new Vector3(-0.99f, cabinTopY - 0.08f, -0.45f), new Vector3(0.05f, 0.06f, 4.46f), trimMat, root, false);
+                Box("Steel_RoofDripR", new Vector3(0.99f, cabinTopY - 0.08f, -0.45f), new Vector3(0.05f, 0.06f, 4.46f), trimMat, root, false);
+                // Side stripes fitted cleanly inside body length (never protruding past rear doors!)
+                Box("Steel_StripeL", new Vector3(-0.985f, 1.05f, -0.35f), new Vector3(0.025f, 0.14f, 4.52f), roofMat, root, false);
+                Box("Steel_StripeR", new Vector3(0.985f, 1.05f, -0.35f), new Vector3(0.025f, 0.14f, 4.52f), roofMat, root, false);
+                Box("Steel_SideL", new Vector3(-0.95f, 1.65f, -1.12f), new Vector3(0.09f, 1.48f, 3.04f), bodyMat, root, true);
+                Box("Steel_SideR", new Vector3(0.95f, 1.65f, -1.12f), new Vector3(0.09f, 1.48f, 3.04f), bodyMat, root, true);
+                // Solid rear doorway frame (jambs + header) closing every gap around RearDoor!
+                Box("Steel_RearJambL", new Vector3(-0.93f, 1.62f, -2.62f), new Vector3(0.14f, 1.54f, 0.16f), bodyMat, root, false);
+                Box("Steel_RearJambR", new Vector3(0.93f, 1.62f, -2.62f), new Vector3(0.14f, 1.54f, 0.16f), bodyMat, root, false);
+                Box("Steel_RearHeader", new Vector3(0f, 2.31f, -2.62f), new Vector3(1.96f, 0.22f, 0.16f), bodyMat, root, false);
                 // Industrial interior benches & cab bulkhead grille (behind front seats at z=0.32!)
                 Box("Steel_BulkheadLow", new Vector3(0, 1.15f, -0.18f), new Vector3(1.82f, 0.72f, 0.06f), trimMat, root, false);
                 for (int bk = -3; bk <= 3; bk++)
@@ -165,20 +185,23 @@ namespace Harameya.District.Editor
                 // Windshield & rubber seal
                 Box("Windshield", new Vector3(0, 1.62f, 1.64f), new Vector3(1.80f, 0.86f, 0.035f), mats.GlassMat, root, false).localRotation = Quaternion.Euler(-14f, 0, 0);
                 for (int side = -1; side <= 1; side += 2)
-                    Box("PillarF", new Vector3(side * 0.91f, 1.62f, 1.56f), new Vector3(0.10f, 1.15f, 0.12f), bodyMat, root, false);
+                    Box("PillarF", new Vector3(side * 0.91f, 1.62f, 1.56f), new Vector3(0.075f, 1.15f, 0.09f), bodyMat, root, false);
 
-                // Rear hinged double-door with TRUE OPEN WINDOW APERTURE!
+                // Rear hinged double-door with TRUE OPEN WINDOW APERTURE flush inside jambs!
                 // Distinct piece names (NOT Steel_RearPanel) so CastDirector.OpenRearWindow() cleanly no-ops!
-                var rearDoor = Mark("RearDoor", new Vector3(-0.88f, 1.62f, -2.66f), root);
-                Box("Steel_RearBottom", new Vector3(0.88f, -0.385f, 0f), new Vector3(1.76f, 0.81f, 0.09f), bodyMat, rearDoor, true);
-                Box("Steel_RearTop", new Vector3(0.88f, 0.535f, 0f), new Vector3(1.76f, 0.11f, 0.09f), bodyMat, rearDoor, true);
-                Box("Steel_RearLeft", new Vector3(0.17f, 0.25f, 0f), new Vector3(0.34f, 0.46f, 0.09f), bodyMat, rearDoor, true);
-                Box("Steel_RearRight", new Vector3(1.59f, 0.25f, 0f), new Vector3(0.34f, 0.46f, 0.09f), bodyMat, rearDoor, true);
+                var rearDoor = Mark("RearDoor", new Vector3(-0.88f, 1.62f, -2.62f), root);
+                Box("Steel_RearBottom", new Vector3(0.88f, -0.42f, 0f), new Vector3(1.76f, 0.88f, 0.10f), bodyMat, rearDoor, true);
+                Box("Steel_RearTop", new Vector3(0.88f, 0.56f, 0f), new Vector3(1.76f, 0.18f, 0.10f), bodyMat, rearDoor, true);
+                Box("Steel_RearLeft", new Vector3(0.17f, 0.25f, 0f), new Vector3(0.34f, 0.46f, 0.10f), bodyMat, rearDoor, true);
+                Box("Steel_RearRight", new Vector3(1.59f, 0.25f, 0f), new Vector3(0.34f, 0.46f, 0.10f), bodyMat, rearDoor, true);
+                Box("RearSeamMid", new Vector3(0.88f, -0.42f, -0.056f), new Vector3(0.025f, 0.86f, 0.015f), sealMat, rearDoor, false);
                 // Rubber aperture seal
-                Box("RearSealT", new Vector3(0.88f, 0.47f, 0f), new Vector3(1.10f, 0.03f, 0.105f), sealMat, rearDoor, false);
-                Box("RearSealB", new Vector3(0.88f, 0.03f, 0f), new Vector3(1.10f, 0.03f, 0.105f), sealMat, rearDoor, false);
-                // Rear door handle
-                Box("RearHandle", new Vector3(1.52f, -0.10f, -0.06f), new Vector3(0.18f, 0.05f, 0.04f), trimMat, rearDoor, false);
+                Box("RearSealT", new Vector3(0.88f, 0.47f, 0f), new Vector3(1.10f, 0.03f, 0.115f), sealMat, rearDoor, false);
+                Box("RearSealB", new Vector3(0.88f, 0.03f, 0f), new Vector3(1.10f, 0.03f, 0.115f), sealMat, rearDoor, false);
+                // Rear door handle & hinges
+                Box("RearHandle", new Vector3(1.52f, -0.10f, -0.065f), new Vector3(0.18f, 0.05f, 0.04f), trimMat, rearDoor, false);
+                Box("RearHingeT", new Vector3(0.04f, 0.38f, -0.058f), new Vector3(0.06f, 0.14f, 0.04f), sealMat, rearDoor, false);
+                Box("RearHingeB", new Vector3(0.04f, -0.46f, -0.058f), new Vector3(0.06f, 0.14f, 0.04f), sealMat, rearDoor, false);
 
                 var rg = Mark("RearGlass", new Vector3(0.88f, 0.25f, -0.02f), rearDoor);
                 Box("GlassPane", Vector3.zero, new Vector3(1.06f, 0.44f, 0.025f), mats.VanGlassMat, rg, false);
@@ -205,9 +228,12 @@ namespace Harameya.District.Editor
                 Box("DashCowl", new Vector3(0, 0.94f, 1.04f), new Vector3(1.66f, 0.10f, 0.18f), sealMat, root, false);
                 var rg = Mark("RearGlass", new Vector3(0, 1.36f, -0.34f), root);
                 Box("GlassPane", Vector3.zero, new Vector3(1.32f, 0.44f, 0.03f), mats.GlassMat, rg, false);
-                // Cargo sacks, wooden crate & tied tarp
+                // Cargo sacks, wooden crate, tied straps & spare wheel on truck bed
                 Box("CargoTarp", new Vector3(-0.14f, 1.14f, -1.48f), new Vector3(1.12f, 0.52f, 1.32f), mats.Solid("Mat_Tarp", DistrictPalette.CanopyOchre, 0.2f), root, false);
-                Box("Wood_BedCrate", new Vector3(0.52f, 1.12f, -0.82f), new Vector3(0.52f, 0.46f, 0.62f), mats.Surface("wood_crates", new Vector2(1, 1)), root, false);
+                Box("TarpRopeA", new Vector3(-0.14f, 1.41f, -1.25f), new Vector3(1.18f, 0.04f, 0.04f), sealMat, root, false);
+                Box("TarpRopeB", new Vector3(-0.14f, 1.41f, -1.72f), new Vector3(1.18f, 0.04f, 0.04f), sealMat, root, false);
+                Box("Wood_BedCrate", new Vector3(0.52f, 1.12f, -0.82f), new Vector3(0.52f, 0.46f, 0.62f), mats.Surface("wood_slat_crate", new Vector2(1, 1)), root, false);
+                MeshObj("SpareTireBed", meshes["WheelTire"], new Vector3(0.54f, 1.06f, -1.96f), root, tireMat).localRotation = Quaternion.Euler(0, 0, 90f);
             }
             else if (isCoach)
             {
@@ -245,10 +271,11 @@ namespace Harameya.District.Editor
                 Box("GlassPane", Vector3.zero, new Vector3(1.44f, 0.64f, 0.03f), mats.GlassMat, rg, false).localRotation = Quaternion.Euler(36f, 0, 0);
                 for (int side = -1; side <= 1; side += 2)
                 {
-                    Box("PillarA", new Vector3(side * 0.78f, 1.12f, 0.92f), new Vector3(0.07f, 0.66f, 0.08f), roofMat, root, false).localRotation = Quaternion.Euler(-32f, 0, 0);
-                    Box("PillarB", new Vector3(side * 0.80f, 1.12f, -0.10f), new Vector3(0.06f, 0.64f, 0.08f), bodyMat, root, false);
-                    Box("PillarC", new Vector3(side * 0.78f, 1.12f, -1.16f), new Vector3(0.09f, 0.64f, 0.12f), roofMat, root, false).localRotation = Quaternion.Euler(34f, 0, 0);
+                    Box("PillarA", new Vector3(side * 0.79f, 1.12f, 0.90f), new Vector3(0.052f, 0.66f, 0.062f), sealMat, root, false).localRotation = Quaternion.Euler(-32f, 0, 0);
+                    Box("PillarB", new Vector3(side * 0.80f, 1.12f, -0.10f), new Vector3(0.052f, 0.64f, 0.07f), sealMat, root, false);
+                    Box("PillarC", new Vector3(side * 0.78f, 1.12f, -1.16f), new Vector3(0.085f, 0.64f, 0.11f), roofMat, root, false).localRotation = Quaternion.Euler(34f, 0, 0);
                     Box("SideSeal", new Vector3(side * 0.80f, 0.81f, -0.1f), new Vector3(0.04f, 0.03f, 1.98f), sealMat, root, false);
+                    Box("RoofDripRail", new Vector3(side * 0.79f, 1.43f, -0.15f), new Vector3(0.035f, 0.03f, 2.02f), trimMat, root, false);
                 }
                 if (isTaxi)
                 {
@@ -274,7 +301,9 @@ namespace Harameya.District.Editor
             if (isTaxi)
                 Box("TaxiMeter", new Vector3(0.22f, dashY + 0.15f, dashZ - 0.12f), new Vector3(0.14f, 0.07f, 0.09f), mats.EmissiveMat("Mat_MeterGreen", new Color(0.25f, 0.92f, 0.52f), 1.4f), root, false);
 
-            // Center console, gear lever & handbrake
+            // Center console, glovebox trim, gear lever & handbrake
+            Box("DashTrimLine", new Vector3(0f, dashY + 0.03f, dashZ - 0.204f), new Vector3(width * 0.84f, 0.018f, 0.01f), trimMat, root, false);
+            Box("GloveBox", new Vector3(0.42f, dashY - 0.04f, dashZ - 0.206f), new Vector3(0.36f, 0.11f, 0.012f), sealMat, root, false);
             Box("CenterConsole", new Vector3(0, dashY - 0.28f, dashZ - 0.36f), new Vector3(0.20f, 0.22f, 0.72f), sealMat, root, false);
             Box("GearStick", new Vector3(0, dashY - 0.10f, dashZ - 0.26f), new Vector3(0.024f, 0.22f, 0.024f), trimMat, root, false).localRotation = Quaternion.Euler(-12f, 0, 0);
             Box("GearKnob", new Vector3(0, dashY + 0.01f, dashZ - 0.285f), new Vector3(0.048f, 0.048f, 0.048f), dashMat, root, false);
@@ -335,13 +364,13 @@ namespace Harameya.District.Editor
                 rim.localScale = Vector3.one * (wheelRadius / 0.32f);
             }
 
-            // Windshield wipers
-            float wiperZ = isCoach ? 3.28f : isVan ? 1.66f : 1.12f;
-            float wiperY = isCoach ? 1.38f : isVan ? 1.24f : 0.90f;
+            // Windshield wipers parked cleanly along lower cowl
+            float wiperZ = isCoach ? 3.27f : isVan ? 1.67f : 1.11f;
+            float wiperY = isCoach ? 1.32f : isVan ? 1.22f : 0.85f;
             for (int side = -1; side <= 1; side += 2)
             {
                 var wp = Mark("Wiper" + (side < 0 ? "L" : "R"), new Vector3(side * 0.34f, wiperY, wiperZ), root);
-                Box("Blade", new Vector3(side * -0.22f, 0.04f, 0.02f), new Vector3(0.46f, 0.022f, 0.022f), dashMat, wp, false);
+                Box("Blade", new Vector3(side * -0.22f, 0.02f, 0.015f), new Vector3(0.44f, 0.018f, 0.018f), dashMat, wp, false);
             }
 
             var lod = root.gameObject.AddComponent<LODGroup>();

@@ -31,6 +31,7 @@ namespace Harameya.District
         public Transform streetStops;
         public Transform mapStreets;
         public Transform mapBlocks;
+        public Transform marketLife;
 
         [Header("Inactive Vehicle Templates")]
         public Transform sedanModel;
@@ -82,6 +83,7 @@ namespace Harameya.District
             RegisterIfSet("StreetStops", streetStops);
             RegisterIfSet("MapStreets", mapStreets);
             RegisterIfSet("MapBlocks", mapBlocks);
+            RegisterIfSet("MarketLife", marketLife);
 
             RegisterIfSet("SedanModel", sedanModel);
             RegisterIfSet("VanModel", vanModel);

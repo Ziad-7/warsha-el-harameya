@@ -95,8 +95,37 @@ namespace Harameya.District.Editor
             map["Cylinder12"] = SaveMesh("Cylinder12", BuildCylinderMesh(0.5f, 1.0f, 12));
             map["Cone12"] = SaveMesh("Cone12", BuildConeMesh(0.55f, 1.0f, 12));
 
+            // Saved UV-subrect quads for reusable 4-quadrant wear atlas (avoids runtime Instantiate inside prefabs)
+            map["WearQuadQ1"] = SaveMesh("WearQuadQ1", BuildUvQuadMesh(new Rect(0f, 0.5f, 0.5f, 0.5f)));
+            map["WearQuadQ2"] = SaveMesh("WearQuadQ2", BuildUvQuadMesh(new Rect(0.5f, 0.5f, 0.5f, 0.5f)));
+            map["WearQuadQ3"] = SaveMesh("WearQuadQ3", BuildUvQuadMesh(new Rect(0f, 0f, 0.5f, 0.5f)));
+            map["WearQuadQ4"] = SaveMesh("WearQuadQ4", BuildUvQuadMesh(new Rect(0.5f, 0f, 0.5f, 0.5f)));
+
             AssetDatabase.SaveAssets();
             return map;
+        }
+
+        static Mesh BuildUvQuadMesh(Rect uvRect)
+        {
+            var m = new Mesh();
+            m.SetVertices(new[]
+            {
+                new Vector3(-0.5f, -0.5f, 0f),
+                new Vector3( 0.5f, -0.5f, 0f),
+                new Vector3(-0.5f,  0.5f, 0f),
+                new Vector3( 0.5f,  0.5f, 0f)
+            });
+            m.SetNormals(new[] { Vector3.back, Vector3.back, Vector3.back, Vector3.back });
+            m.SetUVs(0, new[]
+            {
+                new Vector2(uvRect.xMin, uvRect.yMin),
+                new Vector2(uvRect.xMax, uvRect.yMin),
+                new Vector2(uvRect.xMin, uvRect.yMax),
+                new Vector2(uvRect.xMax, uvRect.yMax)
+            });
+            m.SetTriangles(new[] { 0, 2, 1, 1, 2, 3 }, 0);
+            m.RecalculateBounds();
+            return m;
         }
 
         static Mesh SaveMesh(string name, Mesh mesh)

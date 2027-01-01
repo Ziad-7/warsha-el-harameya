@@ -26,6 +26,7 @@ namespace Harameya.District.Editor
         public Material GlassMat { get; private set; }
         public Material VanGlassMat { get; private set; }
         public Material OilDecalMat { get; private set; }
+        public Material WearAtlasMat { get; private set; }
         public Material ShaftMat { get; private set; }
         public Material RainMat { get; private set; }
         public Material SteamMat { get; private set; }
@@ -125,6 +126,17 @@ namespace Harameya.District.Editor
             OilDecalMat.SetInt("_ZWrite", 0);
             OilDecalMat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
             OilDecalMat.renderQueue = (int)RenderQueue.Transparent + 1;
+
+            WearAtlasMat = GetOrCreate("Mat_WearAtlas", unlitPart);
+            var wearTex = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/DistrictUnit/Textures/Surfaces/wear_atlas_albedo.png");
+            if (wearTex) WearAtlasMat.SetTexture("_BaseMap", wearTex);
+            WearAtlasMat.SetColor("_BaseColor", new Color(1f, 1f, 1f, 0.88f));
+            WearAtlasMat.SetFloat("_Surface", 1f);
+            WearAtlasMat.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
+            WearAtlasMat.SetInt("_DstBlend", (int)BlendMode.OneMinusSrcAlpha);
+            WearAtlasMat.SetInt("_ZWrite", 0);
+            WearAtlasMat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            WearAtlasMat.renderQueue = (int)RenderQueue.Transparent + 1;
 
             ShaftMat = GetOrCreate("Mat_LampShaft", unlitPart);
             ShaftMat.SetColor("_BaseColor", new Color(1.0f, 0.72f, 0.36f, 0.055f));
@@ -324,6 +336,7 @@ namespace Harameya.District.Editor
             {
                 m.shader = shader;
             }
+            if (shader == litShader) m.enableInstancing = true;
             return m;
         }
     }

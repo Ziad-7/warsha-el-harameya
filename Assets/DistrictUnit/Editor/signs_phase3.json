@@ -1,0 +1,82 @@
+[
+  {
+    "id": "sign_market_prices",
+    "w": 512, "h": 384,
+    "bg": "#212624", "fg": "#F2E9D2", "accent": "#D89A34", "border": "#5D4630",
+    "title": "أسعار اليوم",
+    "sub": "طماطم ٣ · بطاطس ٢٫٥ · برتقال ٢ ج",
+    "font": "Tahoma", "style": "chalk"
+  },
+  {
+    "id": "sign_fusebox",
+    "w": 512, "h": 256,
+    "bg": "#C79628", "fg": "#191B1E", "accent": "#9E2A22", "border": "#22252A",
+    "title": "خطر كهرباء",
+    "sub": "لوحة مفاتيح الساحة",
+    "font": "Tahoma", "style": "hazard"
+  },
+  {
+    "id": "sign_grocer_wholesale",
+    "w": 1024, "h": 256,
+    "bg": "#234634", "fg": "#F2ECD8", "accent": "#D89F34", "border": "#E3DAB8",
+    "title": "بقالة أبو كريم للجملة",
+    "sub": "شاي · سكر · زيت · مواد تموينية",
+    "font": "Arial", "style": "painted"
+  },
+  {
+    "id": "sign_repair_yard",
+    "w": 1024, "h": 256,
+    "bg": "#4F2B23", "fg": "#F2E8D6", "accent": "#C98D32", "border": "#DFD3BE",
+    "title": "ورشة صيانة العربيات",
+    "sub": "سمكرة · لحام · كاوتش · زيت",
+    "font": "Arial", "style": "painted"
+  },
+  {
+    "id": "sign_mill_bay1",
+    "w": 512, "h": 256,
+    "bg": "#263A3F", "fg": "#F2EAD4", "accent": "#C96E2D", "border": "#D2C4A8",
+    "title": "عنبر ١",
+    "sub": "غزل · وردية الصباح",
+    "font": "Tahoma", "style": "enamel"
+  },
+  {
+    "id": "sign_mill_bay2",
+    "w": 512, "h": 256,
+    "bg": "#263A3F", "fg": "#F2EAD4", "accent": "#C96E2D", "border": "#D2C4A8",
+    "title": "عنبر ٢",
+    "sub": "نسيج · تحميل",
+    "font": "Tahoma", "style": "enamel"
+  },
+  {
+    "id": "sign_mill_bay3",
+    "w": 512, "h": 256,
+    "bg": "#263A3F", "fg": "#F2EAD4", "accent": "#C96E2D", "border": "#D2C4A8",
+    "title": "عنبر ٣",
+    "sub": "صباغة · مخزن",
+    "font": "Tahoma", "style": "enamel"
+  },
+  {
+    "id": "sign_ticket_win",
+    "w": 512, "h": 256,
+    "bg": "#183B52", "fg": "#F2ECE0", "accent": "#D8993B", "border": "#E3DAC6",
+    "title": "شباك التذاكر",
+    "sub": "المعدية النيلية · ٥٠ قرش",
+    "font": "Tahoma", "style": "enamel"
+  },
+  {
+    "id": "sign_stairs_roof",
+    "w": 512, "h": 256,
+    "bg": "#3A4046", "fg": "#F1EBD9", "accent": "#C88A2E", "border": "#C5BCA6",
+    "title": "سلم السطح",
+    "sub": "مرور مفتوح للعمال",
+    "font": "Tahoma", "style": "enamel"
+  },
+  {
+    "id": "sign_no_unload",
+    "w": 512, "h": 256,
+    "bg": "#8C2C24", "fg": "#F5EFE0", "accent": "#D8A227", "border": "#EAE0CA",
+    "title": "ساحة التحميل",
+    "sub": "توقف سريع فقط",
+    "font": "Tahoma", "style": "enamel"
+  }
+]
