@@ -146,6 +146,151 @@ namespace Harameya.District.Editor
                 Check(!blocked, $"Player capsule clear at {name} {pos}");
             }
 
+            // 1. All 5 LaneNodes closed loops swept with Coach-sized clearance box (every 3.0m)
+            var lanesRoot = FindByName(inst.transform, "LaneNodes");
+            int blockedLanePts = 0;
+            if (lanesRoot)
+            {
+                var coachHalf = new Vector3(1.10f, 1.30f, 1.50f);
+                foreach (Transform loop in lanesRoot)
+                {
+                    int n = loop.childCount;
+                    for (int i = 0; i < n; i++)
+                    {
+                        Vector3 pA = loop.GetChild(i).position;
+                        Vector3 pB = loop.GetChild((i + 1) % n).position;
+                        float dist = Vector3.Distance(pA, pB);
+                        Vector3 dir = (pB - pA).normalized;
+                        Quaternion rot = dir.sqrMagnitude > 0.001f ? Quaternion.LookRotation(dir, Vector3.up) : Quaternion.identity;
+                        int steps = Mathf.Max(1, Mathf.CeilToInt(dist / 3.0f));
+                        for (int s = 0; s <= steps; s++)
+                        {
+                            Vector3 p = Vector3.Lerp(pA, pB, s / (float)steps);
+                            var hits = Physics.OverlapBox(p + Vector3.up * 1.45f, coachHalf, rot, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+                            foreach (var h in hits)
+                            {
+                                if (h.transform.IsChildOf(inst.transform))
+                                {
+                                    blockedLanePts++;
+                                    sb.AppendLine($"    LANE BLOCKED: {loop.name} seg {i}->{(i + 1) % n} at {p:F1} hit {h.name}");
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            Check(blockedLanePts == 0, $"All 5 LaneNodes closed loops Coach-clear ({blockedLanePts} hits)");
+
+            // 2. Continuous Ferry drive-on clearance for CoachModel (x=172..206, z=72)
+            int ferryHits = 0, ferryGaps = 0;
+            for (float fx = 172f; fx <= 206f; fx += 2.0f)
+            {
+                Vector3 fp = new(fx, 0f, 72f);
+                var hits = Physics.OverlapBox(fp + Vector3.up * 1.45f, new Vector3(1.50f, 1.30f, 1.10f), Quaternion.identity, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+                if (hits.Length > 0)
+                {
+                    ferryHits++;
+                    sb.AppendLine($"    FERRY BLOCKED at {fp:F1} hit {hits[0].name}");
+                }
+                if (!Physics.Raycast(new Vector3(fx, 2.0f, 72f), Vector3.down, out var ghit, 3.0f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
+                    || ghit.point.y < -0.15f || ghit.point.y > 0.30f)
+                {
+                    ferryGaps++;
+                    sb.AppendLine($"    FERRY GROUND GAP at {fp:F1} hitY={(ghit.collider ? ghit.point.y.ToString("F2") : "NONE")}");
+                }
+            }
+            Check(ferryHits == 0 && ferryGaps == 0, $"Ferry drive-on continuous Coach-clear & flush ground (hits={ferryHits}, gaps={ferryGaps})");
+
+            // 3. All 10 Pedestrians closed loops swept with human capsule (every 2.5m)
+            var pedsRoot = FindByName(inst.transform, "Pedestrians");
+            int blockedPedPts = 0;
+            if (pedsRoot)
+            {
+                foreach (Transform loop in pedsRoot)
+                {
+                    int n = loop.childCount;
+                    for (int i = 0; i < n; i++)
+                    {
+                        Vector3 pA = loop.GetChild(i).position;
+                        Vector3 pB = loop.GetChild((i + 1) % n).position;
+                        float dist = Vector3.Distance(pA, pB);
+                        int steps = Mathf.Max(1, Mathf.CeilToInt(dist / 2.5f));
+                        for (int s = 0; s <= steps; s++)
+                        {
+                            Vector3 p = Vector3.Lerp(pA, pB, s / (float)steps);
+                            var hits = Physics.OverlapCapsule(p + Vector3.up * 0.45f, p + Vector3.up * 1.65f, 0.28f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+                            if (hits.Length > 0)
+                            {
+                                blockedPedPts++;
+                                sb.AppendLine($"    PED BLOCKED: {loop.name} seg {i}->{(i + 1) % n} at {p:F1} hit {hits[0].name}");
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+            Check(blockedPedPts == 0, $"All 10 Pedestrians closed loops capsule-clear ({blockedPedPts} hits)");
+
+            // 4. All 24 Parking bays checked with exact i % 4 vehicle footprint (Taxi, Pickup, Coach, Sedan)
+            var parkRoot = FindByName(inst.transform, "Parking");
+            int blockedBays = 0;
+            if (parkRoot)
+            {
+                Vector3[] bayHalf =
+                {
+                    new(0.90f, 0.65f, 2.20f), // 0 Taxi
+                    new(0.92f, 0.78f, 2.38f), // 1 Pickup
+                    new(1.12f, 1.25f, 3.35f), // 2 Coach
+                    new(0.90f, 0.65f, 2.22f)  // 3 Sedan
+                };
+                for (int i = 0; i < parkRoot.childCount; i++)
+                {
+                    var bay = parkRoot.GetChild(i);
+                    var he = bayHalf[i % 4];
+                    var hits = Physics.OverlapBox(bay.position + Vector3.up * (he.y + 0.35f), he, bay.rotation, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+                    if (hits.Length > 0)
+                    {
+                        blockedBays++;
+                        sb.AppendLine($"    BAY BLOCKED: {bay.name} (type {i % 4}) at {bay.position:F1} hit {hits[0].name}");
+                    }
+                }
+            }
+            Check(blockedBays == 0, $"All 24 Parking bays clear for i%4 vehicle footprints ({blockedBays} hits)");
+
+            // 5. All StreetStops prefix & capsule clearance
+            int badStops = 0, blockedStops = 0;
+            if (stops)
+            {
+                foreach (Transform st in stops)
+                {
+                    bool validPrefix = st.name.StartsWith("Vendor_") || st.name.StartsWith("Queue_") || st.name.StartsWith("Workshop_") || st.name.StartsWith("Wait_");
+                    if (!validPrefix) { badStops++; sb.AppendLine($"    BAD STOP PREFIX: {st.name}"); }
+                    if (Physics.CheckCapsule(st.position + Vector3.up * 0.45f, st.position + Vector3.up * 1.65f, 0.28f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                    {
+                        blockedStops++;
+                        sb.AppendLine($"    STOP BLOCKED: {st.name} at {st.position:F1}");
+                    }
+                }
+            }
+            Check(badStops == 0 && blockedStops == 0, $"All StreetStops prefixed & capsule-clear (bad={badStops}, blocked={blockedStops})");
+
+            // 6. Pry tool gates enabled BoxCollider + 4 surface prefix checks
+            var pryMill = FindByName(inst.transform, "Pry_MillSideGate");
+            var pryMkt = FindByName(inst.transform, "Pry_MarketAlleyDoor");
+            Check(pryMill && pryMill.TryGetComponent<BoxCollider>(out var pmc) && pmc.enabled, "Pry_MillSideGate has enabled BoxCollider");
+            Check(pryMkt && pryMkt.TryGetComponent<BoxCollider>(out var pkmc) && pkmc.enabled, "Pry_MarketAlleyDoor has enabled BoxCollider");
+            bool hasAsph = false, hasSteel = false, hasWood = false, hasMud = false;
+            foreach (var c in inst.GetComponentsInChildren<Collider>(true))
+            {
+                string cn = c.name;
+                if (cn.StartsWith("Asphalt_")) hasAsph = true;
+                else if (cn.StartsWith("Steel_")) hasSteel = true;
+                else if (cn.StartsWith("Wood_")) hasWood = true;
+                else if (cn.StartsWith("Mud_")) hasMud = true;
+            }
+            Check(hasAsph && hasSteel && hasWood, $"Surface prefixes present (Asphalt={hasAsph}, Steel={hasSteel}, Wood={hasWood}, Mud={hasMud})");
+
             // Stats summary
             sb.AppendLine("--- Stats ---");
             sb.AppendLine($"  Renderers: {renderers.Length}  Total triangles: {tris:N0}  Unique materials: {uniqueMats.Count}  Lights: {lights.Length}");

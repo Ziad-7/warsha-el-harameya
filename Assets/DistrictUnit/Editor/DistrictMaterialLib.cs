@@ -287,7 +287,7 @@ namespace Harameya.District.Editor
                 if (lit)
                 {
                     m.SetTexture("_EmissionMap", tex);
-                    m.SetColor("_EmissionColor", Color.white * (isBacklitInstrument ? 1.15f : 0.42f));
+                    m.SetColor("_EmissionColor", Color.white * (isBacklitInstrument ? 1.85f : 0.42f));
                     m.EnableKeyword("_EMISSION");
                 }
             }

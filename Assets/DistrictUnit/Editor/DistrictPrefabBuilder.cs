@@ -308,26 +308,26 @@ namespace Harameya.District.Editor
                 BuildApartmentBlock(parent, new Vector3(x, 0f, -96f), 16f, 12f, 13.6f, aptB, plasterTerra, shutterTeal, ironMat, tankMat, laundryMats, false);
             }
 
-            // Bread Queue Bakery vignette at (-148, 0, -96) — visible immediately along left Boulevard side!
-            BuildEnterableShop(parent, interiorsRoot, "ElMarsaBakery", new Vector3(-148f, 0f, -96f), 10f, 8f, 3.8f,
+            // Bread Queue Bakery vignette at (-140.5, 0, -96) — cleanly east of WestAve (-158..-146)!
+            BuildEnterableShop(parent, interiorsRoot, "ElMarsaBakery", new Vector3(-140.5f, 0f, -96f), 9f, 8f, 3.8f,
                 plasterCream, shutterRust, "sign_bakery", true);
             var bakery = Group("BakeryQueueProps", parent);
-            bakery.position = new Vector3(-148f, 0f, -101.2f);
-            Box("Wood_BreadRack", new Vector3(-3.2f, 0.9f, 0.4f), new Vector3(2.2f, 1.8f, 0.6f), mats.Surface("wood_crates", new Vector2(1, 1)), bakery, true);
-            Box("FlourSackA", new Vector3(3.0f, 0.35f, 0.5f), new Vector3(0.7f, 0.7f, 0.5f), mats.Solid("Mat_FlourSack", new Color(0.76f, 0.72f, 0.64f), 0.12f), bakery, true);
-            Box("FlourSackB", new Vector3(3.75f, 0.32f, 0.6f), new Vector3(0.65f, 0.64f, 0.5f), mats.Solid("Mat_FlourSack", new Color(0.76f, 0.72f, 0.64f), 0.12f), bakery, true);
+            bakery.position = new Vector3(-140.5f, 0f, -101.2f);
+            Box("Wood_BreadRack", new Vector3(-2.9f, 0.9f, 0.4f), new Vector3(2.0f, 1.8f, 0.6f), mats.Surface("wood_crates", new Vector2(1, 1)), bakery, true);
+            Box("FlourSackA", new Vector3(2.6f, 0.35f, 0.5f), new Vector3(0.7f, 0.7f, 0.5f), mats.Solid("Mat_FlourSack", new Color(0.76f, 0.72f, 0.64f), 0.12f), bakery, true);
+            Box("FlourSackB", new Vector3(3.35f, 0.32f, 0.6f), new Vector3(0.65f, 0.64f, 0.5f), mats.Solid("Mat_FlourSack", new Color(0.76f, 0.72f, 0.64f), 0.12f), bakery, true);
             Box("TubeLightBar", new Vector3(0f, 3.05f, 0.6f), new Vector3(3.2f, 0.10f, 0.14f), mats.EmissiveMat("Mat_FluorescentTube", DistrictPalette.FluorescentCool, 2.8f), bakery, false);
             AddWarmLamp(bakery, new Vector3(0f, 2.85f, 0.8f), DistrictPalette.FluorescentCool, 14f, 15f, true);
 
-            // Enterable Interior 1: Corner Grocer (بقالة أبو كريم) at (-134, 0, -97)
-            BuildEnterableShop(parent, interiorsRoot, "CornerGrocer", new Vector3(-134f, 0f, -97f), 10f, 8f, 3.8f,
+            // Enterable Interior 1: Corner Grocer (بقالة أبو كريم) at (-130.5, 0, -97)
+            BuildEnterableShop(parent, interiorsRoot, "CornerGrocer", new Vector3(-130.5f, 0f, -97f), 9f, 8f, 3.8f,
                 plasterOchre, shutterTeal, "sign_grocer", true);
-            // Low perimeter wall + kiosk filling gap between Grocer & railway corridor (-126..-104)
-            Box("NorthFillWall", new Vector3(-115f, 1.6f, -99f), new Vector3(18f, 3.2f, 0.45f), plasterSage, parent, true);
-            PlaceSign(parent, "Ad_Tea_Fill", new Vector3(-115f, 1.9f, -99.3f), Quaternion.identity, 2.6f, 2.1f, "sign_tea_ad");
-            // Small newspaper/cigarette kiosk at (-118, 0, -104.5) clear of road
-            Box("Kiosk_Body", new Vector3(-118f, 1.25f, -104.5f), new Vector3(2.8f, 2.5f, 2.0f), mats.Surface("shutter_teal", new Vector2(1, 1)), parent, true);
-            Box("Kiosk_Roof", new Vector3(-118f, 2.6f, -104.5f), new Vector3(3.4f, 0.16f, 2.6f), mats.Surface("corrugated_steel", new Vector2(2, 1)), parent, false);
+            // Low perimeter wall + kiosk filling gap between Grocer & MarketPlaza (keep x=-118..-102 100% clear!)
+            Box("NorthFillWall", new Vector3(-122.0f, 1.6f, -99f), new Vector3(7.0f, 3.2f, 0.45f), plasterSage, parent, true);
+            PlaceSign(parent, "Ad_Tea_Fill", new Vector3(-122.0f, 1.9f, -99.3f), Quaternion.identity, 2.6f, 2.1f, "sign_tea_ad");
+            // Small newspaper/cigarette kiosk shifted west of MarketPlaza turning radius
+            Box("Kiosk_Body", new Vector3(-122.0f, 1.25f, -104.5f), new Vector3(2.8f, 2.5f, 2.0f), mats.Surface("shutter_teal", new Vector2(1, 1)), parent, true);
+            Box("Kiosk_Roof", new Vector3(-122.0f, 2.6f, -104.5f), new Vector3(3.4f, 0.16f, 2.6f), mats.Surface("corrugated_steel", new Vector2(2, 1)), parent, false);
 
             // Enterable Interior 2: Auto Mechanic Workshop (ورشة الحاج سيد للميكانيكا) at (-74, 0, -97)
             BuildEnterableShop(parent, interiorsRoot, "AutoWorkshop", new Vector3(-74f, 0f, -97f), 12f, 9f, 4.2f,
@@ -437,6 +437,23 @@ namespace Harameya.District.Editor
                 MeshObj("DishBowl", meshes["Cone12"], Vector3.zero, dish, tankMat, new Vector3(1.35f, 0.35f, 1.35f));
             }
             Box("AntennaMast", new Vector3(w * 0.25f, h + 2.4f, 0f), new Vector3(0.06f, 3.8f, 0.06f), ironMat, g, false);
+
+            // Authentic Cairo unfinished upper floor with exposed concrete columns, rebar & half-built brick stub
+            if (h < 11f)
+            {
+                var colMat = mats.Surface("concrete_unfinished", new Vector2(1, 1));
+                var stubBrick = mats.Surface("redbrick_raw", new Vector2(2, 1));
+                foreach (float cx in new[] { -w * 0.42f, w * 0.42f })
+                {
+                    foreach (float cz in new[] { -d * 0.38f, d * 0.38f })
+                    {
+                        Box("Unfin_Col", new Vector3(cx, h + 1.3f, cz), new Vector3(0.38f, 2.6f, 0.38f), colMat, g, false);
+                        Box("Unfin_Rebar", new Vector3(cx + 0.08f, h + 3.05f, cz), new Vector3(0.04f, 0.9f, 0.04f), ironMat, g, false);
+                        Box("Unfin_Rebar", new Vector3(cx - 0.08f, h + 3.05f, cz), new Vector3(0.04f, 0.9f, 0.04f), ironMat, g, false);
+                    }
+                }
+                Box("Unfin_BrickStub", new Vector3(-w * 0.14f, h + 0.85f, -d * 0.38f), new Vector3(w * 0.48f, 1.7f, 0.28f), stubBrick, g, false);
+            }
 
             // Architectural LODGroup: keep full building visible far, cull fine balconies/dishes at distance
             var allR = g.GetComponentsInChildren<Renderer>(true);
@@ -1390,23 +1407,23 @@ namespace Harameya.District.Editor
             AddPedLoop("MarketWalkers", new Vector3[] { new(-114f, 0f, -26f), new(-114f, 0f, 52f), new(-106f, 0f, 52f), new(-106f, 0f, -26f) });
             AddPedLoop("CornicheWalkers", new Vector3[] { new(-130f, 0f, 80f), new(170f, 0f, 80f), new(170f, 0f, 82f), new(-130f, 0f, 82f) });
             AddPedLoop("BoulevardWalkers", new Vector3[] { new(-160f, 0f, -123.5f), new(-104f, 0f, -123.5f), new(-104f, 0f, -125f), new(-160f, 0f, -125f) });
-            AddPedLoop("BakeryQueueLoop", new Vector3[] { new(-154f, 0f, -104.5f), new(-142f, 0f, -104.5f), new(-142f, 0f, -106.5f), new(-154f, 0f, -106.5f) });
-            AddPedLoop("MillShiftLoop", new Vector3[] { new(-16f, 0f, -106f), new(28f, 0f, -106f), new(28f, 0f, -48f), new(-16f, 0f, -48f) });
-            AddPedLoop("FreightYardLoop", new Vector3[] { new(-34f, 0f, 64f), new(16f, 0f, 64f), new(16f, 0f, 48f), new(-34f, 0f, 48f) });
+            AddPedLoop("BakeryQueueLoop", new Vector3[] { new(-144.5f, 0f, -104.5f), new(-136.5f, 0f, -104.5f), new(-136.5f, 0f, -106.5f), new(-144.5f, 0f, -106.5f) });
+            AddPedLoop("MillShiftLoop", new Vector3[] { new(-16f, 0f, -98f), new(28f, 0f, -98f), new(28f, 0f, -48f), new(-16f, 0f, -48f) });
+            AddPedLoop("FreightYardLoop", new Vector3[] { new(-34f, 0f, 47.5f), new(18f, 0f, 47.5f), new(18f, 0f, 50.5f), new(-34f, 0f, 50.5f) });
             AddPedLoop("EastAlleyLoop", new Vector3[] { new(86f, 0f, -80f), new(138f, 0f, -80f), new(138f, 0f, 54f), new(86f, 0f, 54f) });
-            AddPedLoop("WestAlleyLoop", new Vector3[] { new(-76f, 0f, -84f), new(-32f, 0f, -84f), new(-32f, 0f, -54f), new(-76f, 0f, -54f) });
-            AddPedLoop("FerryWaitLoop", new Vector3[] { new(172f, 0f, 63f), new(186f, 0f, 63f), new(186f, 0f, 50f), new(172f, 0f, 50f) });
-            AddPedLoop("MicrobusSidewalkLoop", new Vector3[] { new(112f, 0f, 80f), new(144f, 0f, 80f), new(144f, 0f, 82.5f), new(112f, 0f, 82.5f) });
+            AddPedLoop("WestAlleyLoop", new Vector3[] { new(-75.5f, 0f, -83f), new(-29.5f, 0f, -83f), new(-29.5f, 0f, -56f), new(-75.5f, 0f, -56f) });
+            AddPedLoop("FerryWaitLoop", new Vector3[] { new(172f, 0f, 64.5f), new(184.5f, 0f, 64.5f), new(184.5f, 0f, 61.5f), new(172f, 0f, 61.5f) });
+            AddPedLoop("MicrobusSidewalkLoop", new Vector3[] { new(112f, 0f, 79.3f), new(144f, 0f, 79.3f), new(144f, 0f, 79.7f), new(112f, 0f, 79.7f) });
             director.pedestrianPaths = peds;
 
             // StreetStops (22 optional facing markers using exact agreed prefixes: Vendor_, Queue_, Workshop_, Wait_)
             var stops = Group("StreetStops", anchorsRoot);
             (string name, Vector3 pos, float yaw)[] stopDefs =
             {
-                ("Queue_Bakery_01", new(-148f, 0f, -103.0f), 0f),
-                ("Queue_Bakery_02", new(-148f, 0f, -104.2f), 0f),
-                ("Queue_Bakery_03", new(-148f, 0f, -105.4f), 0f),
-                ("Vendor_Grocer", new(-134f, 0f, -103.2f), 180f),
+                ("Queue_Bakery_01", new(-140.5f, 0f, -103.0f), 0f),
+                ("Queue_Bakery_02", new(-140.5f, 0f, -104.2f), 0f),
+                ("Queue_Bakery_03", new(-140.5f, 0f, -105.4f), 0f),
+                ("Vendor_Grocer", new(-130.5f, 0f, -103.2f), 180f),
                 ("Workshop_Mechanic_01", new(-74f, 0f, -103.0f), 0f),
                 ("Workshop_Mechanic_02", new(-71.2f, 0f, -102.6f), -90f),
                 ("Wait_CrossingKeeper", new(-101f, 0f, -108.6f), 180f),
@@ -1416,10 +1433,10 @@ namespace Harameya.District.Editor
                 ("Vendor_Market_04", new(-100.5f, 0f, -7.0f), -90f),
                 ("Vendor_Market_05", new(-100.5f, 0f, 12.0f), -90f),
                 ("Vendor_Market_06", new(-100.5f, 0f, 31.0f), -90f),
-                ("Vendor_Unloading", new(-122.0f, 0f, -24.0f), -90f),
+                ("Vendor_Unloading", new(-119.5f, 0f, -24.0f), -90f),
                 ("Vendor_CassetteRepair", new(-68f, 0f, 44.8f), 180f),
-                ("Wait_TeaCourtyard_A", new(91.1f, 0f, -38f), 90f),
-                ("Wait_TeaCourtyard_B", new(92.9f, 0f, -38f), -90f),
+                ("Wait_TeaCourtyard_A", new(90.5f, 0f, -38.8f), 35f),
+                ("Wait_TeaCourtyard_B", new(93.5f, 0f, -38.8f), -35f),
                 ("Wait_MillShift_01", new(1.5f, 0f, -43.5f), 180f),
                 ("Wait_MillShift_02", new(8.5f, 0f, -43.5f), 180f),
                 ("Wait_Microbus_01", new(131.5f, 0f, 80.2f), 180f),
@@ -1454,8 +1471,8 @@ namespace Harameya.District.Editor
                 ("Blk_SouthBlvdW", new(-150f, 0f, -133f), 90f, 14f, 0f),
                 ("Blk_SouthBlvdM", new(-35f, 0f, -133f), 95f, 14f, 0f),
                 ("Blk_SouthBlvdE", new(90f, 0f, -133f), 115f, 14f, 0f),
-                ("Blk_Bakery", new(-148f, 0f, -96f), 10f, 8f, 0f),
-                ("Blk_Grocer", new(-134f, 0f, -97f), 10f, 8f, 0f),
+                ("Blk_Bakery", new(-140.5f, 0f, -96f), 9f, 8f, 0f),
+                ("Blk_Grocer", new(-130.5f, 0f, -97f), 9f, 8f, 0f),
                 ("Blk_AutoShop", new(-74f, 0f, -97f), 12f, 9f, 0f),
                 ("Blk_MarketW", new(-124f, 0f, 12f), 8f, 82f, 0f),
                 ("Blk_MarketE", new(-96f, 0f, 12f), 8f, 82f, 0f),

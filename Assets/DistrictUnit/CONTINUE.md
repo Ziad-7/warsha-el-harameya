@@ -50,21 +50,30 @@
 | `MapBlocks` | 26 footprints | Oriented flat markers, local X/Z scale in metres, unit-scale root; zero colliders/renderers |
 
 ## Verification Evidence (`Logs/Phase2/` & `Logs/District/`)
-- **Prefab Verifier (`Logs/District/verify.txt`)**: **0 failures** — `2,676` renderers, `39,766` triangles, `173` unique materials, `75` lights, `11` interior zones (`AudioReverbZone`s), `2` pry shortcuts, `DistrictVolumeProfile valid=5, null=0`, `Overpass clearance 6.18 m`, `VanModel` open rear aperture verified.
+- **Prefab Verifier & Real Physics Clearance Sweeps (`Logs/District/verify.txt`)**: **0 failures**
+  - Scene stats: `2,762` renderers, `42,366` triangles, `174` unique materials, `77` lights, `11` interior zones (`AudioReverbZone`s), `2` pry shortcuts (`Pry_MillSideGate`, `Pry_MarketAlleyDoor`, both enabled `BoxCollider`s), surface prefixes (`Asphalt=True, Steel=True, Wood=True`).
+  - `All 5 LaneNodes closed loops Coach-clear (0 hits)` (swept every `3.0 m` incl. closing segments).
+  - `Ferry drive-on continuous Coach-clear & flush ground (hits=0, gaps=0)` (`x=172..206, z=72`).
+  - `All 10 Pedestrians closed loops capsule-clear (0 hits)` (swept every `2.5 m` incl. closing segments).
+  - `All 24 Parking bays clear for i%4 vehicle footprints (0 hits)` (`Taxi`, `Pickup`, `Coach`, `Sedan`).
+  - `All 22 StreetStops prefixed & capsule-clear (bad=0, blocked=0)`.
+  - `DistrictVolumeProfile valid=5, null=0`, `Overpass clearance 6.18 m`, `VanModel` open rear aperture verified.
 - **Reopened Editor & Player `DistrictVolumeProfile` Audit**:
   - Editor (`Logs/Phase2/volume_audit.txt`): `Valid=5, Null=0, YAML '- {fileID: 0}' count=0`
   - Standalone Windows Player (`Logs/Phase2/performance_report.md`): `Loaded=True, Valid=5 (Tonemapping, Bloom, Vignette, ColorAdjustments, SplitToning), Null=0`
 - **Audio Levels (`Logs/District/audio_levels.txt`)**: 16 WAVs (22050 Hz Mono 16-bit PCM), peaks `-5.0` to `-9.3 dBFS`.
 - **Live Standalone Player Audio Occlusion (`Logs/Phase2/performance_report.md`)**:
-  - `Boulevard Exterior`: `StreetVol=0.291, MetalVol=0.000, CarVol=0.000, LPF=16500 Hz, LoomLPF=11492 Hz`
-  - `Overpass Underpass`: `StreetVol=0.137, MetalVol=0.000, CarVol=0.000, LPF=2200 Hz, LoomLPF=11492 Hz`
+  - `Boulevard Exterior`: `StreetVol=0.291, MetalVol=0.000, CarVol=0.000, LPF=16500 Hz, LoomLPF=11309 Hz`
+  - `Overpass Underpass`: `StreetVol=0.137, MetalVol=0.000, CarVol=0.000, LPF=2200 Hz, LoomLPF=11309 Hz`
   - `Textile Mill Inside`: `StreetVol=0.042, MetalVol=0.229, CarVol=0.000, LPF=2400 Hz, LoomLPF=1039 Hz`
   - `Market Arcade`: `StreetVol=0.125, MetalVol=0.302, CarVol=0.000, LPF=3400 Hz, LoomLPF=1039 Hz`
   - `HeroCar Cabin`: `StreetVol=0.073, MetalVol=0.000, CarVol=0.250, LPF=1750 Hz, LoomLPF=1039 Hz`
-- **Before/After & Review Passes**: `Logs/Phase2/baseline_audit.md`, `Logs/Phase2/review_passes.md`, `Logs/Phase2/Before/*.png` (22 shots), `Logs/Phase2/After/*.png` (incl. `map_alignment.png`, `veh_*`, `pocket_*`, `dawn_*`).
+- **Before/After, Review Passes & Continuous Traversal**: `Logs/Phase2/baseline_audit.md`, `Logs/Phase2/review_passes.md`, `Logs/Phase2/runs_A_B_comparison.md`, `Logs/Phase2/Before/*.png` (22 shots), `Logs/Phase2/After/*.png` (incl. `map_alignment.png`, `veh_*`, `pocket_*`, `dawn_*`), and **16 continuous street-level traversal frames** (`Logs/Phase2/Traversal/step_00..15.png`).
 
 ### Standalone QA Player (`Builds/Review/Ferry.exe -ferryCheck`, 1920x1080 D3D11)
-| Check | Run A (`ferry_qa_runA.log`) | Run B (`ferry_qa_runB.log`) |
+See full location-by-location table in `Logs/Phase2/runs_A_B_comparison.md`:
+
+| Check | Run A (`ferry_qa_runA_final.log`) | Run B (`ferry_qa_runB_final.log`) |
 | --- | --- | --- |
 | Build (`FerryBuild.Verify`) | PASS (exit 0) | reused identical build |
 | `load` & 7 actor scans | PASS (7/7) | PASS (7/7) |
@@ -75,16 +84,23 @@
 | `departure` / `results` / `replay` | PASS | PASS |
 | `rescue without payroll` / `second departure` / `second ending` / `complete` | PASS | PASS |
 
-Visually inspected `Logs/Phase2/FerryRunA/{Seat,Road,Van,Car,F4}.jpg`: Hesham's face reads clearly through `VanModel`'s open barred rear window with warm cell dome lighting and no blocking steel panel.
-
-### Unthrottled 1080p Standalone Performance (`DistrictBench.exe`, 240 frames/tier after 30 warmup)
+### Unthrottled 1080p Standalone Performance (`DistrictBench.exe`, `ProfilerRecorder`)
 Hardware tested: **NVIDIA GeForce RTX 3060 Laptop GPU (5,994 MB VRAM, Direct3D11), AMD Ryzen 7 5800H (16 logical cores), 16,236 MB RAM**. *Note: GTX 1660 SUPER was not physically available on this machine.*
 
-| Quality Tier | Mean ms | Mean FPS | P95 ms | Max Spike ms | Total Alloc MB |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| High | 2.44 | 409.8 | 3.84 | 6.20 | 347.9 |
-| Medium | 2.19 | 457.4 | 3.18 | 3.89 | 350.2 |
-| Low | 2.12 | 471.1 | 3.33 | 4.54 | 354.5 |
+**Traversal (240 frames / tier after 30-frame warmup):**
+
+| Quality Tier | Mean ms | Mean FPS | P95 ms | Max Spike ms | MainThread ms | DrawCalls | SetPass | Tris | GC Alloc KB | Total Alloc MB |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| High | 2.65 | 378.0 | 5.10 | 17.11 | 2.64 | 1430 | 63 | 23499 | 0.0 | 357.5 |
+| Medium | 2.37 | 422.3 | 4.53 | 6.07 | 2.37 | 1429 | 62 | 23730 | 0.0 | 358.5 |
+| Low | 2.11 | 473.2 | 3.94 | 12.12 | 2.11 | 1429 | 62 | 23524 | 0.0 | 361.0 |
+
+**Stationary Busy Spots (60 frames, High tier):**
+
+| Location | Mean ms | Mean FPS | P95 ms | Max Spike ms | DrawCalls | SetPass | Tris |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Boulevard Crossing | 2.94 | 339.7 | 4.69 | 5.43 | 3308 | 79 | 52663 |
+| Bonded Yard | 1.94 | 514.6 | 2.85 | 3.23 | 1002 | 62 | 18186 |
 
 ## Rejected / Deferred Effects & Rationale
 - **Planar river/puddle reflections**: Rejected — requires extra live reflection camera rendering, violating single-camera budget. Replaced with 3 `OnAwake` `ReflectionProbe`s + `ElMarsaWater.shader` Fresnel reflections + calibrated smoothness/normal masks.
