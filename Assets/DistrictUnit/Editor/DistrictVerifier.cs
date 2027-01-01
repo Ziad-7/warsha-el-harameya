@@ -100,11 +100,36 @@ namespace Harameya.District.Editor
             Check(defaultMats == 0, $"Zero Default-Material renderers (found {defaultMats})");
             Check(pryGates >= 2, $"Pryable route shortcuts present ({pryGates})");
             Check(zones.Length >= 6, $"Enterable/sheltered zones >= 6 ({zones.Length})");
-            Check(FindByName(inst.transform, "Parking")?.childCount >= 12, $"Parking bays >= 12 ({FindByName(inst.transform, "Parking")?.childCount ?? 0})");
+            Check(FindByName(inst.transform, "Parking")?.childCount >= 24, $"Parking bays >= 24 ({FindByName(inst.transform, "Parking")?.childCount ?? 0})");
             Check(FindByName(inst.transform, "Patrol")?.childCount >= 8, $"Patrol points >= 8 ({FindByName(inst.transform, "Patrol")?.childCount ?? 0})");
             Check(FindByName(inst.transform, "Cover")?.childCount >= 12, $"Cover points >= 12 ({FindByName(inst.transform, "Cover")?.childCount ?? 0})");
-            Check(FindByName(inst.transform, "LaneNodes")?.childCount >= 2, $"Traffic lane loops >= 2 ({FindByName(inst.transform, "LaneNodes")?.childCount ?? 0})");
-            Check(FindByName(inst.transform, "Pedestrians")?.childCount >= 2, $"Pedestrian loops >= 2 ({FindByName(inst.transform, "Pedestrians")?.childCount ?? 0})");
+            Check(FindByName(inst.transform, "LaneNodes")?.childCount >= 5, $"Traffic lane loops >= 5 ({FindByName(inst.transform, "LaneNodes")?.childCount ?? 0})");
+            Check(FindByName(inst.transform, "Pedestrians")?.childCount >= 10, $"Pedestrian loops >= 10 ({FindByName(inst.transform, "Pedestrians")?.childCount ?? 0})");
+
+            // Phase 2 data & compatibility checks
+            var stops = FindByName(inst.transform, "StreetStops");
+            Check(stops != null && stops.childCount >= 18, $"StreetStops >= 18 ({stops?.childCount ?? 0})");
+            var mapStreets = FindByName(inst.transform, "MapStreets");
+            var mapBlocks = FindByName(inst.transform, "MapBlocks");
+            Check(mapStreets != null && mapStreets.childCount >= 6, $"MapStreets >= 6 ({mapStreets?.childCount ?? 0})");
+            Check(mapBlocks != null && mapBlocks.childCount >= 18, $"MapBlocks >= 18 ({mapBlocks?.childCount ?? 0})");
+            if (mapStreets) Check(mapStreets.GetComponentsInChildren<Collider>(true).Length == 0 && mapStreets.GetComponentsInChildren<Renderer>(true).Length == 0, "MapStreets has no colliders or renderers");
+            if (mapBlocks) Check(mapBlocks.GetComponentsInChildren<Collider>(true).Length == 0 && mapBlocks.GetComponentsInChildren<Renderer>(true).Length == 0 && mapBlocks.localScale == Vector3.one, "MapBlocks unit scale, no colliders/renderers");
+
+            // VanModel open rear aperture (must NOT contain Steel_RearPanel that CastDirector.OpenRearWindow disables/replaces awkwardly)
+            var vanT = FindByName(inst.transform, "VanModel");
+            Check(vanT != null && FindByName(vanT, "Steel_RearPanel") == null && FindByName(vanT, "Steel_RearTop") != null, "VanModel uses open rear-window frame (no opaque Steel_RearPanel)");
+
+            // VolumeProfile subasset integrity
+            var vp = AssetDatabase.LoadAssetAtPath<UnityEngine.Rendering.VolumeProfile>("Assets/DistrictUnit/Settings/DistrictVolumeProfile.asset");
+            int vpNull = 0, vpValid = 0;
+            if (vp != null)
+                foreach (var c in vp.components) if (c == null) vpNull++; else vpValid++;
+            Check(vp != null && vpValid >= 5 && vpNull == 0, $"DistrictVolumeProfile valid={vpValid}, null={vpNull}");
+
+            // CoachModel height clearance under Steel_RailOverpass (deck bottom ~6.17m)
+            var opDeck = FindByName(inst.transform, "Steel_Deck");
+            if (opDeck) Check(opDeck.position.y - opDeck.localScale.y * 0.5f >= 5.5f, $"Overpass clearance >= 5.5m ({opDeck.position.y - opDeck.localScale.y * 0.5f:F2}m)");
 
             // Check Spawn / Mill / Market / VanDoor clearance
             Physics.SyncTransforms();

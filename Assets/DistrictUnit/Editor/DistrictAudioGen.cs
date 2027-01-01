@@ -35,6 +35,9 @@ namespace Harameya.District.Editor
             WriteClip(report, "dock_chain", 3.2f, true, GenDockChain);
             WriteClip(report, "ferry_horn", 3.4f, false, GenFerryHorn);
             WriteClip(report, "thunder_distant", 4.8f, false, GenThunder);
+            WriteClip(report, "bakery_oven", 3.6f, true, GenBakeryOven);
+            WriteClip(report, "workshop_clink", 4.0f, true, GenWorkshopClink);
+            WriteClip(report, "ferry_idle", 3.2f, true, GenFerryIdle);
 
             Directory.CreateDirectory("Logs/District");
             File.WriteAllText("Logs/District/audio_levels.txt", report.ToString());
@@ -290,6 +293,54 @@ namespace Harameya.District.Editor
                 lp2 += (lp - lp2) * 0.06f;
                 float env = Mathf.Clamp01(t * 6f) * Mathf.Exp(-1.6f * u) * (0.75f + 0.25f * Mathf.Sin(2 * Mathf.PI * 1.7f * t));
                 d[i] = lp2 * env * 2.2f;
+            }
+            return d;
+        }
+
+        static float[] GenBakeryOven(float[] d)
+        {
+            var rng = new System.Random(1313);
+            float lp = 0;
+            for (int i = 0; i < d.Length; i++)
+            {
+                float t = i / (float)SampleRate;
+                float w = (float)rng.NextDouble() * 2f - 1f;
+                lp += (w - lp) * 0.06f;
+                float fan = 0.65f + 0.35f * Mathf.Sin(2 * Mathf.PI * 0.8f * t);
+                float rumble = Mathf.Sin(2 * Mathf.PI * 58 * t) * 0.22f + Mathf.Sin(2 * Mathf.PI * 116 * t) * 0.09f;
+                d[i] = (rumble + lp * 0.42f) * fan;
+            }
+            return d;
+        }
+
+        static float[] GenWorkshopClink(float[] d)
+        {
+            var rng = new System.Random(1414);
+            float ring = 0, lp = 0;
+            for (int i = 0; i < d.Length; i++)
+            {
+                float t = i / (float)SampleRate;
+                float w = (float)rng.NextDouble() * 2f - 1f;
+                lp += (w - lp) * 0.14f;
+                if (rng.NextDouble() > 0.9993) ring = 0.55f;
+                ring *= 0.993f;
+                float clink = ring * (Mathf.Sin(2 * Mathf.PI * 1280 * t) * 0.5f + Mathf.Sin(2 * Mathf.PI * 2140 * t) * 0.28f);
+                d[i] = lp * 0.14f + clink * 0.55f;
+            }
+            return d;
+        }
+
+        static float[] GenFerryIdle(float[] d)
+        {
+            var rng = new System.Random(1515);
+            float lp = 0;
+            for (int i = 0; i < d.Length; i++)
+            {
+                float t = i / (float)SampleRate;
+                float w = (float)rng.NextDouble() * 2f - 1f;
+                lp += (w - lp) * 0.08f;
+                float chug = 0.72f + 0.28f * Mathf.Sin(2 * Mathf.PI * 7.5f * t);
+                d[i] = chug * (Mathf.Sin(2 * Mathf.PI * 42 * t) * 0.44f + Mathf.Sin(2 * Mathf.PI * 84 * t) * 0.22f + lp * 0.22f);
             }
             return d;
         }

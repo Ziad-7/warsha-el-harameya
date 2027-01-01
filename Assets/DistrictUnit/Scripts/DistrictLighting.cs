@@ -66,10 +66,10 @@ namespace Harameya.District
             }
 
             RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = Color.Lerp(DistrictPalette.AmbientSky, new Color(0.56f, 0.58f, 0.66f), dawnProgress);
-            RenderSettings.ambientEquatorColor = Color.Lerp(DistrictPalette.AmbientEquator, new Color(0.46f, 0.41f, 0.40f), dawnProgress);
+            RenderSettings.ambientSkyColor = Color.Lerp(DistrictPalette.AmbientSky, new Color(0.62f, 0.65f, 0.74f), dawnProgress);
+            RenderSettings.ambientEquatorColor = Color.Lerp(DistrictPalette.AmbientEquator, new Color(0.52f, 0.48f, 0.47f), dawnProgress);
             RenderSettings.ambientGroundColor = DistrictPalette.AmbientGround;
-            RenderSettings.ambientIntensity = 1.65f;
+            RenderSettings.ambientIntensity = 1.85f;
 
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;

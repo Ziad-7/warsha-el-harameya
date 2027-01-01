@@ -26,6 +26,9 @@ namespace Harameya.District
         public AudioSource generatorHum;
         public AudioSource riverSlap;
         public AudioSource dockChain;
+        public AudioSource bakeryOven;
+        public AudioSource workshopClink;
+        public AudioSource ferryIdle;
         public AudioSource ferryHorn;
         public AudioSource thunderSource;
 
@@ -71,7 +74,7 @@ namespace Harameya.District
         void CacheLandmarks()
         {
             if (spatialLandmarks != null && spatialLandmarks.Length > 0) return;
-            spatialLandmarks = new[] { trainWheels, textileLoomA, textileLoomB, marketAmbience, generatorHum, riverSlap, dockChain };
+            spatialLandmarks = new[] { trainWheels, textileLoomA, textileLoomB, marketAmbience, generatorHum, riverSlap, dockChain, bakeryOven, workshopClink, ferryIdle };
             landmarkBaseVol = new float[spatialLandmarks.Length];
             landmarkFilters = new AudioLowPassFilter[spatialLandmarks.Length];
             landmarkCurrentLpf = new float[spatialLandmarks.Length];
@@ -109,12 +112,18 @@ namespace Harameya.District
             EnsureLoopPlaying(generatorHum);
             EnsureLoopPlaying(riverSlap);
             EnsureLoopPlaying(dockChain);
+            EnsureLoopPlaying(bakeryOven);
+            EnsureLoopPlaying(workshopClink);
+            EnsureLoopPlaying(ferryIdle);
             // Randomize start times so loops never phase-lock
             RandomizeOffset(textileLoomB, 0.37f);
             RandomizeOffset(rainMetalRoof, 0.51f);
             RandomizeOffset(riverSlap, 0.29f);
             RandomizeOffset(marketAmbience, 0.63f);
             RandomizeOffset(generatorHum, 0.19f);
+            RandomizeOffset(bakeryOven, 0.42f);
+            RandomizeOffset(workshopClink, 0.71f);
+            RandomizeOffset(ferryIdle, 0.13f);
         }
 
         void OnStageChanged(Phase stage)

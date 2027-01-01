@@ -24,6 +24,9 @@ namespace Harameya.District.Editor
         public Material HeadlightMat { get; private set; }
         public Material BrakeLightMat { get; private set; }
         public Material GlassMat { get; private set; }
+        public Material VanGlassMat { get; private set; }
+        public Material OilDecalMat { get; private set; }
+        public Material ShaftMat { get; private set; }
         public Material RainMat { get; private set; }
         public Material SteamMat { get; private set; }
         public VolumeProfile VolumeProfile { get; private set; }
@@ -95,8 +98,43 @@ namespace Harameya.District.Editor
             GlassMat.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
             GlassMat.SetInt("_DstBlend", (int)BlendMode.OneMinusSrcAlpha);
             GlassMat.SetInt("_ZWrite", 0);
+            GlassMat.SetInt("_Cull", (int)CullMode.Off); // Double-sided glass visibility!
             GlassMat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
             GlassMat.renderQueue = (int)RenderQueue.Transparent;
+
+            VanGlassMat = GetOrCreate("Mat_VanRearGlass", litShader);
+            VanGlassMat.SetColor("_BaseColor", new Color(0.10f, 0.18f, 0.22f, 0.18f));
+            VanGlassMat.SetFloat("_Smoothness", 0.55f);
+            VanGlassMat.SetFloat("_Metallic", 0.10f);
+            VanGlassMat.SetFloat("_Surface", 1f);
+            VanGlassMat.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
+            VanGlassMat.SetInt("_DstBlend", (int)BlendMode.OneMinusSrcAlpha);
+            VanGlassMat.SetInt("_ZWrite", 0);
+            VanGlassMat.SetInt("_Cull", (int)CullMode.Off);
+            VanGlassMat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            VanGlassMat.renderQueue = (int)RenderQueue.Transparent;
+
+            var unlitPart = Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? litShader;
+            OilDecalMat = GetOrCreate("Mat_OilDecal", unlitPart);
+            var oilTex = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/DistrictUnit/Textures/Surfaces/asphalt_oil_stain.png");
+            if (oilTex) OilDecalMat.SetTexture("_BaseMap", oilTex);
+            OilDecalMat.SetColor("_BaseColor", new Color(1f, 1f, 1f, 0.85f));
+            OilDecalMat.SetFloat("_Surface", 1f);
+            OilDecalMat.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
+            OilDecalMat.SetInt("_DstBlend", (int)BlendMode.OneMinusSrcAlpha);
+            OilDecalMat.SetInt("_ZWrite", 0);
+            OilDecalMat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            OilDecalMat.renderQueue = (int)RenderQueue.Transparent + 1;
+
+            ShaftMat = GetOrCreate("Mat_LampShaft", unlitPart);
+            ShaftMat.SetColor("_BaseColor", new Color(1.0f, 0.72f, 0.36f, 0.055f));
+            ShaftMat.SetFloat("_Surface", 1f);
+            ShaftMat.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
+            ShaftMat.SetInt("_DstBlend", (int)BlendMode.One); // Additive soft haze cone
+            ShaftMat.SetInt("_ZWrite", 0);
+            ShaftMat.SetInt("_Cull", (int)CullMode.Off);
+            ShaftMat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            ShaftMat.renderQueue = (int)RenderQueue.Transparent + 2;
 
             var partShader = Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? litShader;
             RainMat = GetOrCreate("Mat_RainDrop", partShader);
@@ -130,33 +168,54 @@ namespace Harameya.District.Editor
                 profile = ScriptableObject.CreateInstance<VolumeProfile>();
                 AssetDatabase.CreateAsset(profile, path);
             }
+
+            // Safely remove any previous subassets so rebuilds never leave orphan or null references
+            var subAssets = AssetDatabase.LoadAllAssetsAtPath(path);
+            foreach (var sub in subAssets)
+            {
+                if (sub && sub != profile)
+                    Object.DestroyImmediate(sub, true);
+            }
             profile.components.Clear();
 
-            var tone = profile.Add<Tonemapping>(true);
-            tone.mode.value = TonemappingMode.ACES;
+            T AddSub<T>() where T : VolumeComponent
+            {
+                var c = ScriptableObject.CreateInstance<T>();
+                c.name = typeof(T).Name;
+                c.hideFlags = HideFlags.HideInHierarchy;
+                c.active = true;
+                AssetDatabase.AddObjectToAsset(c, profile);
+                profile.components.Add(c);
+                return c;
+            }
 
-            var bloom = profile.Add<Bloom>(true);
-            bloom.threshold.value = 1.05f;
-            bloom.intensity.value = 0.28f;
-            bloom.scatter.value = 0.65f;
+            var tone = AddSub<Tonemapping>();
+            tone.mode.Override(TonemappingMode.ACES);
 
-            var vig = profile.Add<Vignette>(true);
-            vig.intensity.value = 0.18f;
-            vig.smoothness.value = 0.45f;
-            vig.color.value = new Color(0.05f, 0.07f, 0.10f);
+            var bloom = AddSub<Bloom>();
+            bloom.threshold.Override(1.18f);
+            bloom.intensity.Override(0.24f);
+            bloom.scatter.Override(0.62f);
 
-            var colorAdj = profile.Add<ColorAdjustments>(true);
-            colorAdj.postExposure.value = 0.95f;
-            colorAdj.contrast.value = 8f;
-            colorAdj.saturation.value = 4f;
+            var vig = AddSub<Vignette>();
+            vig.intensity.Override(0.20f);
+            vig.smoothness.Override(0.45f);
+            vig.color.Override(new Color(0.05f, 0.07f, 0.10f));
 
-            var split = profile.Add<SplitToning>(true);
-            split.shadows.value = new Color(0.45f, 0.52f, 0.62f);
-            split.highlights.value = new Color(0.60f, 0.53f, 0.45f);
-            split.balance.value = -6f;
+            var colorAdj = AddSub<ColorAdjustments>();
+            colorAdj.postExposure.Override(0.25f);
+            colorAdj.contrast.Override(10f);
+            colorAdj.saturation.Override(-4f);
+
+            var split = AddSub<SplitToning>();
+            split.shadows.Override(new Color(0.46f, 0.52f, 0.60f));
+            split.highlights.Override(new Color(0.58f, 0.52f, 0.45f));
+            split.balance.Override(-6f);
 
             EditorUtility.SetDirty(profile);
-            VolumeProfile = profile;
+            AssetDatabase.SaveAssets();
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+            VolumeProfile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(path);
         }
 
         public Material EmissiveMat(string name, Color color, float intensity)
@@ -184,13 +243,21 @@ namespace Harameya.District.Editor
 
             if (alb) { m.SetTexture("_BaseMap", alb); m.SetTextureScale("_BaseMap", tiling); }
             m.SetColor("_BaseColor", tint ?? Color.white);
-            if (nrm) { m.SetTexture("_BumpMap", nrm); m.SetTextureScale("_BumpMap", tiling); m.SetFloat("_BumpScale", bumpScale); m.EnableKeyword("_NORMALMAP"); }
+            if (nrm)
+            {
+                float effBump = texName == "asphalt_wet" ? Mathf.Min(bumpScale, 0.24f)
+                              : texName == "pavement_slab" ? Mathf.Min(bumpScale, 0.32f)
+                              : bumpScale;
+                m.SetTexture("_BumpMap", nrm); m.SetTextureScale("_BumpMap", tiling); m.SetFloat("_BumpScale", effBump); m.EnableKeyword("_NORMALMAP");
+            }
             if (ms)
             {
                 m.SetTexture("_MetallicGlossMap", ms);
                 m.SetTextureScale("_MetallicGlossMap", tiling);
                 m.EnableKeyword("_METALLICSPECGLOSSMAP");
-                m.SetFloat("_Smoothness", texName == "asphalt_wet" ? 0.58f : 0.85f);
+                m.SetFloat("_Smoothness", texName == "asphalt_wet" ? 0.52f
+                                        : texName == "pavement_slab" ? 0.38f
+                                        : 0.80f);
             }
             else { m.SetFloat("_Smoothness", smoothness); m.SetFloat("_Metallic", metallic); }
 
@@ -215,11 +282,12 @@ namespace Harameya.District.Editor
             if (tex)
             {
                 m.SetTexture("_BaseMap", tex);
-                bool lit = signId.StartsWith("sign_") && signId != "sign_calendar" && signId != "sign_manifest";
+                bool isBacklitInstrument = signId == "sign_gauges" || signId == "sign_radio_deck";
+                bool lit = isBacklitInstrument || (signId.StartsWith("sign_") && signId != "sign_calendar" && signId != "sign_manifest" && signId != "sign_tea_ad" && signId != "sign_soap_ad" && signId != "sign_container_a");
                 if (lit)
                 {
                     m.SetTexture("_EmissionMap", tex);
-                    m.SetColor("_EmissionColor", Color.white * 0.45f);
+                    m.SetColor("_EmissionColor", Color.white * (isBacklitInstrument ? 1.15f : 0.42f));
                     m.EnableKeyword("_EMISSION");
                 }
             }
