@@ -49,5 +49,6 @@ MonoBehaviour:
   reducedMotion: 0
   reducedFlashes: 0
   captions: 1
-  parkedBudget: 12
-  trafficBudget: 6
+  parkedBudget: 16
+  trafficBudget: 10
+  civilianBudget: 24

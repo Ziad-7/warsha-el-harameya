@@ -6,7 +6,7 @@ namespace Harameya.Gameplay
 {
     public sealed partial class ActionRig
     {
-        enum Cue { Step, Steel, Wood, Mud, Pistol, Carbine, Pump, Bolt, Door, Engine, Tire, Radio, Breath, Asphalt, Wiper, Gear, Ring }
+        enum Cue { Step, Steel, Wood, Mud, Pistol, Carbine, Pump, Bolt, Door, Engine, Tire, Radio, Breath, Asphalt, Wiper, Gear, Ring, Horn }
         readonly Dictionary<Cue, AudioClip> samples = new();
         readonly List<Material> materials = new();
         readonly Dictionary<Color, Material> paint = new();
@@ -21,7 +21,7 @@ namespace Harameya.Gameplay
         AudioClip Bake(Cue cue)
         {
             const int rate = 24000;
-            float[] tones = { 90, 760, 168, 54, 87, 124, 61, 1350, 70, 48, 270, 620, 203, 119, 470, 690, 1820 };
+            float[] tones = { 90, 760, 168, 54, 87, 124, 61, 1350, 70, 48, 270, 620, 203, 119, 470, 690, 1820, 392 };
             float hz = tones[(int)cue];
             bool loop = cue == Cue.Engine || cue == Cue.Tire;
             bool shot = cue >= Cue.Pistol && cue <= Cue.Pump;
@@ -40,6 +40,7 @@ namespace Harameya.Gameplay
                 float sample = env * (.43f * tone + low);
                 if (shot) sample = env * (.66f * tone + 1.9f * low + white * Mathf.Exp(-50 * t)) +
                     .22f * low * Mathf.Exp(-3 * u);
+                if (cue == Cue.Horn) sample = (.38f * tone + .29f * Mathf.Sin(phase * 1.24f) + .14f * Mathf.Sin(phase * 2)) * Mathf.Sin(u * Mathf.PI);
                 if (cue == Cue.Ring) sample = .62f * Mathf.Sin(phase * (1 - u * .21f)) * env;
                 if (cue == Cue.Engine) sample = .37f * tone + .15f * low + .15f * Mathf.Sin(phase * 4);
                 if (cue == Cue.Tire) sample = .6f * low + .09f * white;
@@ -119,6 +120,7 @@ namespace Harameya.Gameplay
         {
             if (muted == pause) return;
             muted = pause;
+            foreach (var v in fleet) if (v.engine) { if (pause) v.engine.Pause(); else v.engine.UnPause(); }
             foreach (var a in pool) if (pause) a.Pause(); else a.UnPause();
             if (pause) { motor.Pause(); tires.Pause(); }
             else { motor.UnPause(); tires.UnPause(); }
@@ -127,6 +129,7 @@ namespace Harameya.Gameplay
         partial void StopEffects()
         {
             foreach (var a in pool) if (a) a.Stop();
+            foreach (var v in fleet) if (v.engine) v.engine.Stop();
             if (motor) motor.Stop();
             if (tires) tires.Stop();
         }
