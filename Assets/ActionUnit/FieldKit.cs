@@ -60,11 +60,11 @@ namespace Harameya.Gameplay
         {
             if (!equipped) return;
             equipped = false;
-            props[tool].gameObject.SetActive(false);
-            torch.enabled = false;
+            if (props[tool]) props[tool].gameObject.SetActive(false);
+            if (torch) torch.enabled = false;
             draw = actionLeft = 0; pending = -1;
             feedbackUntil = 0; swap = .23f;
-            FilmLink.Send("ToolStowed", player.position);
+            if (player) FilmLink.Send("ToolStowed", player.position);
         }
 
         void KitInput()

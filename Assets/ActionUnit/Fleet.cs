@@ -15,7 +15,12 @@ namespace Harameya.Gameplay
             public Transform[] tires;
             public Light[] lamps;
             public Transform route;
-            public int node;
+            public int node, order;
+            public Circuit line;
+            public AudioSource engine;
+            public AudioLowPassFilter filter;
+            public bool yielding;
+            public float horn, claim, scan, retry;
             public float speed, steer, drift, open, guestOpen, phase, wait, integrity = 100;
             public bool wipers, lights, blocked;
             public Quaternion shut, otherShut, neutral, wipeL, wipeR;
@@ -24,7 +29,7 @@ namespace Harameya.Gameplay
         Vehicle current;
         bool boarded, roadblock;
         float gear, crashTime;
-        static readonly string[] templates = { "TaxiModel", "PickupModel", "CoachModel", "SedanModel" };
+        static readonly string[] templates = { "TaxiModel", "PickupModel", "CoachModel", "SedanModel", "VanModel" };
         static Quaternion Rest(Transform t) => t ? t.localRotation : Quaternion.identity;
 
         Vehicle Track(Transform t)
@@ -75,43 +80,13 @@ namespace Harameya.Gameplay
             return v;
         }
 
-        Vehicle CloneCar(int i, Transform at)
-        {
-            var template = FilmLink.Find(templates[i % 4]);
-            if (!template) return null;
-            var car = Instantiate(template, at.position, at.rotation, transform);
-            car.gameObject.SetActive(true);
-            return Track(car);
-        }
-
-        void Traffic()
-        {
-            if (hero) Track(hero);
-            var parking = FilmLink.Find("Parking");
-            if (parking) for (int i = 0; i < Mathf.Min(parkedBudget, parking.childCount); i++) CloneCar(i, parking.GetChild(i));
-            var lanes = FilmLink.Find("LaneNodes");
-            if (!lanes || lanes.childCount == 0) return;
-            for (int i = 0; i < trafficBudget; i++)
-            {
-                var loop = lanes.GetChild(i % lanes.childCount);
-                int start = (i / lanes.childCount) * loop.childCount / Mathf.CeilToInt((float)trafficBudget / lanes.childCount);
-                if (loop.childCount < 2) continue;
-                var at = loop.GetChild(start);
-                if (Physics.CheckSphere(at.position + up, .89f, Mask, Solid)) continue;
-                var car = CloneCar(i % 2, at);
-                if (car == null) continue;
-                car.route = loop;
-                car.node = (start + 1) % loop.childCount;
-                car.root.LookAt(loop.GetChild(car.node));
-            }
-        }
-
         void Enter(Vehicle v)
         {
             Stow(); exitBlend = 0;
             current = v;
             seat = v.root;
             v.route = null;
+            if (v.engine) v.engine.Stop();
             v.blocked = false;
             v.open = .85f;
             yaw = seat.eulerAngles.y;
@@ -206,7 +181,7 @@ namespace Harameya.Gameplay
                     FilmLink.Send("Noise", pos);
                     crashTime = clock + .6f;
                 }
-                v.speed *= -.14f;
+                v.speed *= v == current ? -.14f : 0;
                 v.drift = 0;
                 return;
             }
@@ -225,28 +200,11 @@ namespace Harameya.Gameplay
                 if (!t || !t.gameObject.activeInHierarchy) continue;
                 if (v.route && !v.blocked)
                 {
-                    var to = v.route.GetChild(v.node).position - t.position;
-                    if (to.magnitude < 3) v.node = (v.node + 1) % v.route.childCount;
-                    float angle = SignedAngle(t.forward, to, up);
-                    bool wait = Physics.SphereCast(t.position + up * .87f + t.forward * 3, .65f, t.forward, out _, 3 + v.speed * .56f, Mask, Solid);
-                    v.wait = wait ? v.wait + dt : 0;
-                    if (v.wait > 7 && Distance(player.position, t.position) > 35)
-                    {
-                        var next = v.route.GetChild(v.node);
-                        if (Distance(player.position, next.position) > 35 && !Physics.CheckSphere(next.position + up * 1.1f, 1, Mask, Solid))
-                        {
-                            v.node = (v.node + 1) % v.route.childCount;
-                            t.position = next.position;
-                            t.LookAt(v.route.GetChild(v.node));
-                            v.wait = 0;
-                        }
-                    }
-                    v.speed = Mathf.MoveTowards(v.speed, wait ? 0 : Mathf.Abs(angle) > 18 ? 4 : 9, dt * (wait ? 11 : 3));
-                    Advance(v, Mathf.Clamp(angle, -68 * dt, 68 * dt));
+                    Autopilot(v);
                     if (!roadblock && rescued && alarm && Distance(player.position, t.position) < 24 &&
                         Distance(player.position, t.position) > 10 && Dot(t.position - player.position, cam.transform.forward) > 0)
                     {
-                        roadblock = v.blocked = true;
+                        roadblock = v.blocked = true; SetBrakes(v, true); if (v.engine) v.engine.Stop();
                         v.speed = 0;
                         Sound(Cue.Gear, t.position, .7f, "Road blocked");
                     }

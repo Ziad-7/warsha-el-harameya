@@ -9,7 +9,7 @@ namespace Harameya.Gameplay
         [Range(.1f, 6)] public float sensitivity = 2;
         [Range(55, 95)] public float fieldOfView = 70;
         public bool reducedMotion, reducedFlashes, captions = true;
-        public int parkedBudget = 12, trafficBudget = 6;
+        public int parkedBudget = 16, trafficBudget = 10, civilianBudget = 24;
 
         Transform player, escort, hands, hero, van, seat;
         CharacterController body;

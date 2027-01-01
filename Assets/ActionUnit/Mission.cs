@@ -54,7 +54,7 @@ namespace Harameya.Gameplay
             if (!hero || !van) Debug.LogWarning("Action Play missing HeroCar or PrisonVan. Using district anchors.");
         }
 
-        Vector3 Flat(Vector3 v) => ProjectOnPlane(v, up);
+        static Vector3 Flat(Vector3 v) => ProjectOnPlane(v, up);
 
         partial void Interact()
         {
@@ -167,7 +167,7 @@ namespace Harameya.Gameplay
                 }
                 while (breadcrumbs.Count > 0 && Flat(breadcrumbs.Peek() - escort.position).magnitude < .65f) breadcrumbs.Dequeue();
                 var target = breadcrumbs.Count == 0 ? p : breadcrumbs.Peek();
-                float moved = Travel(escort, target, gap > 5 ? 7.8f : 4.5f);
+                float moved = Travel(escort, target, gap > 2.4f ? 7.8f : 4.5f);
                 stuck = moved < dt ? stuck + dt : 0;
                 if ((stuck > 2 || gap > 30) && !seat)
                 {
@@ -177,7 +177,8 @@ namespace Harameya.Gameplay
                 }
             }
             Vector3 dock = Point("Ferry", 208, 72);
-            if (Distance(p, dock) < 4 && (seat ? boarded : Distance(escort.position, dock) < 5 && gap < 3))
+            if (!seat && Distance(p, dock) < 6 && gap >= 3) prompt = "Wait for Hesham on deck";
+            if (Distance(p, dock) < (seat ? 4 : 5) && (seat ? boarded : Distance(escort.position, dock) < 5 && gap < 3))
             {
                 finished = true;
                 FilmLink.Send("FerryReached", p);
@@ -192,7 +193,7 @@ namespace Harameya.Gameplay
             if (!finished) Follow();
         }
 
-        sealed class Person
+        sealed partial class Person
         {
             public Transform root, path;
             public Animator anim;
@@ -213,17 +214,16 @@ namespace Harameya.Gameplay
                 Spawn(patrol, i, false);
                 Spawn(patrol, i, false, 1.45f);
             }
-            var paths = FilmLink.Find("Pedestrians");
-            if (paths) foreach (Transform path in paths) if (path.childCount > 0) Spawn(path, 0, true);
+            Populate();
         }
 
-        void Spawn(Transform route, int index, bool civilian, float offset = 0)
+        void Spawn(Transform route, int index, bool civilian, float offset = 0, Vector3? spot = null)
         {
             var template = FilmLink.Find(civilian ? "CivilianModel" : "GuardModel");
             if (!template) { Debug.LogWarning("Action missing " + (civilian ? "CivilianModel" : "GuardModel")); return; }
             var start = route.GetChild(index);
             if (!civilian && Distance(start.position, Point("Spawn", -122, -117)) < 28) return;
-            var t = Instantiate(template, start.position + start.right * offset, start.rotation, transform);
+            var t = Instantiate(template, spot ?? start.position + start.right * offset, start.rotation, transform);
             t.gameObject.SetActive(true);
             if (!t.GetComponentInChildren<Collider>())
             {
@@ -245,8 +245,9 @@ namespace Harameya.Gameplay
             });
         }
 
-        float Travel(Transform actor, Vector3 target, float speed)
+        float Travel(Transform actor, Vector3 target, float speed, float elapsed = 0)
         {
+            if (elapsed == 0) elapsed = dt;
             var p = actor.position;
             Vector3 delta = Flat(target - p);
             if (delta.magnitude < .12f) return 0;
@@ -254,10 +255,10 @@ namespace Harameya.Gameplay
             {
                 var dir = Quaternion.Euler(0, (k % 2 == 0 ? -1 : 1) * ((k + 1) / 2) * 44, 0) * delta.normalized;
                 if (Physics.SphereCast(p + up * .83f, .25f, dir, out var h, .53f, Mask, Solid) && !h.transform.IsChildOf(actor)) continue;
-                var dest = p + dir * Mathf.Min(speed * dt, delta.magnitude);
+                var dest = p + dir * Mathf.Min(speed * elapsed, delta.magnitude);
                 if (!Physics.Raycast(dest + up * .42f, down, out var ground, 1, Mask, Solid) || ground.normal.y < .66f) continue;
                 dest.y = ground.point.y;
-                actor.SetPositionAndRotation(dest, Quaternion.RotateTowards(actor.rotation, Quaternion.LookRotation(dir), dt * 335));
+                actor.SetPositionAndRotation(dest, Quaternion.RotateTowards(actor.rotation, Quaternion.LookRotation(dir), elapsed * 335));
                 return Distance(p, dest);
             }
             return 0;
@@ -265,14 +266,17 @@ namespace Harameya.Gameplay
 
         void Investigate(Person a, Vector3 at)
         {
+            if (a.civilian) { React(a, at, true, false); return; }
+            if (a.aware) return;
             a.last = at;
             a.focus = clock + 6;
-            a.goal = a.civilian ? a.root.position + Flat(a.root.position - at).normalized * 17 : at;
+            a.goal = at;
         }
 
         partial void OnSignal(string key, Vector3 position)
         {
             if (!live) return;
+            if (key == "Alarm") { alarm = true; return; }
             if (key == "CheckpointRestore")
             {
                 ClearDriver(true); Stow();
@@ -285,8 +289,7 @@ namespace Harameya.Gameplay
                 return;
             }
             if (key != "Noise" && key != "Shot") return;
-            foreach (var a in people) if (a.hp > 0 && Distance(a.root.position, position) < (key == "Shot" ? 63 : 16))
-                Investigate(a, position);
+            Disturb(position, key == "Shot" ? 58 : 18, key == "Shot", false);
         }
 
         partial void Hit(RaycastHit hit, int damage)
@@ -294,6 +297,7 @@ namespace Harameya.Gameplay
             foreach (var a in people) if (a.hp > 0 && hit.collider.transform.IsChildOf(a.root))
             {
                 a.hp -= damage;
+                if (a.hp <= 0) Vacate(a);
                 Investigate(a, player.position);
                 if (a.hp <= 0)
                 {
@@ -313,10 +317,11 @@ namespace Harameya.Gameplay
                 var a = people[i];
                 if (a.hp <= 0) continue;
                 var t = a.root;
+                if (a.civilian) { Routine(a); continue; }
                 if (clock >= a.think)
                 {
                     a.think = clock + .13f;
-                    if (!a.civilian) Detect(a);
+                    Detect(a);
                     if (a.focus < clock)
                     {
                         a.aware = false;
@@ -336,7 +341,7 @@ namespace Harameya.Gameplay
             {
                 threatTime = clock + 9;
                 reinforcements++;
-                foreach (Transform at in patrol) if (Distance(at.position, player.position) > 35)
+                foreach (Transform at in patrol) if (Hidden(at.position) && Clear(at.position))
                 { Spawn(patrol, at.GetSiblingIndex(), false); break; }
             }
         }
@@ -382,6 +387,7 @@ namespace Harameya.Gameplay
             }
             if (clock < a.shoot) return;
             a.shoot = clock + Random.Range(1.05f, 1.95f);
+            Disturb(eye, 45, true, false);
             Sound(Cue.Carbine, eye, .79f, "Gunfire");
             var crossing = ProjectOnPlane(velocity, delta.normalized).magnitude;
             float accuracy = Mathf.Lerp(.78f, .21f, range / 30) * Mathf.Lerp(1, .46f, crossing / 6);
