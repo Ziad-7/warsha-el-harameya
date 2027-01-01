@@ -101,13 +101,13 @@ z=-42  [MarketGrocer]  | Witness | Lookout
 ### Standalone `Builds/Review/Ferry.exe -ferryCheck -survey` (Pass 3 Final Build, VSync 60 Hz)
 | Area | Baseline 720p (p50 / p95 / max ms, draws) | Final 720p (p50 / p95 / max ms, draws) | Final 1080p (p50 / p95 / max ms, draws) |
 | --- | ---: | ---: | ---: |
-| Crossing | 16.68 / 19.72 / 24.54 (`7847`) | 16.67 / 16.71 / 16.82 (`7518`) | 16.67 / 16.69 / 17.01 (`8275`) |
-| Market | 16.67 / 19.37 / 21.54 (`3525`) | 16.67 / 16.75 / 17.03 (`3493`) | 16.67 / 16.72 / 16.93 (`3364`) |
-| Mill | 16.82 / 49.40 / 105.78 (`3011`) | 16.67 / 16.69 / 17.01 (`3034`) | 16.67 / 16.76 / 16.86 (`3020`) |
-| Ferry | 16.69 / 37.04 / 101.00 (`237`) | 16.67 / 16.76 / 17.16 (`236`) | 16.67 / 16.69 / 16.75 (`236`) |
-| Customs | 17.55 / 45.56 / 104.24 (`2455`) | 16.67 / 16.68 / 16.80 (`2880`) | 16.67 / 16.68 / 16.69 (`2242`) |
+| Crossing | 16.68 / 19.72 / 24.54 (`7847`) | 16.67 / 16.68 / 17.05 (`7517`) | 16.67 / 16.69 / 17.01 (`8275`) |
+| Market | 16.67 / 19.37 / 21.54 (`3525`) | 16.67 / 16.69 / 16.80 (`3494`) | 16.67 / 16.72 / 16.93 (`3364`) |
+| Mill | 16.82 / 49.40 / 105.78 (`3011`) | 16.67 / 16.68 / 16.73 (`3034`) | 16.67 / 16.76 / 16.86 (`3020`) |
+| Ferry | 16.69 / 37.04 / 101.00 (`237`) | 16.67 / 16.70 / 16.98 (`236`) | 16.67 / 16.69 / 16.75 (`236`) |
+| Customs | 17.55 / 45.56 / 104.24 (`2455`) | 16.67 / 16.68 / 16.72 (`2880`) | 16.67 / 16.68 / 16.69 (`2242`) |
 
-- **Evidence folders** (local, untracked): `Logs/Phase3/Baseline/`, `Logs/Phase3/Pass1/`, `Logs/Phase3/Pass2/`, `Logs/Phase3/Pass3/` (targeted Pass 3 route/daylight/vehicle captures, `WalkSeq_00..15.png`, `DriveSeq_00..07.png`, `Crowd5Veh_Test.png`, `LowQuality_Test.png`), `Logs/Phase3/Final720/`, `Logs/Phase3/Final1080/`, `Logs/Phase3/FinalNatural/`, `Logs/Phase3/FinalPersist/`, `Logs/Phase3/BeforeAfter/` (6 matching pairs + `index.txt`).
+- **Evidence folders** (local, untracked): `Logs/Phase3/Baseline/`, `Logs/Phase3/Pass1/`, `Logs/Phase3/Pass2/`, `Logs/Phase3/Pass3/` (targeted Pass 3 route/daylight/vehicle captures, `WalkSeq_00..15.png`, `DriveSeq_00..07.png`, `Crowd5Veh_Test.png`, `LowQuality_Test.png`), `Logs/Phase3/ContactSheet_SignsAndInteriors.png` (combined RTL Arabic signage + 6 interior/yard/roof frames), `Logs/Phase3/Final720/`, `Logs/Phase3/Final1080/`, `Logs/Phase3/FinalNatural/`, `Logs/Phase3/FinalPersist/`, `Logs/Phase3/BeforeAfter/` (6 matching pairs + `index.txt`).
 
 ## Known Limitations & Handoff Notes
 - GTX 1660 SUPER was not physically available; results are measured on RTX 3060 Laptop GPU (VSync-capped 60 fps).

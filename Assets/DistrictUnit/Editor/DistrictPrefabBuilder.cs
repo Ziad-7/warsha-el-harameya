@@ -1270,11 +1270,11 @@ namespace Harameya.District.Editor
             PlaceSign(wf, "Sign_Timetable", new Vector3(173.2f, 1.85f, 59.95f), Quaternion.Euler(0, 180, 0), 1.6f, 2.1f, "sign_timetable");
             // Teller window & sign placed cleanly on solid EAST wall pier (x=179.35, 100% clear of 173.9..178.1 rolling shutter!)
             PlaceSign(wf, "Sign_TicketWin", new Vector3(179.35f, 2.55f, 59.96f), Quaternion.Euler(0, 180, 0), 1.55f, 0.64f, "sign_ticket_win");
-            Box("TicketWindowFrame", new Vector3(179.35f, 1.66f, 59.92f), new Vector3(1.24f, 0.96f, 0.14f), ironMat, wf, false);
-            Box("TicketWindowGlow", new Vector3(179.35f, 1.66f, 59.96f), new Vector3(1.06f, 0.78f, 0.04f), mats.EmissiveMat("Mat_TellerAmber", new Color(0.95f, 0.72f, 0.38f), 0.75f), wf, false);
+            Box("TicketWindowFrame", new Vector3(179.35f, 1.66f, 59.92f), new Vector3(1.24f, 0.96f, 0.08f), ironMat, wf, false);
+            Box("TicketWindowGlow", new Vector3(179.35f, 1.66f, 59.975f), new Vector3(1.06f, 0.78f, 0.03f), mats.EmissiveMat("Mat_TellerAmber", new Color(0.95f, 0.72f, 0.38f), 0.75f), wf, false);
             foreach (float bx in new[] { -0.32f, 0f, 0.32f })
-                Box("TicketBar", new Vector3(179.35f + bx, 1.66f, 59.99f), new Vector3(0.035f, 0.80f, 0.04f), ironMat, wf, false);
-            Box("TicketWindowSill", new Vector3(179.35f, 1.15f, 60.05f), new Vector3(1.36f, 0.09f, 0.34f), woodMat, wf, false);
+                Box("TicketBar", new Vector3(179.35f + bx, 1.66f, 60.01f), new Vector3(0.035f, 0.80f, 0.035f), ironMat, wf, false);
+            Box("TicketWindowSill", new Vector3(179.35f, 1.15f, 60.06f), new Vector3(1.36f, 0.09f, 0.34f), woodMat, wf, false);
             // Mid-distance Nile barge & channel navigation buoy framing foreground -> mid -> opposite bank
             BuildFelucca(wf, new Vector3(246f, -0.78f, 24f), 82f);
             var buoy = Group("NileNavBuoy", wf);
