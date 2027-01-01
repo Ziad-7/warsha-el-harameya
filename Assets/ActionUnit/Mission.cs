@@ -134,7 +134,7 @@ namespace Harameya.Gameplay
             {
                 prompt = "Waiting for Hesham   " + Mathf.CeilToInt(gap) + " m";
                 waitForBoarding += dt;
-                if (waitForBoarding > 3 && gap < 35 && gap > 3.4f)
+                if (waitForBoarding > (gap > 35 ? 6 : 3) && gap > 3.4f)
                 {
                     // Recover behind a stopped vehicle when local steering cannot clear a parked row.
                     escort.position = Safe(seat.TransformPoint(1.65f, 0, -1.6f));
@@ -149,6 +149,7 @@ namespace Harameya.Gameplay
                 if (!boarded)
                 {
                     current.guestOpen = .85f;
+                    prompt = "Hesham aboard";
                     Sound(Cue.Door, seat.position, .32f, "Hesham aboard");
                 }
                 boarded = true;
@@ -274,7 +275,7 @@ namespace Harameya.Gameplay
             if (!live) return;
             if (key == "CheckpointRestore")
             {
-                Stow();
+                ClearDriver(true); Stow();
                 rescued = FilmLink.Rescued;
                 alarm = FilmLink.Alarm;
                 secured = FilmLink.CaseTaken;
@@ -343,7 +344,7 @@ namespace Harameya.Gameplay
         void Detect(Person a)
         {
             var t = a.root;
-            Vector3 eye = t.position + up * 1.53f, delta = cam.transform.position - eye;
+            Vector3 eye = t.position + up * 1.53f, delta = (seat ? driverPose.position + up * .62f : cam.transform.position) - eye;
             float range = delta.magnitude;
             bool seen = range < (body.height < 1.4f && !seat ? 16 : 30) &&
                 (range < 4 || Dot(t.forward, delta.normalized) > (a.aware ? -.26f : .45f));
@@ -388,7 +389,7 @@ namespace Harameya.Gameplay
             if (current != null) current.integrity -= 9;
             else vitality = Mathf.Max(0, vitality - 10);
             hurt = clock + .52f;
-            if (vitality <= 0) { Stow(); finished = true; FilmLink.Send("PlayerDown", player.position); }
+            if (vitality <= 0) { ClearDriver(true); Stow(); finished = true; FilmLink.Send("PlayerDown", player.position); }
         }
     }
 }

@@ -77,6 +77,7 @@ namespace Harameya.Gameplay
                 FilmLink.Register("EscortTarget", escort);
                 FilmLink.Register("HandsRoot", hands);
             }
+            DriverAnchor();
             FilmLink.Ready += Prepare;
             FilmLink.Changed += Change;
             FilmLink.Signal += Receive;
@@ -106,8 +107,9 @@ namespace Harameya.Gameplay
 
         void Release()
         {
+            ClearDriver(true);
             Stow();
-            if (live && cam) cam.nearClipPlane = originalNear;
+            if (live && cam) { cam.nearClipPlane = originalNear; cam.fieldOfView = originalFov; }
             live = false;
             if (body) body.enabled = false;
             if (hands) hands.gameObject.SetActive(false);
@@ -234,10 +236,11 @@ namespace Harameya.Gameplay
         void Dismount()
         {
             var car = passenger ? hero : seat;
-            exitFrom = cam.transform.position;
-            exitRotation = cam.transform.rotation;
-            exitBlend = 1;
-            var p = car ? car.TransformPoint(passenger ? 1.65f : -1.65f, 0, .4f) : Point("Spawn", -122, -117);
+            exitFrom = external && car && current != null && current.eye ? current.eye.position : cam.transform.position;
+            exitRotation = external && car ? car.rotation : cam.transform.rotation;
+            ClearDriver(false);
+            exitBlend = car ? 1 : 0;
+            var p = car ? car.TransformPoint(passenger ? 1.65f : -1.65f, 0, .4f) : player.position;
             player.position = Safe(p);
             body.enabled = true;
             velocity = zero;
@@ -310,6 +313,7 @@ namespace Harameya.Gameplay
 
         void Pose()
         {
+            if (seat) { DriverCamera(); return; }
             Vector3 eye;
             if (Seated)
             {

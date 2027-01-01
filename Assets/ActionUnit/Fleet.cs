@@ -8,7 +8,10 @@ namespace Harameya.Gameplay
     {
         sealed class Vehicle
         {
-            public Transform root, door, passengerDoor, wheel, eye, wiperL, wiperR, guest;
+            public Transform root, door, passengerDoor, wheel, eye, wiperL, wiperR, guest, hip;
+            public float length, width, height, weight;
+            public Renderer[] brakes;
+            public bool braking;
             public Transform[] tires;
             public Light[] lamps;
             public Transform route;
@@ -29,6 +32,7 @@ namespace Harameya.Gameplay
             var v = new Vehicle
             {
                 root = t,
+                hip = Socket(t, "SeatFL"),
                 door = Socket(t, "DoorFL"),
                 passengerDoor = Socket(t, "DoorFR"),
                 wheel = Socket(t, "Steering"),
@@ -61,6 +65,12 @@ namespace Harameya.Gameplay
                 hull.center = up * .72f;
                 hull.size = new(1.8f, 1.38f, 4.45f);
             }
+            bool bus = t.name.Contains("Coach"), truck = t.name.Contains("Pickup"), wagon = t.name.Contains("Van");
+            v.length = bus ? 6.8f : wagon ? 5.4f : truck ? 4.8f : 4.5f;
+            v.width = bus ? 2.25f : wagon ? 2 : truck ? 1.85f : 1.8f;
+            v.height = bus ? 2.75f : wagon ? 2.45f : truck ? 1.72f : 1.48f;
+            v.weight = bus ? 1.65f : wagon ? 1.41f : truck ? 1.2f : 1;
+            v.brakes = new[] { Socket(t, "BrakeL")?.GetComponentInChildren<Renderer>(), Socket(t, "BrakeR")?.GetComponentInChildren<Renderer>() };
             fleet.Add(v);
             return v;
         }
@@ -98,6 +108,7 @@ namespace Harameya.Gameplay
 
         void Enter(Vehicle v)
         {
+            Stow(); exitBlend = 0;
             current = v;
             seat = v.root;
             v.route = null;
@@ -111,7 +122,9 @@ namespace Harameya.Gameplay
             Sound(Cue.Door, seat.position);
             motor.Play();
             tires.Play();
+            Hip();
             FilmLink.Send("VehicleEnter", seat.position);
+            Mode(preferChase);
         }
 
         partial void LeaveVehicle(Transform car)
@@ -121,6 +134,7 @@ namespace Harameya.Gameplay
                 if (passenger) v.guestOpen = .85f;
                 else v.open = .85f;
                 v.speed = v.drift = 0;
+                SetBrakes(v, false);
             }
             if (boarded)
             {
@@ -142,10 +156,11 @@ namespace Harameya.Gameplay
             if (Press(KeyCode.B)) v.wipers = !v.wipers;
             bool slide = Held(KeyCode.Space);
             float speed = Mathf.Abs(v.speed);
+            SetBrakes(v, slide || input.z * v.speed < 0);
             float accel = input.z * v.speed < 0 ? 13 : input.z == 0 ? 2.7f : 7.2f / (1 + speed * .035f);
-            v.speed = Mathf.MoveTowards(v.speed, slide ? 0 : input.z * (input.z < 0 ? 7 : 24), dt * (slide ? 10 : accel));
+            v.speed = Mathf.MoveTowards(v.speed, slide ? 0 : input.z * (input.z < 0 ? 7 : 24), dt * (slide ? 10 : accel) / Mathf.Sqrt(v.weight));
             v.steer = Mathf.MoveTowards(v.steer, input.x, dt * (input.x == 0 ? 4 : 2.45f));
-            float turn = v.steer * v.speed * dt * 8 / (1 + speed * .067f) * (slide ? 1.36f : 1);
+            float turn = v.steer * v.speed * dt * 8 / Mathf.Sqrt(v.weight) / (1 + speed * .067f) * (slide ? 1.36f : 1);
             v.drift = Mathf.Lerp(v.drift, -v.steer * speed * (slide ? .53f : .093f), dt * (slide ? 3 : 7));
             float oldYaw = seat.eulerAngles.y;
             Advance(v, turn);
@@ -161,6 +176,16 @@ namespace Harameya.Gameplay
             if (v.integrity <= 0) Dismount();
         }
 
+        MaterialPropertyBlock brakeTint;
+        void SetBrakes(Vehicle v, bool apply)
+        {
+            if (v.braking == apply) return;
+            v.braking = apply;
+            brakeTint ??= new();
+            brakeTint.SetColor("_EmissionColor", Color.red * (apply ? 5f : .12f));
+            foreach (var lens in v.brakes) if (lens) lens.SetPropertyBlock(brakeTint);
+        }
+
         void Advance(Vehicle v, float turn)
         {
             var t = v.root;
@@ -168,8 +193,8 @@ namespace Harameya.Gameplay
             var delta = rotation * new Vector3(v.drift, 0, v.speed) * dt;
             if (delta.sqrMagnitude < .000001f) return;
             var pos = t.position + delta;
-            var center = pos + up * .82f;
-            int count = Physics.OverlapBoxNonAlloc(center, new(.89f, .64f, 2.16f), obstacles, rotation, Mask, Solid);
+            var center = pos + up * (v.height * .5f + .08f);
+            int count = Physics.OverlapBoxNonAlloc(center, new(v.width * .49f, v.height * .5f - .15f, v.length * .48f), obstacles, rotation, Mask, Solid);
             for (int i = 0; i < count; i++)
             {
                 var c = obstacles[i].transform;
@@ -197,7 +222,7 @@ namespace Harameya.Gameplay
             foreach (var v in fleet)
             {
                 var t = v.root;
-                if (!t) continue;
+                if (!t || !t.gameObject.activeInHierarchy) continue;
                 if (v.route && !v.blocked)
                 {
                     var to = v.route.GetChild(v.node).position - t.position;
