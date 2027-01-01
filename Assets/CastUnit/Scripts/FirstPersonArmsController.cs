@@ -87,6 +87,14 @@ namespace Harameya.Cast
             return c;
         }
 
+        [Tooltip("Sleeves and hands per player, in crew order")] public Mesh[] Variants;
+        public int Variant { get; private set; }
+        public void SetVariant(int index)
+        {
+            if (Variants == null || index < 0 || index >= Variants.Length || !Variants[index] || !ArmsRenderer) return;
+            Variant = index; ArmsRenderer.sharedMesh = Variants[index];
+        }
+
         public void SetVisible(bool visible)
         {
             if (gameObject.activeSelf != visible)

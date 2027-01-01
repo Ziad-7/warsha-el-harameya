@@ -9,7 +9,9 @@ namespace Harameya.Cast
         Commuter = 2,
         MicrobusDriver = 3,
         DockLoader = 4,
-        ElderResident = 5
+        ElderResident = 5,
+        // Phase 4: eight more passers-by, every second one a woman
+        Student = 6, Shopper = 7, StudentM = 8, Nurse = 9, Baker = 10, Clerk = 11, Fisherman = 12, Grandmother = 13
     }
 
     /// <summary>
@@ -34,6 +36,7 @@ namespace Harameya.Cast
         [Header("Modular Shared Mesh Variants (Pre-baked, zero runtime allocation)")]
         public Mesh[] BodyVariants;
         public Mesh[] HeadVariants;
+        [Tooltip("Joint offsets that belong to each body variant")] public CastSkeleton.Fit[] Fits;
 
         public CivilianArchetype Archetype { get; private set; }
         public int VariantIndex { get; private set; }
@@ -110,7 +113,10 @@ namespace Harameya.Cast
 
             if (!IsGuard)
             {
-                Archetype = (CivilianArchetype)(idx % 6);
+                int kinds = BodyVariants != null && BodyVariants.Length > 0 ? BodyVariants.Length : 6;
+                // Step through the list so any six neighbours contain men and women, old and young.
+                idx = (idx * 5) % kinds; Archetype = (CivilianArchetype)idx;
+                if (Skeleton && Fits != null && idx < Fits.Length) Skeleton.Wear(Fits[idx]);
                 if (BodyRenderer && BodyVariants != null && BodyVariants.Length > 0)
                     BodyRenderer.sharedMesh = BodyVariants[idx % BodyVariants.Length];
                 if (HeadRenderer && HeadVariants != null && HeadVariants.Length > 0)
@@ -123,7 +129,7 @@ namespace Harameya.Cast
             }
 
             // Height & cadence individuality per archetype
-            float hVar = 0.965f + ((idx * 37) % 8) * 0.01f; // 0.965..1.035
+            float hVar = 0.965f + ((VariantIndex * 37) % 8) * 0.01f; // 0.965..1.035
             if (!IsGuard && Archetype == CivilianArchetype.ElderResident)
             {
                 hVar = 0.955f;
@@ -140,16 +146,16 @@ namespace Harameya.Cast
             }
             else
             {
-                _cadenceScale = 0.94f + ((idx * 17) % 5) * 0.03f;
+                _cadenceScale = 0.94f + ((VariantIndex * 17) % 5) * 0.03f;
             }
             transform.localScale = Vector3.one * hVar;
             if (Skeleton)
             {
                 // Posture belongs to the person: nobody in a queue leans, slouches or steps in time with his neighbour.
-                float H(float k) { k = Mathf.Sin((idx + 1) * k) * 43758.55f; return k - Mathf.Floor(k); }
+                float H(float k) { k = Mathf.Sin((VariantIndex + 1) * k) * 43758.55f; return k - Mathf.Floor(k); }
                 Skeleton.Rhythm = H(12.99f) * 3f;
                 Skeleton.Lean = H(78.23f) * 2f - 1f;
-                Skeleton.Slouch = IsGuard ? -.2f - H(39.4f) * .4f : Archetype == CivilianArchetype.ElderResident ? .9f : H(39.4f) * 1.1f - .25f;
+                Skeleton.Slouch = IsGuard ? -.2f - H(39.4f) * .4f : Archetype is CivilianArchetype.ElderResident or CivilianArchetype.Grandmother ? .9f : H(39.4f) * 1.1f - .25f;
                 Skeleton.ArmsOut = Archetype == CivilianArchetype.DockLoader && !IsGuard ? .9f : H(27.1f) * .6f;
             }
 
@@ -181,7 +187,7 @@ namespace Harameya.Cast
                         new Color(0.98f, 0.95f, 0.90f, 1f),
                         new Color(0.92f, 0.93f, 0.96f, 1f),
                     };
-                    tint = civTints[(idx / 6) % civTints.Length];
+                    tint = civTints[(VariantIndex / 6) % civTints.Length];
                 }
                 mpb.SetColor("_BaseColor", tint);
                 BodyRenderer.SetPropertyBlock(mpb);
@@ -191,7 +197,7 @@ namespace Harameya.Cast
             {
                 var mpb = new MaterialPropertyBlock();
                 HeadRenderer.GetPropertyBlock(mpb);
-                float warm = 0.92f + ((idx * 19) % 5) * 0.038f;
+                float warm = 0.92f + ((VariantIndex * 19) % 5) * 0.038f;
                 mpb.SetColor("_BaseColor", new Color(warm, warm * 0.985f, warm * 0.96f, 1f));
                 HeadRenderer.SetPropertyBlock(mpb);
             }
@@ -375,6 +381,27 @@ namespace Harameya.Cast
                     }
                     break;
 
+                case CivilianArchetype.Nurse: case CivilianArchetype.Shopper:
+                    // Shopping or a folded coat over one forearm
+                    Skeleton.SolveArmIK(true, Skeleton.Chest.TransformPoint(new Vector3(-0.10f, -0.17f, 0.25f)), Skeleton.Chest.TransformPoint(new Vector3(-0.36f, -0.30f, 0.0f)), null, 0.85f);
+                    Skeleton.SetHandPose(true, HandPoseType.Cuffed);
+                    break;
+
+                case CivilianArchetype.Student: case CivilianArchetype.StudentM: case CivilianArchetype.Clerk:
+                    if (speed < 0.25f)
+                    {
+                        // On the phone for a while, then not
+                        float call = Mathf.Clamp01(Mathf.Sin(_animTime * 0.21f + VariantIndex) * 3f - 1f);
+                        if (call > 0.02f)
+                        {
+                            var h = Skeleton.Head; float s = Skeleton.Scale;
+                            Skeleton.SolveArmIK(false, h.TransformPoint(new Vector3(.118f, -.030f, .066f) * s), Skeleton.Chest.TransformPoint(new Vector3(.36f, -.30f, .22f)), CastSkeleton.Aim(h.TransformDirection(new Vector3(-.10f, .86f, -.36f)), h.TransformDirection(new Vector3(-.30f, .30f, .88f))), call);
+                            Skeleton.SetHandPose(false, HandPoseType.RadioGrip);
+                        }
+                    }
+                    break;
+
+                case CivilianArchetype.Grandmother:
                 case CivilianArchetype.ElderResident:
                     // Slightly stooped reflective posture, hands clasped behind or at waist
                     Skeleton.Spine.localRotation *= Quaternion.Euler(7f, 0f, 0f);

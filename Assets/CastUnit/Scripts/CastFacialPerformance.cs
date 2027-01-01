@@ -47,6 +47,11 @@ namespace Harameya.Cast
 
         private int _iJaw = -1, _iWide = -1, _iPuck = -1, _iFrown = -1;
         private int _iBrowUp = -1, _iBrowFur = -1, _iBlinkL = -1, _iBlinkR = -1, _iSquint = -1, _iShout = -1, _iLipPress = -1;
+        private int _iSmile = -1, _iLookL = -1, _iLookR = -1, _iLookU = -1, _iLookD = -1;
+
+        /// <summary>Optional controls on top of emotion and speech. Percentages; eyes in degrees (right and down positive).</summary>
+        [System.NonSerialized] public float Smile, Brow, Jaw, EyeYaw, EyePitch;
+        [System.NonSerialized] public CastLips Lips; [System.NonSerialized] public float LipsAt;
         private bool _cached;
 
         // Keyframe struct for hand-authored Arabic syllable envelopes: (tRel, jaw, wide, pucker, lipPress)
@@ -137,6 +142,7 @@ namespace Harameya.Cast
             _iSquint = m.GetBlendShapeIndex("Squint");
             _iShout = m.GetBlendShapeIndex("Shout");
             _iLipPress = m.GetBlendShapeIndex("LipPress");
+            _iSmile = m.GetBlendShapeIndex("Smile"); _iLookL = m.GetBlendShapeIndex("LookLeft"); _iLookR = m.GetBlendShapeIndex("LookRight"); _iLookU = m.GetBlendShapeIndex("LookUp"); _iLookD = m.GetBlendShapeIndex("LookDown");
             _cached = true;
         }
 
@@ -294,6 +300,13 @@ namespace Harameya.Cast
             float absTime, float jaw, float wide, float puck, float frown,
             float browUp, float browFur, float squint, float shout, float press, float extraBlink)
         {
+            if (Lips != null && Lips.Sample(LipsAt, out float lj, out float lw, out float lr, out float ls)) { jaw = Mathf.Max(jaw * .4f, lj); wide = Mathf.Max(wide * .5f, lw); puck = Mathf.Max(puck * .5f, lr); press = Mathf.Max(press, ls); }
+            jaw += Jaw; if (Brow > 0) browUp += Brow; else browFur -= Brow;
+            // Scans have no smile of their own: spread the mouth instead.
+            if (_iSmile >= 0) SetW(_iSmile, Smile); else wide = Mathf.Max(wide, Smile * .7f);
+            // Saccades: the eyes arrive before the head and rest in small jumps.
+            float jump = absTime * 1.3f + SpeechSeed * 9; float n0 = Hash(Mathf.Floor(jump)) - .5f, n1 = Hash(Mathf.Floor(jump) + 71) - .5f; float ex = Mathf.Clamp((EyeYaw + n0 * 5) / 25f, -1, 1) * 100, ey = Mathf.Clamp((EyePitch + n1 * 3) / 18f, -1, 1) * 100;
+            SetW(_iLookR, ex); SetW(_iLookL, -ex); SetW(_iLookD, ey); SetW(_iLookU, -ey);
             float blink = Mathf.Max(Blink(absTime + BlinkPhase, Mathf.Max(BlinkPeriod, 1.8f)), extraBlink);
             float blinkL = blink, blinkR = Mathf.Max(Blink(absTime + BlinkPhase - .012f, Mathf.Max(BlinkPeriod, 1.8f)), extraBlink);
 

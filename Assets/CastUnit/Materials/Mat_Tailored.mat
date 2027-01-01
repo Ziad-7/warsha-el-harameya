@@ -44,6 +44,22 @@ Material:
         m_Texture: {fileID: 2800000, guid: 7d25ed610d709304187a36c5e5c0d504, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _WeaveCotton:
+        m_Texture: {fileID: 2800000, guid: 38b710cb1f27f434096a9d033e9a5548, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _WeaveDenim:
+        m_Texture: {fileID: 2800000, guid: 9ed44a65924f98f4c99bdc23654b7bf5, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _WeaveKnit:
+        m_Texture: {fileID: 2800000, guid: 06b8652086631d4499590d4272830f28, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _WeaveLeather:
+        m_Texture: {fileID: 2800000, guid: 304eece27147a7940b15203a9f3c5012, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
     - _AmbientBoost: 0.1

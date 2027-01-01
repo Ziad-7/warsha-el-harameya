@@ -36,7 +36,7 @@ namespace Harameya.Cast
                 if (!Links[i] || along.sqrMagnitude < 1e-9f) continue;
                 Links[i].position = P(u);
                 // Neighbouring links always overlap, also when he pulls the chain tight.
-                Links[i].localScale = new Vector3(.013f, .014f, Mathf.Clamp(along.magnitude * 1.5f, .020f, .040f));
+                Links[i].localScale = new Vector3(1, 1, Mathf.Clamp(along.magnitude * 1.5f / .0243f, .85f, 1.5f));   // the modelled link is 24 mm long
                 Links[i].rotation = Quaternion.LookRotation(along, Vector3.up) * Quaternion.Euler(0, 0, i % 2 * 90);
             }
         }

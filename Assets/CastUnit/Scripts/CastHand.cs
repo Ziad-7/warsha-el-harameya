@@ -112,6 +112,9 @@ namespace Harameya.Cast
             t.y /= m; t.w /= m;
             if (t.w < 0) { t.y = -t.y; t.w = -t.w; }
             twist.localRotation = Quaternion.Slerp(Quaternion.identity, t, .55f);
+            // A watch sits right behind the wrist: it rolls with the hand but does not bend with it.
+            var watch = twist.Find("WatchSocketL");
+            if (watch) watch.localRotation = Quaternion.Inverse(twist.localRotation) * Quaternion.Slerp(Quaternion.identity, t, .95f);
         }
     }
 

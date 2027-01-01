@@ -100,69 +100,28 @@ namespace Harameya.Cast
             return MakeBox("FlashbackDeskSurface", parent, new Vector3(0f, -0.025f, 0f), new Vector3(1.15f, 0.05f, 0.72f), woodMat);
         }
 
-        public static void AttachWristwatch(Transform forearmBone, Vector3 localPos, Material metalMat, Material strapMat)
+        static GameObject Model(string name, Transform parent, Mesh mesh, Material mat)
         {
-            if (!forearmBone) return;
-            var watch = new GameObject("Wristwatch_2006");
-            watch.transform.SetParent(forearmBone, false);
-            watch.transform.localPosition = localPos;
-            watch.transform.localRotation = Quaternion.Euler(0f, 90f, 0f); // dial on the back of the wrist
-
-            var band = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            Object.DestroyImmediate(band.GetComponent<Collider>());
-            band.name = "Strap";
-            band.transform.SetParent(watch.transform, false);
-            band.transform.localScale = new Vector3(0.066f, 0.0075f, 0.056f);
-            band.GetComponent<MeshRenderer>().sharedMaterial = strapMat;
-
-            MakeBox("Bezel", watch.transform, new Vector3(0f, 0f, -0.029f), new Vector3(0.027f, 0.027f, 0.008f), metalMat);
-            MakeBox("Dial", watch.transform, new Vector3(0f, 0f, -0.0335f), new Vector3(0.021f, 0.021f, 0.002f), strapMat);
+            var g = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer)); g.transform.SetParent(parent, false);
+            g.GetComponent<MeshFilter>().sharedMesh = mesh; g.GetComponent<MeshRenderer>().sharedMaterial = mat; return g;
         }
 
-        /// <summary>Steel rings around both wrists with a short hanging chain.</summary>
-        public static GameObject CreateHandcuffs(Transform wristL, Transform wristR, Material metalMat, Mesh ring)
+        /// <summary>Blender wristwatch (blender/Watch.blend). Modelled around the forearm axis with the dial on the back of the wrist.</summary>
+        public static GameObject AttachWristwatch(Transform bone, Vector3 localPos, Mesh mesh, Material mat, float size = 1)
         {
-            var root = new GameObject("Handcuffs");
-            root.transform.SetParent(wristL, false);
-            var bridge = root.AddComponent<HandcuffBridge>();
-            GameObject Ring(string name, Transform parent, Vector3 size)
-            {
-                var g = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
-                g.transform.SetParent(parent, false);
-                g.transform.localScale = size;
-                g.GetComponent<MeshFilter>().sharedMesh = ring;
-                g.GetComponent<MeshRenderer>().sharedMaterial = metalMat;
-                return g;
-            }
-            // The mesh is a unit ring lying around Y; the wrist is wider from thumb to little finger.
-            Ring("CuffL", root.transform, new Vector3(.060f, .068f, .070f));
-            bridge.CuffR = Ring("CuffR", wristR, new Vector3(.060f, .068f, .070f));
-            var chain = new GameObject("Chain").transform;
-            chain.SetParent(root.transform, false);
-            bridge.Link = chain;
-            bridge.Links = new Transform[9];
-            for (int i = 0; i < 9; i++) bridge.Links[i] = Ring("Link", chain, new Vector3(.013f, .014f, .022f)).transform;
-            bridge.WristL = wristL; bridge.WristR = wristR;
-            return root;
+            var g = Model("Wristwatch_2006", bone, mesh, mat); g.transform.localPosition = localPos; g.transform.localRotation = Quaternion.Euler(0, 180, 0); g.transform.localScale = Vector3.one * size; return g;
         }
 
-        /// <summary>Unit ring around the Y axis, tube thickness 7 percent.</summary>
-        public static Mesh RingMesh()
+        /// <summary>Blender handcuffs (blender/Cuffs.blend): one bracelet per wrist, the chain stays live between them.</summary>
+        public static GameObject CreateHandcuffs(Transform wristL, Transform wristR, Mesh bracelet, Mesh link, Material mat)
         {
-            const int A = 28, B = 8;
-            var v = new Vector3[A * B]; var n = new Vector3[A * B]; var t = new int[A * B * 6];
-            for (int i = 0; i < A; i++) for (int j = 0; j < B; j++)
-            {
-                float a = i * Mathf.PI * 2 / A, b = j * Mathf.PI * 2 / B;
-                var o = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)); var d = o * Mathf.Cos(b) + Vector3.up * Mathf.Sin(b);
-                v[i * B + j] = o * .5f + Vector3.Scale(d, new Vector3(.045f, .085f, .045f)); n[i * B + j] = d;
-                int k = (i * B + j) * 6, p = i * B + j, q = i * B + (j + 1) % B, r = (i + 1) % A * B + j, s = (i + 1) % A * B + (j + 1) % B;
-                t[k] = p; t[k + 1] = q; t[k + 2] = r; t[k + 3] = q; t[k + 4] = s; t[k + 5] = r;
-            }
-            var m = new Mesh { name = "Cuff_Ring", vertices = v, normals = n, triangles = t };
-            if (Vector3.Dot(Vector3.Cross(v[t[1]] - v[t[0]], v[t[2]] - v[t[0]]), n[t[0]]) < 0) { System.Array.Reverse(t); m.triangles = t; }
-            m.RecalculateBounds();
-            return m;
+            var root = new GameObject("Handcuffs"); root.transform.SetParent(wristL, false); var bridge = root.AddComponent<HandcuffBridge>();
+            // Cheek plates face the other hand, so the chain leaves from the lock boxes.
+            var l = Model("CuffL", root.transform, bracelet, mat); l.transform.localRotation = Quaternion.Euler(0, 62, 0); l.transform.localScale = Vector3.one * 1.10f;
+            bridge.CuffR = Model("CuffR", wristR, bracelet, mat); bridge.CuffR.transform.localRotation = Quaternion.Euler(0, 118, 0); bridge.CuffR.transform.localScale = Vector3.one * 1.10f;
+            var chain = new GameObject("Chain").transform; chain.SetParent(root.transform, false); bridge.Link = chain; bridge.Links = new Transform[9];
+            for (int i = 0; i < 9; i++) bridge.Links[i] = Model("Link", chain, link, mat).transform;
+            bridge.WristL = wristL; bridge.WristR = wristR; return root;
         }
 
         public static void MakeStand(Transform parent, Material wood, Material trim)

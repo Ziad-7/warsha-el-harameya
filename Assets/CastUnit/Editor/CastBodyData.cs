@@ -5,19 +5,20 @@ using UnityEngine;
 
 namespace Harameya.Cast.Editor
 {
-    /// <summary>Reads the tailored bodies written by ArtSource/Cast/build_cast.py (WSBD v1). Python is never needed to build the game.</summary>
+    /// <summary>Reads the tailored bodies written by ArtSource/Cast/build_cast.py (WSBD v2; v1 had no cut coordinates). Python is never needed to build the game.</summary>
     public class CastBodyData
     {
         public readonly CastRigData Rig = new();
-        Vector3[] _v, _n; Color[] _c; Vector2[] _m; BoneWeight[] _w; int[] _t;
+        Vector3[] _v, _n, _cut; Color[] _c; Vector2[] _m; BoneWeight[] _w; int[] _t;
 
         public static CastBodyData Read(string name)
         {
             string path = Path.Combine(Directory.GetCurrentDirectory(), "Assets/CastUnit/Data/Bodies", name + ".wsbd.bytes");
             using var r = new BinaryReader(new MemoryStream(File.ReadAllBytes(path)));
-            if (Encoding.ASCII.GetString(r.ReadBytes(4)) != "WSBD" || r.ReadInt32() != 1) throw new InvalidDataException(path);
+            if (Encoding.ASCII.GetString(r.ReadBytes(4)) != "WSBD") throw new InvalidDataException(path);
+            int version = r.ReadInt32(); if (version < 1 || version > 2) throw new InvalidDataException(path);
             int vc = r.ReadInt32(), ic = r.ReadInt32(), bc = r.ReadInt32();
-            var d = new CastBodyData { _v = new Vector3[vc], _n = new Vector3[vc], _c = new Color[vc], _m = new Vector2[vc], _w = new BoneWeight[vc], _t = new int[ic] };
+            var d = new CastBodyData { _v = new Vector3[vc], _n = new Vector3[vc], _cut = new Vector3[vc], _c = new Color[vc], _m = new Vector2[vc], _w = new BoneWeight[vc], _t = new int[ic] };
             Vector3 V() => new(r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
             var g = d.Rig; g.Names = new string[bc]; g.BindPos = new Vector3[bc]; g.BindRot = new Quaternion[bc]; g.Rest = new Vector3[bc];
             for (int i = 0; i < bc; i++)
@@ -31,7 +32,7 @@ namespace Harameya.Cast.Editor
             for (int i = 0; i < vc; i++)
             {
                 d._v[i] = V(); d._n[i] = V(); d._c[i] = new Color(r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
-                d._m[i] = new Vector2(r.ReadSingle(), r.ReadSingle());
+                d._m[i] = new Vector2(r.ReadSingle(), r.ReadSingle()); d._cut[i] = version > 1 ? V() : d._v[i];
             }
             for (int i = 0; i < vc; i++) { var b = r.ReadBytes(4); d._w[i].boneIndex0 = b[0]; d._w[i].boneIndex1 = b[1]; d._w[i].boneIndex2 = b[2]; d._w[i].boneIndex3 = b[3]; }
             for (int i = 0; i < vc; i++) { d._w[i].weight0 = r.ReadSingle(); d._w[i].weight1 = r.ReadSingle(); d._w[i].weight2 = r.ReadSingle(); d._w[i].weight3 = r.ReadSingle(); }
@@ -58,7 +59,7 @@ namespace Harameya.Cast.Editor
                 w[i] = b;
             }
             var mesh = new Mesh { name = name, indexFormat = _v.Length > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16 };
-            mesh.SetVertices(_v); mesh.SetNormals(_n); mesh.SetColors(_c); mesh.SetUVs(1, _m); mesh.SetUVs(2, _v);
+            mesh.SetVertices(_v); mesh.SetNormals(_n); mesh.SetColors(_c); mesh.SetUVs(1, _m); mesh.SetUVs(2, _cut);
             mesh.SetTriangles(_t, 0); mesh.boneWeights = w;
             var bind = new Matrix4x4[bones.Length];
             for (int i = 0; i < bind.Length; i++) { int j = Rig.Find(bones[i]); bind[i] = Matrix4x4.TRS(Rig.BindPos[j], Rig.BindRot[j], Vector3.one).inverse; }
