@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -5,15 +6,21 @@ namespace Harameya.Cast
 {
     public enum WardrobeStyle
     {
-        ZiadRedJacket,        // Weathered dark red zip jacket over dark Henley, dark indigo jeans, leather boots
-        SeifSandJacket,       // Sand/khaki field jacket over dark tee, charcoal trousers, sneakers, wristwatch
-        GomaaBlueWorkShirt,   // Dusty blue work shirt (rolled sleeves!), dark navy mechanic trousers, work shoes
-        HeshamDetaineeShirt,  // Light grey shirt with contrasting DARK CUFFS & collar band, dark trousers, slip-ons
-        EssmatCharcoalHoodie, // Dark charcoal hoodie, dark denim, sneakers
-        FathallahTealJacket,  // Teal-slate windbreaker, dark trousers, boots
-        WageehCreamJacket,    // Cream/stone zip jacket, dark slacks, leather shoes
-        GuardUniform,         // 2006 Egyptian security/port guard dark navy uniform, epaulets, tactical belt, boots
-        CivilianCasual        // 2006 Egyptian street jacket/shirt variation
+        ZiadRedJacket,          // Weathered dark red zip jacket, rubbed cuffs, dark Henley, worn indigo jeans, leather boots
+        SeifSandJacket,         // Pale sand field jacket, pocket flaps, charcoal chinos, sneakers, wristwatch
+        GomaaBlueWorkShirt,     // Faded blue work shirt, rolled sleeves + folded cuff, navy work trousers, work shoes
+        HeshamDetaineeShirt,    // Washed light grey shirt with bold dark charcoal cuffs & collar band, dark trousers
+        EssmatCharcoalHoodie,   // Dark charcoal hoodie, dark denim, sneakers
+        FathallahTealJacket,    // Teal-slate windbreaker, dark trousers, boots
+        WageehCreamJacket,      // Cream/stone zip jacket, dark slacks, leather shoes
+        GuardUniform,           // 2006 Egyptian customs/port security uniform, epaulets, badge, tactical belt, boots
+        CivilianCasual,         // Legacy alias -> Commuter windbreaker
+        CivilianMillWorker,     // Early-shift textile mill worker: faded slate coveralls/shirt, heavy boots
+        CivilianMarketVendor,   // Produce market vendor: ochre/brown apron vest over rolled-sleeve cotton shirt
+        CivilianCommuter,       // Morning commuter: dark olive/charcoal 2006 windbreaker over collared shirt
+        CivilianDriver,         // Microbus/taxi driver: warm muted collared work shirt, mustache, leather shoes
+        CivilianDockLoader,     // Warehouse loader: heavy navy utility vest over long-sleeve Henley, cargo trousers
+        CivilianElderResident   // Older resident: muted stone/brown wool cardigan coat, dark slacks, classic cap
     }
 
     public struct WardrobeSpec
@@ -21,17 +28,24 @@ namespace Harameya.Cast
         public WardrobeStyle Style;
         public float HeightScale;
         public float ShoulderWidthScale;
+        public float TorsoBulk;
         public Color SkinColor;
         public Color OuterColor;
         public Color InnerShirtColor;
         public Color CuffColor;
+        public Color CollarColor;
         public Color TrousersColor;
         public Color ShoeColor;
+        public Color SoleColor;
         public Color BeltColor;
         public bool RolledSleeves;
         public bool OpenCollarJacket;
         public bool HasEpaulets;
         public bool HasPocketFlaps;
+        public bool HasVestOverlay;
+        public Color VestColor;
+        public bool LongCoatHem;
+        public bool UntuckedShirt;
 
         public static WardrobeSpec ForStyle(WardrobeStyle style, Color skin)
         {
@@ -40,67 +54,73 @@ namespace Harameya.Cast
                 Style = style,
                 HeightScale = 1.0f,
                 ShoulderWidthScale = 1.0f,
+                TorsoBulk = 1.0f,
                 SkinColor = skin,
-                InnerShirtColor = new Color(0.14f, 0.14f, 0.15f),
-                BeltColor = new Color(0.14f, 0.10f, 0.08f),
+                InnerShirtColor = new Color(0.14f, 0.14f, 0.16f),
+                BeltColor = new Color(0.13f, 0.09f, 0.07f),
                 ShoeColor = new Color(0.16f, 0.12f, 0.10f),
+                SoleColor = new Color(0.06f, 0.06f, 0.07f),
                 RolledSleeves = false,
                 OpenCollarJacket = false,
                 HasEpaulets = false,
-                HasPocketFlaps = false
+                HasPocketFlaps = false,
+                HasVestOverlay = false,
+                VestColor = Color.gray,
+                LongCoatHem = false,
+                UntuckedShirt = false
             };
 
             switch (style)
             {
                 case WardrobeStyle.ZiadRedJacket:
-                    w.HeightScale = 1.00f;
-                    w.ShoulderWidthScale = 1.02f;
-                    w.OuterColor = new Color(0.46f, 0.14f, 0.14f);
-                    w.CuffColor = new Color(0.24f, 0.08f, 0.08f);
-                    w.InnerShirtColor = new Color(0.15f, 0.15f, 0.16f);
-                    w.TrousersColor = new Color(0.15f, 0.20f, 0.28f);
-                    w.ShoeColor = new Color(0.22f, 0.14f, 0.10f);
-                    w.OpenCollarJacket = true;
-                    w.HasPocketFlaps = true;
+                    w.HeightScale = 1.00f; w.ShoulderWidthScale = 1.02f; w.TorsoBulk = 1.03f;
+                    w.OuterColor = new Color(0.45f, 0.13f, 0.13f);
+                    w.CollarColor = new Color(0.36f, 0.10f, 0.10f);
+                    w.CuffColor = new Color(0.20f, 0.07f, 0.07f); // Rubbed ribbed dark cuff
+                    w.InnerShirtColor = new Color(0.14f, 0.14f, 0.16f);
+                    w.TrousersColor = new Color(0.14f, 0.19f, 0.27f);
+                    w.ShoeColor = new Color(0.22f, 0.14f, 0.09f);
+                    w.OpenCollarJacket = true; w.HasPocketFlaps = true;
                     break;
 
                 case WardrobeStyle.SeifSandJacket:
-                    w.HeightScale = 0.99f;
-                    w.ShoulderWidthScale = 0.98f;
-                    w.OuterColor = new Color(0.68f, 0.59f, 0.44f);
-                    w.CuffColor = new Color(0.56f, 0.48f, 0.35f);
+                    w.HeightScale = 0.99f; w.ShoulderWidthScale = 0.98f; w.TorsoBulk = 0.98f;
+                    w.OuterColor = new Color(0.67f, 0.59f, 0.45f);
+                    w.CollarColor = new Color(0.55f, 0.47f, 0.35f);
+                    w.CuffColor = new Color(0.52f, 0.45f, 0.34f);
                     w.InnerShirtColor = new Color(0.16f, 0.17f, 0.16f);
                     w.TrousersColor = new Color(0.18f, 0.19f, 0.20f);
-                    w.ShoeColor = new Color(0.22f, 0.22f, 0.23f);
-                    w.OpenCollarJacket = true;
-                    w.HasPocketFlaps = true;
+                    w.ShoeColor = new Color(0.20f, 0.20f, 0.22f);
+                    w.SoleColor = new Color(0.58f, 0.56f, 0.52f); // Worn sneaker sole
+                    w.OpenCollarJacket = true; w.HasPocketFlaps = true;
                     break;
 
                 case WardrobeStyle.GomaaBlueWorkShirt:
-                    w.HeightScale = 1.02f;
-                    w.ShoulderWidthScale = 1.06f;
-                    w.OuterColor = new Color(0.26f, 0.40f, 0.54f);
-                    w.CuffColor = new Color(0.22f, 0.34f, 0.47f);
-                    w.InnerShirtColor = new Color(0.76f, 0.76f, 0.74f);
-                    w.TrousersColor = new Color(0.14f, 0.17f, 0.22f);
-                    w.ShoeColor = new Color(0.14f, 0.11f, 0.09f);
-                    w.RolledSleeves = true;
-                    w.HasPocketFlaps = true;
+                    w.HeightScale = 1.02f; w.ShoulderWidthScale = 1.07f; w.TorsoBulk = 1.08f;
+                    w.OuterColor = new Color(0.25f, 0.39f, 0.53f);
+                    w.CollarColor = new Color(0.21f, 0.33f, 0.46f);
+                    w.CuffColor = new Color(0.19f, 0.31f, 0.43f);
+                    w.InnerShirtColor = new Color(0.76f, 0.75f, 0.73f);
+                    w.TrousersColor = new Color(0.13f, 0.16f, 0.21f);
+                    w.ShoeColor = new Color(0.13f, 0.10f, 0.08f);
+                    w.RolledSleeves = true; w.HasPocketFlaps = true;
                     break;
 
                 case WardrobeStyle.HeshamDetaineeShirt:
-                    w.HeightScale = 1.00f;
-                    w.ShoulderWidthScale = 1.00f;
-                    w.OuterColor = new Color(0.70f, 0.71f, 0.72f);
-                    w.CuffColor = new Color(0.15f, 0.17f, 0.21f); // Distinct dark cuff & collar band!
+                    w.HeightScale = 1.00f; w.ShoulderWidthScale = 0.99f; w.TorsoBulk = 0.97f;
+                    w.OuterColor = new Color(0.66f, 0.67f, 0.68f);
+                    w.CollarColor = new Color(0.16f, 0.18f, 0.22f); // Contrasting dark collar band
+                    w.CuffColor = new Color(0.14f, 0.16f, 0.20f);   // Contrasting dark cuff
                     w.InnerShirtColor = new Color(0.24f, 0.25f, 0.27f);
-                    w.TrousersColor = new Color(0.22f, 0.22f, 0.23f);
+                    w.TrousersColor = new Color(0.21f, 0.21f, 0.22f);
                     w.ShoeColor = new Color(0.16f, 0.16f, 0.17f);
+                    w.UntuckedShirt = true;
                     break;
 
                 case WardrobeStyle.EssmatCharcoalHoodie:
                     w.HeightScale = 1.00f;
                     w.OuterColor = new Color(0.19f, 0.20f, 0.22f);
+                    w.CollarColor = new Color(0.15f, 0.16f, 0.18f);
                     w.CuffColor = new Color(0.14f, 0.15f, 0.17f);
                     w.TrousersColor = new Color(0.16f, 0.21f, 0.28f);
                     break;
@@ -108,38 +128,93 @@ namespace Harameya.Cast
                 case WardrobeStyle.FathallahTealJacket:
                     w.HeightScale = 1.01f;
                     w.OuterColor = new Color(0.15f, 0.35f, 0.37f);
-                    w.CuffColor = new Color(0.11f, 0.26f, 0.28f);
+                    w.CollarColor = new Color(0.12f, 0.27f, 0.29f);
+                    w.CuffColor = new Color(0.11f, 0.25f, 0.27f);
                     w.TrousersColor = new Color(0.17f, 0.17f, 0.19f);
                     w.OpenCollarJacket = true;
                     break;
 
                 case WardrobeStyle.WageehCreamJacket:
                     w.HeightScale = 0.99f;
-                    w.OuterColor = new Color(0.74f, 0.70f, 0.63f);
-                    w.CuffColor = new Color(0.62f, 0.58f, 0.51f);
+                    w.OuterColor = new Color(0.73f, 0.69f, 0.62f);
+                    w.CollarColor = new Color(0.62f, 0.58f, 0.52f);
+                    w.CuffColor = new Color(0.60f, 0.56f, 0.50f);
                     w.InnerShirtColor = new Color(0.82f, 0.80f, 0.76f);
                     w.TrousersColor = new Color(0.18f, 0.18f, 0.20f);
                     w.OpenCollarJacket = true;
                     break;
 
                 case WardrobeStyle.GuardUniform:
-                    w.HeightScale = 1.01f;
-                    w.ShoulderWidthScale = 1.05f;
+                    w.HeightScale = 1.01f; w.ShoulderWidthScale = 1.06f; w.TorsoBulk = 1.06f;
                     w.OuterColor = new Color(0.13f, 0.18f, 0.26f);
+                    w.CollarColor = new Color(0.10f, 0.14f, 0.21f);
                     w.CuffColor = new Color(0.10f, 0.14f, 0.20f);
                     w.InnerShirtColor = new Color(0.72f, 0.74f, 0.78f);
                     w.TrousersColor = new Color(0.10f, 0.13f, 0.18f);
                     w.ShoeColor = new Color(0.08f, 0.08f, 0.09f);
-                    w.HasEpaulets = true;
+                    w.HasEpaulets = true; w.HasPocketFlaps = true;
+                    break;
+
+                case WardrobeStyle.CivilianMillWorker:
+                    w.HeightScale = 0.99f; w.ShoulderWidthScale = 1.02f;
+                    w.OuterColor = new Color(0.24f, 0.30f, 0.37f);
+                    w.CollarColor = new Color(0.18f, 0.23f, 0.29f);
+                    w.CuffColor = new Color(0.18f, 0.23f, 0.28f);
+                    w.TrousersColor = new Color(0.19f, 0.23f, 0.28f);
+                    w.ShoeColor = new Color(0.14f, 0.11f, 0.09f);
                     w.HasPocketFlaps = true;
                     break;
 
+                case WardrobeStyle.CivilianMarketVendor:
+                    w.HeightScale = 0.98f; w.TorsoBulk = 1.06f;
+                    w.OuterColor = new Color(0.66f, 0.63f, 0.57f);
+                    w.CollarColor = new Color(0.56f, 0.53f, 0.48f);
+                    w.CuffColor = new Color(0.54f, 0.50f, 0.44f);
+                    w.TrousersColor = new Color(0.20f, 0.19f, 0.18f);
+                    w.RolledSleeves = true;
+                    w.HasVestOverlay = true;
+                    w.VestColor = new Color(0.46f, 0.32f, 0.19f); // Market apron-vest
+                    break;
+
+                case WardrobeStyle.CivilianCommuter:
                 case WardrobeStyle.CivilianCasual:
-                    w.HeightScale = 0.99f;
-                    w.OuterColor = new Color(0.32f, 0.35f, 0.26f);
-                    w.CuffColor = new Color(0.25f, 0.27f, 0.20f);
-                    w.TrousersColor = new Color(0.24f, 0.23f, 0.21f);
+                    w.HeightScale = 1.00f;
+                    w.OuterColor = new Color(0.28f, 0.31f, 0.24f);
+                    w.CollarColor = new Color(0.22f, 0.24f, 0.18f);
+                    w.CuffColor = new Color(0.20f, 0.22f, 0.17f);
+                    w.InnerShirtColor = new Color(0.64f, 0.62f, 0.56f);
+                    w.TrousersColor = new Color(0.21f, 0.21f, 0.22f);
                     w.OpenCollarJacket = true;
+                    break;
+
+                case WardrobeStyle.CivilianDriver:
+                    w.HeightScale = 1.01f; w.TorsoBulk = 1.07f;
+                    w.OuterColor = new Color(0.44f, 0.25f, 0.20f);
+                    w.CollarColor = new Color(0.35f, 0.19f, 0.15f);
+                    w.CuffColor = new Color(0.36f, 0.20f, 0.16f);
+                    w.InnerShirtColor = new Color(0.76f, 0.74f, 0.70f);
+                    w.TrousersColor = new Color(0.16f, 0.17f, 0.19f);
+                    w.RolledSleeves = true; w.HasPocketFlaps = true;
+                    break;
+
+                case WardrobeStyle.CivilianDockLoader:
+                    w.HeightScale = 1.03f; w.ShoulderWidthScale = 1.08f; w.TorsoBulk = 1.10f;
+                    w.OuterColor = new Color(0.34f, 0.33f, 0.30f);
+                    w.CollarColor = new Color(0.24f, 0.24f, 0.22f);
+                    w.CuffColor = new Color(0.26f, 0.25f, 0.23f);
+                    w.TrousersColor = new Color(0.24f, 0.22f, 0.18f);
+                    w.HasVestOverlay = true;
+                    w.VestColor = new Color(0.16f, 0.21f, 0.28f); // Utility dock vest
+                    break;
+
+                case WardrobeStyle.CivilianElderResident:
+                    w.HeightScale = 0.96f; w.ShoulderWidthScale = 0.96f; w.TorsoBulk = 1.04f;
+                    w.OuterColor = new Color(0.42f, 0.38f, 0.32f);
+                    w.CollarColor = new Color(0.33f, 0.29f, 0.24f);
+                    w.CuffColor = new Color(0.34f, 0.30f, 0.25f);
+                    w.InnerShirtColor = new Color(0.74f, 0.72f, 0.68f);
+                    w.TrousersColor = new Color(0.18f, 0.17f, 0.16f);
+                    w.OpenCollarJacket = true; w.LongCoatHem = true;
                     break;
             }
             return w;
@@ -147,25 +222,25 @@ namespace Harameya.Cast
     }
 
     /// <summary>
-    /// Builds continuous, anatomically proportioned, dual-bone-weighted SkinnedMeshRenderer body meshes
-    /// with 2006 Egyptian wardrobe silhouettes, articulated 5-finger hands, First-Person jacketed arms,
-    /// and original fictional NPC heads (for Guards and Civilians).
+    /// Phase 2 Anatomical Full-Body, FP Arms & Fictional Head Skinned Mesh Builder.
+    /// Fixes Phase 1 shoulder horns, smooth tube sleeves, narrow ankles, boxy shoes, and mitten hands.
+    /// Computes smooth vertex normals + tangents for CastCharacterLit normal/wear maps.
     /// </summary>
     public static class CastBodyMeshBuilder
     {
         private class SkinnedBuilder
         {
-            public readonly List<Vector3> Verts = new List<Vector3>(2048);
-            public readonly List<Vector3> Normals = new List<Vector3>(2048);
-            public readonly List<Vector2> UVs = new List<Vector2>(2048);
-            public readonly List<Color> Colors = new List<Color>(2048);
-            public readonly List<BoneWeight> Weights = new List<BoneWeight>(2048);
-            public readonly List<int> Tris = new List<int>(6144);
+            public readonly List<Vector3> Verts = new List<Vector3>(3072);
+            public readonly List<Vector3> Normals = new List<Vector3>(3072);
+            public readonly List<Vector2> UVs = new List<Vector2>(3072);
+            public readonly List<Color> Colors = new List<Color>(3072);
+            public readonly List<BoneWeight> Weights = new List<BoneWeight>(3072);
+            public readonly List<int> Tris = new List<int>(9216);
 
             public void AddLoftTube(
                 Vector3[] centers, Vector2[] radii, int[] boneA, int[] boneB, float[] blendB,
-                Color[] ringColors, int segs = 16, float vScale = 2.0f, bool capStart = true, bool capEnd = true,
-                float[] creaseAmp = null, System.Func<int, float, Vector3, Color, Color> colorMod = null)
+                Color[] ringColors, int segs = 18, float vScale = 2.2f, bool capStart = true, bool capEnd = true,
+                float[] creaseAmp = null, Func<int, float, Vector3, Color, Color> colorMod = null)
             {
                 int nRings = centers.Length;
                 int baseV = Verts.Count;
@@ -199,16 +274,16 @@ namespace Harameya.Cast
                         float ang = u * Mathf.PI * 2f;
                         float ca = Mathf.Cos(ang);
                         float sa = Mathf.Sin(ang);
-                        float dr = 1f + crease * Mathf.Sin(ang * 3f + r * 0.9f);
+                        float dr = 1f + crease * (Mathf.Sin(ang * 3f + r * 1.15f) * 0.65f + Mathf.Cos(ang * 5f - r * 0.7f) * 0.35f);
 
                         Vector3 radial = right * (ca * radii[r].x * dr) + fwd * (sa * radii[r].y * dr);
                         Vector3 p = centers[r] + radial;
                         Vector3 n = (right * (ca / Mathf.Max(radii[r].x, 0.005f)) + fwd * (sa / Mathf.Max(radii[r].y, 0.005f))).normalized;
 
-                        float shade = 0.92f + 0.08f * sa + 0.04f * Mathf.Sin(ang * 3f + r);
+                        float shade = 0.91f + 0.08f * sa + 0.04f * Mathf.Sin(ang * 3f + r);
                         Color baseC = colorMod != null ? colorMod(r, ang, p, ringColors[r]) : ringColors[r];
                         Color c = baseC * shade;
-                        c.a = 1f;
+                        c.a = 0f; // 0 = no ear transmission on clothing/body
 
                         Verts.Add(p);
                         Normals.Add(n);
@@ -227,11 +302,6 @@ namespace Harameya.Cast
                         int b = a + 1;
                         int c = a + stride;
                         int d = c + 1;
-                        // Determine winding automatically against outward normal!
-                        Vector3 e1 = Verts[c] - Verts[a];
-                        Vector3 e2 = Verts[b] - Verts[a];
-                        // Unity front-face CW => cross(e1, e2) points outward? Check cross(b-a, c-a):
-                        // In Unity LH: cross(edge1, edge2) points along front normal for CW triangle (a, b, c)!
                         if (Vector3.Dot(Vector3.Cross(Verts[b] - Verts[a], Verts[c] - Verts[a]), Normals[a]) >= 0f)
                         {
                             Tris.Add(a); Tris.Add(b); Tris.Add(c);
@@ -255,7 +325,8 @@ namespace Harameya.Cast
                 Verts.Add(center);
                 Normals.Add(normal);
                 UVs.Add(new Vector2(0.5f, 0.5f));
-                Colors.Add(col * 0.86f);
+                Color cc = col * 0.85f; cc.a = 0f;
+                Colors.Add(cc);
                 Weights.Add(new BoneWeight { boneIndex0 = boneIdx, weight0 = 1f });
 
                 for (int s = 0; s < segs; s++)
@@ -280,6 +351,7 @@ namespace Harameya.Cast
                 Vector3[] faceU = { Vector3.right, Vector3.left, Vector3.back, Vector3.forward, Vector3.right, Vector3.right };
                 Vector3[] faceV = { Vector3.up, Vector3.up, Vector3.up, Vector3.up, Vector3.forward, Vector3.back };
                 var bw = new BoneWeight { boneIndex0 = boneIdx, weight0 = 1f };
+                col.a = 0f;
 
                 for (int f = 0; f < 6; f++)
                 {
@@ -331,115 +403,148 @@ namespace Harameya.Cast
 
                 var bindposes = new Matrix4x4[bones.Length];
                 for (int i = 0; i < bones.Length; i++)
-                {
                     bindposes[i] = bones[i].worldToLocalMatrix * root.localToWorldMatrix;
-                }
                 mesh.bindposes = bindposes;
+                mesh.RecalculateTangents();
                 mesh.RecalculateBounds();
                 return mesh;
             }
         }
 
-        /// <summary>
-        /// Build a complete skinned full-body 2006 Egyptian wardrobe mesh bound to the given CastSkeleton.
-        /// </summary>
         public static Mesh BuildBodyMesh(string name, CastSkeleton sk, WardrobeSpec spec)
         {
             sk.ResetToBindPose();
             var b = new SkinnedBuilder();
             float s = spec.HeightScale;
             float sw = spec.ShoulderWidthScale;
+            float tb = spec.TorsoBulk;
 
-            // Bone indices match CastSkeleton.GetBoneArray():
-            // 0:Hips 1:Spine 2:Chest 3:Neck 4:Head
-            // 5:ClavL 6:UpArmL 7:ForeL 8:HandL 9:ThmL 10:IdxL 11:MidL 12:RPL
-            // 13:ClavR 14:UpArmR 15:ForeR 16:HandR 17:ThmR 18:IdxR 19:MidR 20:RPR
-            // 21:ThighL 22:ShinL 23:FootL 24:ToeL 25:ThighR 26:ShinR 27:FootR 28:ToeR
-
-            // 1. CONTINUOUS TORSO + PELVIS + COLLAR (Hips -> Spine -> Chest -> Neck base)
             Color outer = spec.OuterColor;
             Color inner = spec.InnerShirtColor;
             Color trousers = spec.TrousersColor;
             Color belt = spec.BeltColor;
-            Color collarCol = spec.Style == WardrobeStyle.HeshamDetaineeShirt ? spec.CuffColor : outer * 0.92f;
+            Color collarCol = spec.CollarColor.a > 0.01f ? spec.CollarColor : outer * 0.88f;
 
+            // 1. CONTINUOUS SCULPTED TORSO + PELVIS + RIBBED HEM / COAT HEM + FOLDED COLLAR
+            float hemY = spec.LongCoatHem ? 0.88f : spec.UntuckedShirt ? 0.94f : 1.015f;
             var torsoCenters = new[]
             {
-                new Vector3(0f, 0.86f * s, 0f),
-                new Vector3(0f, 0.93f * s, 0f),
-                new Vector3(0f, 0.99f * s, 0f),
-                new Vector3(0f, 1.04f * s, 0.005f * s),
-                new Vector3(0f, 1.14f * s, 0.008f * s),
-                new Vector3(0f, 1.26f * s, 0.010f * s),
-                new Vector3(0f, 1.38f * s, 0.008f * s),
-                new Vector3(0f, 1.46f * s, 0.006f * s),
-                new Vector3(0f, 1.505f * s, 0.008f * s),
-                new Vector3(0f, 1.535f * s, 0.010f * s),
+                new Vector3(0f, 0.84f * s, 0f),
+                new Vector3(0f, 0.92f * s, 0f),
+                new Vector3(0f, 0.985f * s, 0.002f * s),
+                new Vector3(0f, 1.035f * s, 0.006f * s),
+                new Vector3(0f, 1.135f * s, 0.010f * s),
+                new Vector3(0f, 1.255f * s, 0.012f * s),
+                new Vector3(0f, 1.375f * s, 0.009f * s),
+                new Vector3(0f, 1.455f * s, 0.006f * s),
+                new Vector3(0f, 1.495f * s, 0.006f * s), // Collar base / yoke
+                new Vector3(0f, 1.535f * s, 0.009f * s), // Turned-up collar rim
+                new Vector3(0f, 1.515f * s, 0.008f * s), // Inner collar tuck around neck!
             };
+            float hemFlare = spec.LongCoatHem ? 1.10f : spec.UntuckedShirt ? 1.05f : 1.00f;
             var torsoRadii = new[]
             {
-                new Vector2(0.165f * s, 0.115f * s),
-                new Vector2(0.175f * s, 0.122f * s),
-                new Vector2(0.168f * s, 0.118f * s), // Belt line
-                new Vector2(0.178f * s, 0.128f * s), // Jacket hem
-                new Vector2(0.184f * s * sw, 0.132f * s),
-                new Vector2(0.198f * s * sw, 0.140f * s), // Ribcage
-                new Vector2(0.215f * s * sw, 0.136f * s), // Upper chest
-                new Vector2(0.185f * s * sw, 0.118f * s), // Shoulders/traps
-                new Vector2(0.088f * s, 0.086f * s),      // Collar rim
-                new Vector2(0.066f * s, 0.068f * s),      // Collar inner tuck
+                new Vector2(0.168f * s * tb, 0.118f * s * tb),
+                new Vector2(0.180f * s * tb * hemFlare, 0.128f * s * tb * hemFlare),
+                new Vector2(0.172f * s * tb * hemFlare, 0.122f * s * tb * hemFlare),
+                new Vector2(0.185f * s * tb, 0.132f * s * tb),
+                new Vector2(0.188f * s * sw, 0.134f * s * tb),
+                new Vector2(0.204f * s * sw, 0.142f * s * tb),
+                new Vector2(0.218f * s * sw, 0.138f * s * tb),
+                new Vector2(0.178f * s * sw, 0.114f * s), // Natural sloped traps (NO wide shelf!)
+                new Vector2(0.098f * s, 0.094f * s),      // Collar outer fold
+                new Vector2(0.088f * s, 0.086f * s),      // Collar lip
+                new Vector2(0.062f * s, 0.064f * s),      // Inner tuck around skin neck
             };
-            var torsoBA = new[] { 0, 0, 0, 1, 1, 2, 2, 2, 2, 3 };
-            var torsoBB = new[] { 0, 0, 1, 1, 2, 2, 2, 3, 3, 3 };
-            var torsoW = new[] { 0f, 0f, 0.35f, 0.15f, 0.45f, 0.0f, 0.0f, 0.25f, 0.65f, 0.90f };
+            var torsoBA = new[] { 0, 0, 0, 1, 1, 2, 2, 2, 2, 2, 3 };
+            var torsoBB = new[] { 0, 0, 1, 1, 2, 2, 2, 2, 3, 3, 3 };
+            var torsoW = new[] { 0f, 0f, 0.30f, 0.15f, 0.45f, 0.0f, 0.0f, 0.10f, 0.30f, 0.40f, 0.80f };
+            Color r1Col = spec.LongCoatHem ? outer * 0.90f : trousers * 1.02f;
+            Color r2Col = (spec.LongCoatHem || spec.UntuckedShirt) ? outer * 0.86f : belt;
+            Color r3Col = spec.OpenCollarJacket ? spec.CuffColor : outer * 0.90f; // Ribbed jacket waist hem
             var torsoC = new[]
             {
-                trousers, trousers * 1.03f, belt, outer * 0.88f, outer, outer * 1.04f, outer * 1.02f, outer * 0.96f, collarCol, collarCol * 0.82f
+                trousers, r1Col, r2Col, r3Col, outer, outer * 1.04f, outer * 1.02f, outer * 0.96f, collarCol, collarCol * 0.94f, collarCol * 0.72f
             };
-            var torsoCrease = new[] { 0f, 0.01f, 0f, 0.025f, 0.02f, 0.018f, 0.012f, 0.008f, 0f, 0f };
-            // Paint open jacket inner-shirt V, lapels, zipper/placket directly on torso mesh (ZERO z-fighting!)
-            b.AddLoftTube(torsoCenters, torsoRadii, torsoBA, torsoBB, torsoW, torsoC, 24, 2.5f, true, false, torsoCrease,
+            var torsoCrease = new[] { 0f, 0.015f, 0.01f, 0.030f, 0.028f, 0.022f, 0.015f, 0.010f, 0.008f, 0f, 0f };
+
+            b.AddLoftTube(torsoCenters, torsoRadii, torsoBA, torsoBB, torsoW, torsoC, 24, 2.8f, true, false, torsoCrease,
                 (ring, ang, p, baseC) =>
                 {
-                    if (ring < 3 || ring > 8 || p.z < 0.02f) return baseC;
+                    if (ring < 2 || ring > 9) return baseC;
+                    // Optional vest overlay (Market Vendor / Dock Loader)
+                    if (spec.HasVestOverlay && ring >= 2 && ring <= 8)
+                    {
+                        bool centerOpen = p.z > 0.04f && Mathf.Abs(p.x) < 0.035f * s;
+                        if (!centerOpen) baseC = spec.VestColor;
+                    }
+                    if (p.z < 0.02f) return baseC;
                     float ax = Mathf.Abs(p.x);
-                    if (spec.OpenCollarJacket)
+                    if (spec.OpenCollarJacket && ring >= 3)
                     {
-                        float vHalfW = Mathf.Lerp(0.022f, 0.052f, Mathf.InverseLerp(3f, 8f, ring)) * s;
+                        float vHalfW = Mathf.Lerp(0.020f, 0.052f, Mathf.InverseLerp(3f, 8f, ring)) * s;
                         if (ax < vHalfW) return inner;
-                        if (ax < vHalfW + 0.024f * s) return outer * 0.80f; // Crisp jacket lapel/zipper edge
+                        // Zipper tape & stitched jacket facing
+                        if (ax < vHalfW + 0.010f * s) return new Color(0.28f, 0.27f, 0.26f);
+                        if (ax < vHalfW + 0.026f * s) return outer * 0.80f;
                     }
-                    else
+                    else if (ring >= 3)
                     {
-                        if (ring >= 7 && ax < 0.032f * s) return inner; // Open top button undershirt
-                        if (ax < 0.015f * s) return outer * 0.84f;       // Clean shirt button placket
+                        if (ring >= 7 && ax < 0.034f * s) return inner;
+                        if (ax < 0.014f * s) return outer * 0.82f; // Shirt button placket
                     }
+                    // Subtle side seam shading
+                    if (Mathf.Abs(p.z) < 0.018f && ring >= 3 && ring <= 7) baseC *= 0.90f;
                     return baseC;
                 });
 
-            // Chest pocket flaps placed cleanly proud of the chest wall (no z-fighting)
+            // Stitched chest pocket flaps cleanly flush outside chest wall
             if (spec.HasPocketFlaps)
             {
-                b.AddBox(new Vector3(-0.095f * s * sw, 1.30f * s, 0.139f * s), new Vector3(0.068f * s, 0.076f * s, 0.012f * s), 2, outer * 0.88f);
-                b.AddBox(new Vector3(0.095f * s * sw, 1.30f * s, 0.139f * s), new Vector3(0.068f * s, 0.076f * s, 0.012f * s), 2, outer * 0.88f);
+                b.AddBox(new Vector3(-0.092f * s * sw, 1.30f * s, 0.140f * s * tb), new Vector3(0.066f * s, 0.072f * s, 0.010f * s), 2, outer * 0.86f);
+                b.AddBox(new Vector3(0.092f * s * sw, 1.30f * s, 0.140f * s * tb), new Vector3(0.066f * s, 0.072f * s, 0.010f * s), 2, outer * 0.86f);
+                // Pocket flap top ridge
+                b.AddBox(new Vector3(-0.092f * s * sw, 1.330f * s, 0.145f * s * tb), new Vector3(0.068f * s, 0.018f * s, 0.008f * s), 2, outer * 0.78f);
+                b.AddBox(new Vector3(0.092f * s * sw, 1.330f * s, 0.145f * s * tb), new Vector3(0.068f * s, 0.018f * s, 0.008f * s), 2, outer * 0.78f);
             }
 
-            // Guard shoulder epaulets & badge
             if (spec.HasEpaulets)
             {
-                b.AddBox(new Vector3(-0.140f * s * sw, 1.452f * s, 0.008f * s), new Vector3(0.088f * s, 0.012f * s, 0.038f * s), 5, new Color(0.18f, 0.24f, 0.34f));
-                b.AddBox(new Vector3(0.140f * s * sw, 1.452f * s, 0.008f * s), new Vector3(0.088f * s, 0.012f * s, 0.038f * s), 13, new Color(0.18f, 0.24f, 0.34f));
-                b.AddBox(new Vector3(-0.095f * s * sw, 1.352f * s, 0.146f * s), new Vector3(0.030f * s, 0.036f * s, 0.008f * s), 2, new Color(0.84f, 0.70f, 0.26f));
+                b.AddBox(new Vector3(-0.132f * s * sw, 1.448f * s, 0.008f * s), new Vector3(0.082f * s, 0.011f * s, 0.036f * s), 2, new Color(0.18f, 0.24f, 0.34f));
+                b.AddBox(new Vector3(0.132f * s * sw, 1.448f * s, 0.008f * s), new Vector3(0.082f * s, 0.011f * s, 0.036f * s), 2, new Color(0.18f, 0.24f, 0.34f));
+                b.AddBox(new Vector3(-0.092f * s * sw, 1.352f * s, 0.147f * s * tb), new Vector3(0.030f * s, 0.036f * s, 0.008f * s), 2, new Color(0.84f, 0.70f, 0.26f));
             }
 
-            // Belt buckle
-            b.AddBox(new Vector3(0f, 0.99f * s, 0.123f * s), new Vector3(0.052f * s, 0.038f * s, 0.016f * s), 0, new Color(0.58f, 0.54f, 0.44f));
+            if (!spec.LongCoatHem && !spec.UntuckedShirt)
+                b.AddBox(new Vector3(0f, 0.985f * s, 0.126f * s * tb), new Vector3(0.048f * s, 0.034f * s, 0.014f * s), 0, new Color(0.56f, 0.52f, 0.42f));
 
-            // 2. BOTH ARMS + SLEEVES + CUFFS + ARTICULATED 5-FINGER HANDS
+            // 1b. SOLID ANATOMICAL SKIN NECK COLUMN (bridges collar interior seamlessly into skull base from every angle!)
+            Color neckSkin = spec.SkinColor;
+            var neckC = new[]
+            {
+                new Vector3(0f, 1.465f * s, 0.008f * s),
+                new Vector3(0f, 1.520f * s, 0.010f * s),
+                new Vector3(0f, 1.575f * s, 0.014f * s),
+                new Vector3(0f, 1.630f * s, 0.018f * s),
+            };
+            var neckR = new[]
+            {
+                new Vector2(0.062f * s, 0.064f * s),
+                new Vector2(0.056f * s, 0.058f * s),
+                new Vector2(0.054f * s, 0.058f * s),
+                new Vector2(0.058f * s, 0.066f * s),
+            };
+            var neckBA = new[] { 2, 3, 3, 4 };
+            var neckBB = new[] { 3, 3, 4, 4 };
+            var neckW = new[] { 0.45f, 0.0f, 0.55f, 0.0f };
+            var neckCols = new[] { neckSkin * 0.78f, neckSkin * 0.88f, neckSkin * 0.94f, neckSkin * 0.90f };
+            b.AddLoftTube(neckC, neckR, neckBA, neckBB, neckW, neckCols, 14, 2.0f, true, true);
+
+            // 2. BOTH ARMS + NATURAL DELTOID DOMES + ELBOW CREASES + CUFFS + SCULPTED 5-FINGER HANDS
             BuildArm(b, sk, spec, true);
             BuildArm(b, sk, spec, false);
 
-            // 3. BOTH LEGS + TROUSERS + 2006 FOOTWEAR (exact sole at y = 0.000!)
+            // 3. BOTH LEGS + KNEE CREASES + TROUSER BREAKS + SCULPTED 2006 FOOTWEAR (y = 0.000)
             BuildLeg(b, sk, spec, true);
             BuildLeg(b, sk, spec, false);
 
@@ -450,6 +555,7 @@ namespace Harameya.Cast
         {
             float s = spec.HeightScale;
             float side = isLeft ? -1f : 1f;
+            int chest = 2;
             int clav = isLeft ? 5 : 13;
             int upper = isLeft ? 6 : 14;
             int fore = isLeft ? 7 : 15;
@@ -459,81 +565,118 @@ namespace Harameya.Cast
             int mid = isLeft ? 11 : 19;
             int rp = isLeft ? 12 : 20;
 
-            Vector3 pSh = (isLeft ? sk.UpperArmL : sk.UpperArmR).position;
-            Vector3 pEl = (isLeft ? sk.ForearmL : sk.ForearmR).position;
-            Vector3 pWr = (isLeft ? sk.HandL : sk.HandR).position;
-
-            // Convert world positions back to skeleton root local space
-            pSh = sk.transform.InverseTransformPoint(pSh);
-            pEl = sk.transform.InverseTransformPoint(pEl);
-            pWr = sk.transform.InverseTransformPoint(pWr);
+            Vector3 pSh = sk.transform.InverseTransformPoint((isLeft ? sk.UpperArmL : sk.UpperArmR).position);
+            Vector3 pEl = sk.transform.InverseTransformPoint((isLeft ? sk.ForearmL : sk.ForearmR).position);
+            Vector3 pWr = sk.transform.InverseTransformPoint((isLeft ? sk.HandL : sk.HandR).position);
 
             Color sleeve = spec.OuterColor;
             Color cuff = spec.CuffColor;
             Color skin = spec.SkinColor;
 
-            // Smooth human deltoid curve tucked naturally below trapezius slope (zero pointy armor pads!)
+            // Smooth anatomical deltoid dome tucked cleanly inside shoulder socket — ZERO pointy shoulder horns!
             var c = new[]
             {
-                pSh + new Vector3(-side * 0.038f * s, -0.012f * s, 0f),
-                pSh + new Vector3(-side * 0.006f * s, -0.022f * s, 0f),
-                Vector3.Lerp(pSh, pEl, 0.35f),
-                Vector3.Lerp(pSh, pEl, 0.78f),
+                pSh + new Vector3(-side * 0.045f * s, -0.022f * s, 0f), // Deep inside shoulder socket
+                pSh + new Vector3(-side * 0.014f * s, -0.020f * s, 0f), // Rounded deltoid crest
+                Vector3.Lerp(pSh, pEl, 0.24f),
+                Vector3.Lerp(pSh, pEl, 0.62f),
+                Vector3.Lerp(pSh, pEl, 0.90f),
                 pEl,
-                Vector3.Lerp(pEl, pWr, 0.35f),
-                Vector3.Lerp(pEl, pWr, 0.45f),
-                Vector3.Lerp(pEl, pWr, 0.78f),
-                Vector3.Lerp(pEl, pWr, 0.94f),
+                Vector3.Lerp(pEl, pWr, 0.28f),
+                Vector3.Lerp(pEl, pWr, 0.40f), // Rolled sleeve cuff roll (Gomaa / Vendor / Driver)
+                Vector3.Lerp(pEl, pWr, 0.52f),
+                Vector3.Lerp(pEl, pWr, 0.79f), // Long sleeve cuff start
+                Vector3.Lerp(pEl, pWr, 0.93f), // Long sleeve cuff edge
                 pWr,
             };
-            float foreRad = spec.RolledSleeves ? 0.043f : 0.054f;
-            float cuffRad = spec.RolledSleeves ? 0.036f : 0.049f;
+            float foreRad = spec.RolledSleeves ? 0.044f : 0.055f;
+            float cuffRad = spec.RolledSleeves ? 0.036f : 0.051f;
             var r = new[]
             {
-                new Vector2(0.054f * s, 0.062f * s),
-                new Vector2(0.064f * s, 0.068f * s),
-                new Vector2(0.060f * s, 0.062f * s),
+                new Vector2(0.034f * s, 0.042f * s), // Tucked dome apex (never protrudes!)
+                new Vector2(0.056f * s, 0.062f * s),
+                new Vector2(0.062f * s, 0.064f * s),
+                new Vector2(0.056f * s, 0.058f * s),
+                new Vector2(0.051f * s, 0.053f * s),
+                new Vector2(0.052f * s, 0.054f * s), // Elbow fold
                 new Vector2(0.054f * s, 0.056f * s),
-                new Vector2(0.052f * s, 0.054f * s),
-                new Vector2((spec.RolledSleeves ? 0.055f : 0.053f) * s, (spec.RolledSleeves ? 0.057f : 0.055f) * s),
+                new Vector2((spec.RolledSleeves ? 0.059f : 0.054f) * s, (spec.RolledSleeves ? 0.061f : 0.055f) * s),
                 new Vector2(foreRad * s, foreRad * 0.96f * s),
-                new Vector2(cuffRad * s, cuffRad * 0.92f * s),
-                new Vector2((spec.RolledSleeves ? 0.034f : 0.051f) * s, (spec.RolledSleeves ? 0.030f : 0.047f) * s),
-                new Vector2(0.035f * s, 0.028f * s),
+                new Vector2(cuffRad * s, cuffRad * 0.94f * s),
+                new Vector2((spec.RolledSleeves ? 0.035f : 0.052f) * s, (spec.RolledSleeves ? 0.031f : 0.047f) * s),
+                new Vector2(0.035f * s, 0.029f * s), // Natural wrist thickness
             };
-            var ba = new[] { clav, clav, upper, upper, upper, fore, fore, fore, fore, hand };
-            var bb = new[] { upper, upper, upper, fore, fore, fore, fore, fore, hand, hand };
-            var w = new[] { 0.35f, 0.72f, 0.0f, 0.25f, 0.52f, 0.0f, 0.0f, 0.12f, 0.35f, 0.85f };
+            var ba = new[] { chest, clav, upper, upper, upper, upper, fore, fore, fore, fore, fore, hand };
+            var bb = new[] { clav, upper, upper, upper, fore, fore, fore, fore, fore, fore, hand, hand };
+            var w = new[] { 0.30f, 0.55f, 0.0f, 0.0f, 0.25f, 0.52f, 0.0f, 0.0f, 0.0f, 0.12f, 0.35f, 0.85f };
             var cols = new[]
             {
-                sleeve * 0.94f, sleeve, sleeve * 1.02f, sleeve * 0.98f, sleeve * 0.94f,
-                spec.RolledSleeves ? cuff : sleeve,
-                spec.RolledSleeves ? skin : sleeve * 0.96f,
+                sleeve * 0.92f, sleeve * 0.97f, sleeve, sleeve * 1.02f, sleeve * 0.95f, sleeve * 0.92f,
+                sleeve * 0.98f,
+                spec.RolledSleeves ? cuff * 0.90f : sleeve * 0.96f,
+                spec.RolledSleeves ? skin : sleeve * 0.95f,
                 spec.RolledSleeves ? skin : cuff,
-                spec.RolledSleeves ? skin : cuff * 0.88f,
+                spec.RolledSleeves ? skin : cuff * 0.86f,
                 skin
             };
-            b.AddLoftTube(c, r, ba, bb, w, cols, 14, 3.0f, true, true);
+            var armCrease = new[] { 0f, 0.01f, 0.02f, 0.025f, 0.035f, 0.040f, 0.025f, 0.02f, 0.015f, 0.015f, 0f, 0f };
+            b.AddLoftTube(c, r, ba, bb, w, cols, 16, 3.2f, true, true, armCrease);
 
-            // Sculpted Palm
-            b.AddBox(pWr + new Vector3(0f, -0.042f * s, 0.006f * s), new Vector3(0.032f * s, 0.078f * s, 0.076f * s), hand, skin * 0.98f);
-
-            // Articulated fingers (Thumb, Index, Middle, Ring+Pinky)
-            AddFinger(b, pWr + new Vector3(-side * 0.018f * s, -0.028f * s, 0.034f * s), new Vector3(-side * 0.012f * s, -0.052f * s, 0.024f * s), 0.011f * s, thumb, skin);
-            AddFinger(b, pWr + new Vector3(-side * 0.008f * s, -0.076f * s, 0.026f * s), new Vector3(0f, -0.070f * s, 0.004f * s), 0.0095f * s, idx, skin);
-            AddFinger(b, pWr + new Vector3(-side * 0.002f * s, -0.080f * s, 0.006f * s), new Vector3(0f, -0.076f * s, 0f), 0.0095f * s, mid, skin);
-            AddFinger(b, pWr + new Vector3(side * 0.008f * s, -0.075f * s, -0.016f * s), new Vector3(0f, -0.066f * s, -0.004f * s), 0.0135f * s, rp, skin * 0.96f);
+            BuildSculptedHand(b, pWr, s, side, hand, thumb, idx, mid, rp, skin);
         }
 
-        private static void AddFinger(SkinnedBuilder b, Vector3 start, Vector3 delta, float rad, int boneIdx, Color col)
+        private static void BuildSculptedHand(
+            SkinnedBuilder b, Vector3 pWr, float s, float side,
+            int hand, int thumb, int idx, int mid, int rp, Color skin)
         {
-            var c = new[] { start, start + delta * 0.55f, start + delta };
-            var r = new[] { new Vector2(rad, rad), new Vector2(rad * 0.88f, rad * 0.88f), new Vector2(rad * 0.68f, rad * 0.68f) };
-            var ba = new[] { boneIdx, boneIdx, boneIdx };
-            var bb = new[] { boneIdx, boneIdx, boneIdx };
-            var w = new[] { 0f, 0f, 0f };
-            var cols = new[] { col, col * 0.98f, col * 0.94f };
-            b.AddLoftTube(c, r, ba, bb, w, cols, 8, 2.0f, true, true);
+            // Sculpted palm loft (wrist -> palm swell -> knuckle ridge!) — no blocky wooden mittens!
+            var pc = new[]
+            {
+                pWr + new Vector3(0f, 0.004f * s, 0f),
+                pWr + new Vector3(-side * 0.003f * s, -0.026f * s, 0.005f * s),
+                pWr + new Vector3(-side * 0.002f * s, -0.056f * s, 0.006f * s),
+                pWr + new Vector3(0f, -0.078f * s, 0.004f * s),
+            };
+            var pr = new[]
+            {
+                new Vector2(0.020f * s, 0.030f * s),
+                new Vector2(0.021f * s, 0.041f * s), // Thumb-web / thenar pad
+                new Vector2(0.017f * s, 0.042f * s), // Knuckle ridge
+                new Vector2(0.013f * s, 0.038f * s),
+            };
+            var pba = new[] { hand, hand, hand, hand };
+            var pw = new[] { 0f, 0f, 0f, 0f };
+            var pcol = new[] { skin * 0.96f, skin, skin * 1.02f, skin * 0.95f };
+            b.AddLoftTube(pc, pr, pba, pba, pw, pcol, 12, 2.0f, true, true);
+
+            // 5 individually sculpted, tapered fingers with natural anatomical PIP/DIP inward curvature!
+            AddFinger(b, pWr + new Vector3(-side * 0.014f * s, -0.026f * s, 0.034f * s), new Vector3(-side * 0.010f * s, -0.046f * s, 0.020f * s), 0.0105f * s, thumb, skin, -side * 0.009f * s);
+            AddFinger(b, pWr + new Vector3(-side * 0.005f * s, -0.074f * s, 0.029f * s), new Vector3(0f, -0.066f * s, 0.004f * s), 0.0088f * s, idx, skin, -side * 0.011f * s);
+            AddFinger(b, pWr + new Vector3(-side * 0.001f * s, -0.077f * s, 0.010f * s), new Vector3(0f, -0.072f * s, 0f), 0.0090f * s, mid, skin, -side * 0.022f * s);
+            AddFinger(b, pWr + new Vector3(side * 0.003f * s, -0.075f * s, -0.010f * s), new Vector3(0f, -0.066f * s, -0.002f * s), 0.0085f * s, rp, skin * 0.97f, -side * 0.024f * s);
+            AddFinger(b, pWr + new Vector3(side * 0.006f * s, -0.071f * s, -0.028f * s), new Vector3(0f, -0.052f * s, -0.004f * s), 0.0074f * s, rp, skin * 0.95f, -side * 0.022f * s);
+        }
+
+        private static void AddFinger(SkinnedBuilder b, Vector3 start, Vector3 delta, float rad, int boneIdx, Color col, float inwardCurlX)
+        {
+            var c = new[]
+            {
+                start,
+                start + delta * 0.44f + new Vector3(inwardCurlX * 0.22f, 0f, 0f),
+                start + delta * 0.76f + new Vector3(inwardCurlX * 0.62f, 0f, 0f),
+                start + delta * 0.95f + new Vector3(inwardCurlX, 0f, 0f)
+            };
+            var r = new[]
+            {
+                new Vector2(rad, rad * 0.95f),
+                new Vector2(rad * 0.90f, rad * 0.88f),
+                new Vector2(rad * 0.78f, rad * 0.75f),
+                new Vector2(rad * 0.58f, rad * 0.54f),
+            };
+            var ba = new[] { boneIdx, boneIdx, boneIdx, boneIdx };
+            var w = new[] { 0f, 0f, 0f, 0f };
+            var cols = new[] { col * 0.96f, col, col * 0.98f, col * 0.92f };
+            b.AddLoftTube(c, r, ba, ba, w, cols, 8, 2.0f, true, true);
         }
 
         private static void BuildLeg(SkinnedBuilder b, CastSkeleton sk, WardrobeSpec spec, bool isLeft)
@@ -551,51 +694,67 @@ namespace Harameya.Cast
 
             Color tr = spec.TrousersColor;
             Color shoe = spec.ShoeColor;
+            Color sole = spec.SoleColor;
 
+            // Tailored 2006 trousers with thigh fullness, knee crease, calf volume, and realistic ankle trouser break!
             var c = new[]
             {
-                pTh + new Vector3(0f, 0.02f * s, 0f),
+                pTh + new Vector3(0f, 0.025f * s, 0f),
                 Vector3.Lerp(pTh, pKn, 0.25f),
                 Vector3.Lerp(pTh, pKn, 0.68f),
                 pKn,
                 Vector3.Lerp(pKn, pAn, 0.32f),
                 Vector3.Lerp(pKn, pAn, 0.78f),
-                pAn + new Vector3(0f, 0.02f * s, 0f),
+                pAn + new Vector3(0f, 0.032f * s, 0.008f * s), // Trouser break drape over shoe!
+                pAn + new Vector3(0f, -0.005f * s, 0.005f * s),
             };
             var r = new[]
             {
-                new Vector2(0.092f * s, 0.096f * s),
-                new Vector2(0.088f * s, 0.092f * s),
-                new Vector2(0.074f * s, 0.078f * s),
-                new Vector2(0.068f * s, 0.072f * s),
-                new Vector2(0.066f * s, 0.070f * s),
-                new Vector2(0.058f * s, 0.060f * s),
-                new Vector2(0.056f * s, 0.058f * s),
+                new Vector2(0.098f * s, 0.104f * s),
+                new Vector2(0.092f * s, 0.098f * s),
+                new Vector2(0.078f * s, 0.082f * s),
+                new Vector2(0.073f * s, 0.077f * s),
+                new Vector2(0.072f * s, 0.076f * s),
+                new Vector2(0.068f * s, 0.072f * s), // Fuller trouser leg (NO narrow ankles!)
+                new Vector2(0.072f * s, 0.076f * s), // Slight trouser break cuff flare
+                new Vector2(0.060f * s, 0.064f * s),
             };
-            var ba = new[] { hip, thigh, thigh, thigh, shin, shin, shin };
-            var bb = new[] { thigh, thigh, shin, shin, shin, foot, foot };
-            var w = new[] { 0.65f, 0.0f, 0.12f, 0.50f, 0.0f, 0.12f, 0.35f };
-            var cols = new[] { tr * 0.94f, tr, tr * 1.02f, tr * 0.95f, tr, tr * 0.94f, tr * 0.88f };
-            b.AddLoftTube(c, r, ba, bb, w, cols, 14, 2.5f, true, true);
+            var ba = new[] { hip, thigh, thigh, thigh, shin, shin, shin, foot };
+            var bb = new[] { thigh, thigh, shin, shin, shin, foot, foot, foot };
+            var w = new[] { 0.65f, 0.0f, 0.14f, 0.50f, 0.0f, 0.14f, 0.45f, 0.0f };
+            var cols = new[] { tr * 0.94f, tr, tr * 1.03f, tr * 0.93f, tr, tr * 0.95f, tr * 0.88f, tr * 0.80f };
+            var legCrease = new[] { 0f, 0.02f, 0.025f, 0.035f, 0.02f, 0.025f, 0.035f, 0f };
+            b.AddLoftTube(c, r, ba, bb, w, cols, 16, 2.8f, true, true, legCrease);
 
-            // Grounded 2006 boot/sneaker (sole sits precisely at y = 0.000!)
-            float soleY = 0.036f * s;
-            b.AddBox(new Vector3(pAn.x, soleY + 0.015f * s, pAn.z + 0.028f * s), new Vector3(0.096f * s, 0.074f * s, 0.175f * s), foot, shoe);
-            b.AddBox(new Vector3(pAn.x, soleY * 0.85f, pAn.z + 0.135f * s), new Vector3(0.092f * s, 0.056f * s, 0.105f * s), toe, shoe * 1.06f);
-            // Dark rubber sole plate touching y = 0.000
-            b.AddBox(new Vector3(pAn.x, 0.010f * s, pAn.z + 0.065f * s), new Vector3(0.100f * s, 0.020f * s, 0.255f * s), foot, new Color(0.07f, 0.07f, 0.08f));
+            // Sculpted 2006 boot/sneaker (rounded vamp + heel counter + toe cap + contrasting outsole at exact y = 0.000!)
+            var shoeC = new[]
+            {
+                new Vector3(pAn.x, 0.052f * s, pAn.z - 0.058f * s),
+                new Vector3(pAn.x, 0.056f * s, pAn.z + 0.008f * s),
+                new Vector3(pAn.x, 0.044f * s, pAn.z + 0.095f * s),
+                new Vector3(pAn.x, 0.034f * s, pAn.z + 0.172f * s),
+                new Vector3(pAn.x, 0.024f * s, pAn.z + 0.205f * s),
+            };
+            var shoeR = new[]
+            {
+                new Vector2(0.045f * s, 0.038f * s),
+                new Vector2(0.050f * s, 0.042f * s),
+                new Vector2(0.050f * s, 0.032f * s),
+                new Vector2(0.044f * s, 0.024f * s),
+                new Vector2(0.032f * s, 0.015f * s),
+            };
+            var sba = new[] { foot, foot, foot, toe, toe };
+            var sbb = new[] { foot, foot, toe, toe, toe };
+            var sw = new[] { 0f, 0f, 0.35f, 0f, 0f };
+            var scols = new[] { shoe * 0.90f, shoe, shoe * 1.04f, shoe * 0.96f, shoe * 0.88f };
+            b.AddLoftTube(shoeC, shoeR, sba, sbb, sw, scols, 12, 2.5f, true, true);
+
+            // Grounded outsole sitting flush at y = 0.000..0.022
+            b.AddBox(new Vector3(pAn.x, 0.011f * s, pAn.z + 0.068f * s), new Vector3(0.100f * s, 0.022f * s, 0.272f * s), foot, sole);
         }
 
-        /// <summary>
-        /// Build dedicated high-craft First-Person Jacketed Arms mesh (Ziad's weathered dark red jacket sleeves,
-        /// ribbed cuffs, wrists, and articulated 5-finger hands) for Play mode.
-        /// </summary>
-        public static Mesh BuildFirstPersonArmsMesh(
-            string name, Transform root, Transform[] bones, WardrobeSpec spec)
+        public static Mesh BuildFirstPersonArmsMesh(string name, Transform root, Transform[] bones, WardrobeSpec spec)
         {
-            // Bone order for FP arms:
-            // 0:UpperL 1:ForeL 2:HandL 3:ThumbL 4:IndexL 5:MidL 6:RPL
-            // 7:UpperR 8:ForeR 9:HandR 10:ThumbR 11:IndexR 12:MidR 13:RPR
             var b = new SkinnedBuilder();
             BuildFPArm(b, root, bones, spec, true, 0);
             BuildFPArm(b, root, bones, spec, false, 7);
@@ -618,9 +777,10 @@ namespace Harameya.Cast
                 pSh,
                 Vector3.Lerp(pSh, pEl, 0.45f),
                 pEl,
-                Vector3.Lerp(pEl, pWr, 0.42f),
-                Vector3.Lerp(pEl, pWr, 0.78f),
-                Vector3.Lerp(pEl, pWr, 0.91f),
+                Vector3.Lerp(pEl, pWr, 0.38f),
+                Vector3.Lerp(pEl, pWr, 0.72f),
+                Vector3.Lerp(pEl, pWr, 0.83f), // Ribbed jacket cuff start
+                Vector3.Lerp(pEl, pWr, 0.93f), // Ribbed jacket cuff end
                 pWr,
             };
             var r = new[]
@@ -628,30 +788,25 @@ namespace Harameya.Cast
                 new Vector2(0.068f, 0.070f),
                 new Vector2(0.062f, 0.064f),
                 new Vector2(0.056f, 0.058f),
-                new Vector2(0.054f, 0.054f),
-                new Vector2(0.052f, 0.048f),
-                new Vector2(0.047f, 0.042f),
-                new Vector2(0.034f, 0.026f),
+                new Vector2(0.055f, 0.055f),
+                new Vector2(0.054f, 0.051f),
+                new Vector2(0.049f, 0.045f),
+                new Vector2(0.046f, 0.041f),
+                new Vector2(0.034f, 0.027f),
             };
-            var ba = new[] { o + 0, o + 0, o + 0, o + 1, o + 1, o + 1, o + 2 };
-            var bb = new[] { o + 0, o + 0, o + 1, o + 1, o + 1, o + 2, o + 2 };
-            var w = new[] { 0f, 0f, 0.50f, 0f, 0.08f, 0.35f, 0.85f };
-            var cols = new[] { jacket * 0.92f, jacket, jacket * 0.96f, jacket * 1.03f, cuff, cuff * 0.90f, skin };
-            b.AddLoftTube(c, r, ba, bb, w, cols, 16, 3.5f, true, true);
+            var ba = new[] { o + 0, o + 0, o + 0, o + 1, o + 1, o + 1, o + 1, o + 2 };
+            var bb = new[] { o + 0, o + 0, o + 1, o + 1, o + 1, o + 1, o + 2, o + 2 };
+            var w = new[] { 0f, 0f, 0.50f, 0f, 0.05f, 0.12f, 0.38f, 0.85f };
+            var cols = new[] { jacket * 0.90f, jacket, jacket * 0.96f, jacket * 1.04f, jacket * 0.95f, cuff, cuff * 0.86f, skin };
+            var crease = new[] { 0f, 0.02f, 0.035f, 0.025f, 0.02f, 0.015f, 0.01f, 0f };
+            b.AddLoftTube(c, r, ba, bb, w, cols, 18, 3.6f, true, true, crease);
 
-            // Palm + back-of-hand knuckle sculpt
-            b.AddBox(pWr + new Vector3(0f, -0.040f, 0.005f), new Vector3(0.030f, 0.076f, 0.076f), o + 2, skin);
-            AddFinger(b, pWr + new Vector3(-side * 0.018f, -0.026f, 0.034f), new Vector3(-side * 0.012f, -0.054f, 0.026f), 0.011f, o + 3, skin);
-            AddFinger(b, pWr + new Vector3(-side * 0.008f, -0.075f, 0.027f), new Vector3(0f, -0.072f, 0.004f), 0.0095f, o + 4, skin);
-            AddFinger(b, pWr + new Vector3(-side * 0.002f, -0.080f, 0.007f), new Vector3(0f, -0.078f, 0f), 0.0095f, o + 5, skin);
-            AddFinger(b, pWr + new Vector3(side * 0.008f, -0.074f, -0.016f), new Vector3(0f, -0.068f, -0.004f), 0.0135f, o + 6, skin * 0.95f);
+            // Sculpted anatomical 5-finger FP hand!
+            BuildSculptedHand(b, pWr, 1.0f, side, o + 2, o + 3, o + 4, o + 5, o + 6, skin);
         }
 
-        /// <summary>
-        /// Build an original fictional 2006 Egyptian head mesh (for Guards & Civilians — never team scans!)
-        /// with sculpted nose, brow ridge, cheekbones, ears, hair/cap/mustache, and 10 functional BlendShapes.
-        /// </summary>
-        public static Mesh BuildFictionalHeadMesh(string name, Color skin, Color hair, bool isGuardCap, bool hasMustache, int seed)
+        public static Mesh BuildFictionalHeadMesh(
+            string name, Color skin, Color hair, bool isGuardCap, bool hasMustache, int seed, bool elderCap = false)
         {
             var mesh = new Mesh { name = name };
             var verts = new List<Vector3>();
@@ -660,13 +815,13 @@ namespace Harameya.Cast
             var cols = new List<Color>();
             var tris = new List<int>();
 
-            // Sculpted UV-sphere cranium + jaw + nose + brow + ears
             int stacks = 22, slices = 26;
             float browY = 0.082f, eyeY = 0.064f, noseY = 0.036f, mouthY = -0.002f;
+            float jawBroad = 0.94f + (seed % 3) * 0.05f;
 
             for (int i = 0; i <= stacks; i++)
             {
-                float v = (float)i / stacks; // 0 = neck bottom, 1 = crown
+                float v = (float)i / stacks;
                 float phi = (v - 0.5f) * Mathf.PI;
                 float cp = Mathf.Cos(phi);
                 float sp = Mathf.Sin(phi);
@@ -674,67 +829,59 @@ namespace Harameya.Cast
                 for (int j = 0; j <= slices; j++)
                 {
                     float u = (float)j / slices;
-                    float theta = u * Mathf.PI * 2f; // 0 = +Z front
+                    float theta = u * Mathf.PI * 2f;
                     float sx = Mathf.Sin(theta);
                     float cz = Mathf.Cos(theta);
 
-                    float rx = 0.084f;
+                    float rx = 0.083f * jawBroad;
                     float ry = 0.118f;
                     float rz = 0.098f;
-                    // Taper jaw below mouth
                     if (sp < -0.15f)
                     {
                         float jt = Mathf.Clamp01((-sp - 0.15f) / 0.7f);
-                        rx *= Mathf.Lerp(1.0f, 0.72f, jt);
-                        rz *= Mathf.Lerp(1.0f, 0.84f, jt);
+                        rx *= Mathf.Lerp(1.0f, 0.74f, jt);
+                        rz *= Mathf.Lerp(1.0f, 0.85f, jt);
                     }
 
                     Vector3 p = new Vector3(sx * cp * rx, sp * ry + 0.055f, cz * cp * rz);
 
-                    // Sculpt nose bridge & tip
                     float noseW = Mathf.Exp(-Mathf.Pow(p.x / 0.017f, 2f) - Mathf.Pow((p.y - noseY) / 0.025f, 2f)) * Mathf.Clamp01(cz * 2f);
-                    p.z += noseW * 0.022f;
+                    p.z += noseW * 0.023f;
 
-                    // Sculpt brow ridge
                     float browW = Mathf.Exp(-Mathf.Pow((p.y - browY) / 0.014f, 2f) - Mathf.Pow(p.x / 0.058f, 2f)) * Mathf.Clamp01(cz * 2f);
-                    p.z += browW * 0.008f;
+                    p.z += browW * 0.009f;
 
-                    // Sculpt subtle eye socket recess
                     float eyeL = Mathf.Exp(-Mathf.Pow((p.x + 0.031f) / 0.016f, 2f) - Mathf.Pow((p.y - eyeY) / 0.012f, 2f)) * Mathf.Clamp01(cz * 2f);
                     float eyeR = Mathf.Exp(-Mathf.Pow((p.x - 0.031f) / 0.016f, 2f) - Mathf.Pow((p.y - eyeY) / 0.012f, 2f)) * Mathf.Clamp01(cz * 2f);
                     p.z -= (eyeL + eyeR) * 0.007f;
 
-                    // Sculpt lips
                     float lipW = Mathf.Exp(-Mathf.Pow(p.x / 0.024f, 2f) - Mathf.Pow((p.y - mouthY) / 0.009f, 2f)) * Mathf.Clamp01(cz * 2f);
                     p.z += lipW * 0.006f;
 
-                    // Sculpt ears
                     float earL = Mathf.Exp(-Mathf.Pow((p.x + 0.082f) / 0.015f, 2f) - Mathf.Pow((p.y - 0.048f) / 0.026f, 2f) - Mathf.Pow((p.z + 0.008f) / 0.016f, 2f));
                     float earR = Mathf.Exp(-Mathf.Pow((p.x - 0.082f) / 0.015f, 2f) - Mathf.Pow((p.y - 0.048f) / 0.026f, 2f) - Mathf.Pow((p.z + 0.008f) / 0.016f, 2f));
                     p.x += (earR - earL) * 0.014f;
 
-                    // Vertex colors: skin, hair cap, eyes, eyebrows, lips, optional mustache
                     Color col = skin;
                     bool isHairZone = (p.y > 0.118f) || (p.y > 0.055f && p.z < 0.015f) || (p.y > 0.018f && p.z < -0.035f);
                     if (isHairZone)
                     {
-                        col = isGuardCap && p.y > 0.105f ? new Color(0.11f, 0.15f, 0.22f) : hair;
-                        if (isGuardCap && p.y > 0.112f) p += p.normalized * 0.006f;
+                        if (isGuardCap && p.y > 0.105f) { col = new Color(0.11f, 0.15f, 0.22f); p += p.normalized * 0.006f; }
+                        else if (elderCap && p.y > 0.106f) { col = new Color(0.30f, 0.27f, 0.23f); p += p.normalized * 0.005f; }
+                        else col = hair;
                     }
                     else
                     {
-                        // Painted dark irises + brows + lips + optional mustache for expressive fictional faces
                         float irisL = Mathf.Exp(-Mathf.Pow((p.x + 0.031f) / 0.007f, 2f) - Mathf.Pow((p.y - eyeY) / 0.005f, 2f)) * Mathf.Clamp01(cz * 2f);
                         float irisR = Mathf.Exp(-Mathf.Pow((p.x - 0.031f) / 0.007f, 2f) - Mathf.Pow((p.y - eyeY) / 0.005f, 2f)) * Mathf.Clamp01(cz * 2f);
                         float scleraL = Mathf.Exp(-Mathf.Pow((p.x + 0.031f) / 0.013f, 2f) - Mathf.Pow((p.y - eyeY) / 0.006f, 2f)) * Mathf.Clamp01(cz * 2f);
                         float scleraR = Mathf.Exp(-Mathf.Pow((p.x - 0.031f) / 0.013f, 2f) - Mathf.Pow((p.y - eyeY) / 0.006f, 2f)) * Mathf.Clamp01(cz * 2f);
-                        col = Color.Lerp(col, new Color(0.84f, 0.82f, 0.80f), Mathf.Clamp01((scleraL + scleraR) * 0.75f));
+                        col = Color.Lerp(col, new Color(0.86f, 0.84f, 0.82f), Mathf.Clamp01((scleraL + scleraR) * 0.80f));
                         col = Color.Lerp(col, new Color(0.08f, 0.06f, 0.05f), Mathf.Clamp01((irisL + irisR) * 0.95f));
 
                         float brL = Mathf.Exp(-Mathf.Pow((p.x + 0.030f) / 0.018f, 2f) - Mathf.Pow((p.y - browY) / 0.005f, 2f)) * Mathf.Clamp01(cz * 2f);
                         float brR = Mathf.Exp(-Mathf.Pow((p.x - 0.030f) / 0.018f, 2f) - Mathf.Pow((p.y - browY) / 0.005f, 2f)) * Mathf.Clamp01(cz * 2f);
                         col = Color.Lerp(col, hair * 1.15f, Mathf.Clamp01((brL + brR) * 0.85f));
-
                         col = Color.Lerp(col, skin * new Color(0.82f, 0.64f, 0.62f), Mathf.Clamp01(lipW * 0.75f));
 
                         if (hasMustache)
@@ -744,6 +891,8 @@ namespace Harameya.Cast
                         }
                     }
 
+                    // Store ear translucency mask in alpha!
+                    col.a = Mathf.Clamp01(earL + earR);
                     verts.Add(p);
                     norms.Add(p.normalized);
                     uvs.Add(new Vector2(u, v));
@@ -760,24 +909,34 @@ namespace Harameya.Cast
                     int b = a + 1;
                     int c = a + stride;
                     int d = c + 1;
-                    tris.Add(a); tris.Add(c); tris.Add(b);
-                    tris.Add(b); tris.Add(c); tris.Add(d);
+                    // Outward normal test (Unity left-handed CW winding: Cross(b-a, c-a) aligns with outward normal)
+                    Vector3 outN = ((verts[a] + verts[b] + verts[c] + verts[d]) * 0.25f) - new Vector3(0f, 0.055f, 0f);
+                    if (Vector3.Dot(Vector3.Cross(verts[b] - verts[a], verts[c] - verts[a]), outN) >= 0f)
+                    {
+                        tris.Add(a); tris.Add(b); tris.Add(c);
+                        tris.Add(b); tris.Add(d); tris.Add(c);
+                    }
+                    else
+                    {
+                        tris.Add(a); tris.Add(c); tris.Add(b);
+                        tris.Add(b); tris.Add(c); tris.Add(d);
+                    }
                 }
             }
 
-            // Neck stem plugging cleanly into collar
             int nBase = verts.Count;
-            float[] ny = { -0.02f, -0.055f, -0.105f };
+            float[] ny = { -0.02f, -0.058f, -0.108f };
             for (int r = 0; r < ny.Length; r++)
             {
                 for (int s = 0; s <= 16; s++)
                 {
                     float ang = (float)s / 16f * Mathf.PI * 2f;
                     float ca = Mathf.Cos(ang), sa = Mathf.Sin(ang);
-                    verts.Add(new Vector3(ca * 0.052f, ny[r], sa * 0.054f - 0.010f));
+                    verts.Add(new Vector3(ca * 0.054f, ny[r], sa * 0.056f - 0.010f));
                     norms.Add(new Vector3(ca, 0f, sa));
                     uvs.Add(new Vector2((float)s / 16f, (float)r / 2f));
-                    cols.Add(skin * (0.94f - r * 0.08f));
+                    Color nc = skin * (0.94f - r * 0.08f); nc.a = 0f;
+                    cols.Add(nc);
                 }
             }
             for (int r = 0; r < ny.Length - 1; r++)
@@ -788,24 +947,33 @@ namespace Harameya.Cast
                     int b = a + 1;
                     int c = a + 17;
                     int d = c + 1;
-                    tris.Add(a); tris.Add(b); tris.Add(c);
-                    tris.Add(b); tris.Add(d); tris.Add(c);
+                    Vector3 outN = new Vector3(verts[a].x, 0f, verts[a].z + 0.010f);
+                    if (Vector3.Dot(Vector3.Cross(verts[b] - verts[a], verts[c] - verts[a]), outN) >= 0f)
+                    {
+                        tris.Add(a); tris.Add(b); tris.Add(c);
+                        tris.Add(b); tris.Add(d); tris.Add(c);
+                    }
+                    else
+                    {
+                        tris.Add(a); tris.Add(c); tris.Add(b);
+                        tris.Add(b); tris.Add(c); tris.Add(d);
+                    }
                 }
             }
 
-            // Guard cap visor brim if guard
-            if (isGuardCap)
+            if (isGuardCap || elderCap)
             {
                 int vBase = verts.Count;
+                Color brimCol = isGuardCap ? new Color(0.06f, 0.07f, 0.09f, 0f) : new Color(0.24f, 0.21f, 0.18f, 0f);
                 for (int s = 0; s <= 12; s++)
                 {
                     float t = (float)s / 12f;
                     float ang = Mathf.Lerp(-1.05f, 1.05f, t);
                     float sx = Mathf.Sin(ang), cz = Mathf.Cos(ang);
                     verts.Add(new Vector3(sx * 0.085f, 0.114f, cz * 0.095f));
-                    norms.Add(Vector3.up); uvs.Add(Vector2.zero); cols.Add(new Color(0.06f, 0.07f, 0.09f));
+                    norms.Add(Vector3.up); uvs.Add(Vector2.zero); cols.Add(brimCol);
                     verts.Add(new Vector3(sx * 0.092f, 0.102f, cz * 0.145f));
-                    norms.Add(Vector3.up); uvs.Add(Vector2.zero); cols.Add(new Color(0.05f, 0.06f, 0.08f));
+                    norms.Add(Vector3.up); uvs.Add(Vector2.zero); cols.Add(brimCol);
                 }
                 for (int s = 0; s < 12; s++)
                 {
@@ -821,17 +989,16 @@ namespace Harameya.Cast
             mesh.SetColors(cols);
             mesh.SetTriangles(tris, 0);
             mesh.RecalculateNormals();
+            mesh.RecalculateTangents();
             mesh.RecalculateBounds();
 
-            // Bind 1-bone skinning to HeadSocket so SkinnedMeshRenderer & BlendShapes render cleanly in URP
             int vc = verts.Count;
             var nbw = new BoneWeight[vc];
             for (int i = 0; i < vc; i++) nbw[i] = new BoneWeight { boneIndex0 = 0, weight0 = 1f };
             mesh.boneWeights = nbw;
             mesh.bindposes = new[] { Matrix4x4.identity };
 
-            // Add matching 10 BlendShapes so CastFacialPerformance works uniformly on NPCs too!
-            string[] names = { "JawOpen", "MouthWide", "MouthPucker", "MouthFrown", "BrowUp", "BrowFurrow", "BlinkL", "BlinkR", "Squint", "Shout" };
+            string[] names = { "JawOpen", "MouthWide", "MouthPucker", "MouthFrown", "BrowUp", "BrowFurrow", "BlinkL", "BlinkR", "Squint", "Shout", "LipPress" };
             var zeroN = new Vector3[vc];
             foreach (var bname in names)
             {
@@ -845,7 +1012,7 @@ namespace Harameya.Cast
                         if (p.y < mouthY - 0.002f && p.y > -0.065f)
                         {
                             float w = Mathf.Clamp01((mouthY - p.y) / 0.035f) * Mathf.Clamp01((p.z - 0.02f) / 0.06f);
-                            dv[i] = new Vector3(0f, -0.014f * w, -0.003f * w);
+                            dv[i] = new Vector3(0f, -0.011f * w, -0.002f * w);
                         }
                     }
                     else if (bname == "BrowFurrow")
@@ -856,7 +1023,7 @@ namespace Harameya.Cast
                     else if (bname == "BrowUp")
                     {
                         float w = Mathf.Exp(-Mathf.Pow((p.y - browY) / 0.014f, 2f) - Mathf.Pow(p.x / 0.045f, 2f));
-                        dv[i] = new Vector3(0f, 0.007f * w, 0.001f * w);
+                        dv[i] = new Vector3(0f, 0.006f * w, 0.001f * w);
                     }
                 }
                 mesh.AddBlendShapeFrame(bname, 100f, dv, zeroN, zeroN);
@@ -866,4 +1033,3 @@ namespace Harameya.Cast
         }
     }
 }
-
