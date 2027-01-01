@@ -42,7 +42,7 @@ See `Assets/NetworkUnit/NETWORKING.md` for full licensing details.
    - *NAT / CGNAT / Unreachable host*: Direct UDP cannot traverse symmetric NAT or CGNAT automatically; use WireGuard or another authenticated private overlay network.
    - *No microphone*: Automatically drops back to Text only (`Y` nearby, `P` private).
 
-## Verification Evidence (`Logs/Phase3/`)
+## Previous checkout results (historical paths) (`Logs/Phase3/`)
 Built with `CrewQA.Builder.Build` (`Builds/Crew/Crew.exe`, Windows x64 Mono, `CREW_QA`) and checked with `Harameya.Film.Editor.FerryBuild.Check()` (**exit 0**).
 
 | Test Scope | Evidence Path | Key Observed Results |
@@ -55,7 +55,17 @@ Built with `CrewQA.Builder.Build` (`Builds/Crew/Crew.exe`, Windows x64 Mono, `CR
 | Solo campaign regression | `Logs/Phase3/Solo/solo.log` | 100% PASS (`load`, 7 actor scans, `MATCH m 0 deg 0 fov 65`, tools, rescue, checkpoint/restore, vehicle chase/cabin, both endings, replay). |
 | Audio teardown fix | `ProximityVoice.cs` | Destroy `VoiceSink` + `AudioLowPassFilter` before `AudioSource` (eliminated `Can't remove AudioSource` console error). `ResetRoom` resets `known = -1`. |
 
-## Honest Remaining Limitations / Unverified Checks
+## Rebuilt checkout verification
+
+The earlier worktree and its ignored evidence were unavailable at final review. The following results come from fresh Unity 6000.7.1f1 Windows builds in the restored checkout. Builds, QA scripts, screenshots and logs are local only.
+
+- Extract Builds/SecondManifest-Win64.zip as a folder and launch Friends/Crew.exe. The separate release player starts directly in the ledger and excludes CREW_QA. It uses a disposable handoff scene. The base Director still needs its Crew menu integration. Test a transition back to the campaign after integration.
+- Logs/Phase3/Review.html pairs two live players by stage and shows the host route at roughly one sample per second. Action setups, timeout and final signatures were staged. The 53.5 s sprint from market to pier was continuous. The owner and reader must differ at pickup. After a drop either player can carry. The release needs a second participant.
+- Logs/Phase3/crossing, 1080p Low, two processes on the RTX 3060 Laptop, Ryzen 7 5800H. Across 240 market frames, host mean/p95/worst were 5.34/7.17/11.15 ms and guest 4.73/6.91/10.49 ms. Unity allocated 245/244 MB respectively. Host counters reached 95,333 bytes sent and 62,080 received over a roughly 69 s test plus setup. The loopback relay dropped 117 of 3,468 datagrams with peak queue 11. Four socket resets in the disposable relay on intentional disconnect were handled in the subsequent run. Measured ping was 218 ms. First voice arrived 301 ms after the test notice including round trip and cold encoder start. This excludes hardware playback. Opus averaged 1.416 ms per frame over 160 frames. The near burst decoded 80 frames including three concealed losses.
+- Logs/Phase3/final4, 720p, four Windows players after the reconnect spawn correction. All four exited 0 with matching loss and win states, zero sessions and districts left, one original camera and listener each. The guest relay dropped 25 of 790 datagrams. Both late listeners received zero distant voice and zero private chat. Floor and wall rejection, mute, map reset and contested pickup passed. Peak voice queue was four frames, 80 decoded and 25,600 DSP samples consumed. No exception in the four logs.
+- For a remote test verify private routes in both directions, connect two separate machines through the trusted tunnel and repeat the operation. Compare final timers, unplug an armed microphone, test stereo direction while passing a speaker, walk beyond 18 m and reconnect while carrying. Check mixed Arabic punctuation and any new Film/Peers prefabs manually. The current Arabic shaper supports common base letters and digits, with limited mixed-direction text.
+
+## Remaining checks
 - **Real separate physical PCs (LAN / WireGuard WAN)**: Not executed on two physical machines; WAN behavior was verified via local `LoopbackDelay` (`127.0.0.2`, 100–164 ms RTT, jitter, 3.33% packet loss).
 - **Physical microphone live voice test**: Audio path was tested end-to-end through Concentus encode/decode + jitter buffer + `VoiceSink` DSP using generated speech-like non-musical waveforms; no live human mic recording was performed.
 - **GTX 1660 SUPER hardware**: Not physically available; measured on RTX 3060 Laptop GPU (5,994 MB VRAM).
