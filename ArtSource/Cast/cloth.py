@@ -129,3 +129,42 @@ def clip(f,X,phi,snap=.3):
         elif len(p)==4: ex.append(p)
         elif len(p)>=5: ex.append(p[:4]);ex.append([p[0],*p[3:5],p[4]]); ex+=[[p[0],p[i],p[i+1],p[i+1]] for i in range(4,len(p)-1)]
     f=np.vstack([out[0]]+([np.array(ex)] if ex else []));X=np.vstack([X]+([np.array(new)] if new else []));f2,(X,),_=compact(f,X);return f2,X
+
+def mend(v,f,centres,R):
+    """Rebuild a round patch on the front from the surface around it. The anatomy has dense vertex poles at the nipples and navel;
+    uniform smoothing shrinks those less than the cloth beside them and leaves a cone. A thin plate through the ring outside the
+    patch does not care how the vertices are spaced."""
+    from scipy.interpolate import RBFInterpolator
+    v=v.copy();used=np.zeros(len(v),bool);used[np.unique(f)]=True
+    for x,y in centres:
+        d=np.hypot(v[:,0]-x,v[:,1]-y);fr=used&(v[:,2]>.02);r=np.where(fr&(d>R)&(d<R*1.9))[0];i=np.where(fr&(d<R*1.25))[0]
+        if len(r)<12 or not len(i): continue
+        if len(r)>160: r=r[np.linspace(0,len(r)-1,160).astype(int)]
+        z=RBFInterpolator(v[r][:,:2],v[r,2],kernel="thin_plate_spline",smoothing=1e-6,degree=1)(v[i][:,:2]);u=np.clip((R*1.25-d[i])/(R*.35),0,1);v[i,2]+=(z-v[i,2])*u*u*(3-2*u)
+    return v
+def rounded(v,f,centres,R):
+    """Low-pass a fuller curve under cloth: a quartic through the patch, weighted by area instead of by vertex density."""
+    v=v.copy();used=np.zeros(len(v),bool);used[np.unique(f)]=True
+    for x,y in centres:
+        d=np.hypot(v[:,0]-x,v[:,1]-y);i=np.where(used&(v[:,2]>.02)&(d<R*1.25))[0]
+        if len(i)<20: continue
+        a,b=(v[i,0]-x)/R,(v[i,1]-y)/R;A=np.stack([a**p*b**q for p in range(4) for q in range(4-p)],1);cell=np.round(np.stack([a,b],1)*4).astype(int);_,inv,cnt=np.unique(cell,axis=0,return_inverse=True,return_counts=True);w=(1/cnt[inv.ravel()])**.5
+        k,*_=np.linalg.lstsq(A*w[:,None],v[i,2]*w,rcond=None);u=np.clip((R*1.2-d[i])/(R*.55),0,1);v[i,2]+=(A@k-v[i,2])*u*u*(3-2*u)
+    return v
+def tent(h,sel,s,top=1.40,low=.9,amount=1.,drop=.10):
+    """Cloth is not skin. Around the trunk it takes the shortest way, bridging the sternum and the small of the back, and below
+    the fullest point it falls nearly straight instead of following the ribs back in."""
+    from scipy.spatial import ConvexHull
+    h=h.copy();c=np.array([0,-.005*s]);ys=np.arange(low*s,top*s,.015*s);A=np.linspace(-np.pi,np.pi,121)[:-1];D=np.stack([np.sin(A),np.cos(A)],1);R=np.zeros((len(ys),len(A)));t=h[sel]
+    for i,y in enumerate(ys):
+        p=t[abs(t[:,1]-y)<.014*s][:,[0,2]]-c
+        if len(p)<12: R[i]=R[i-1] if i else 0;continue
+        k=p[ConvexHull(p).vertices];n=np.roll(k,-1,0)-k;n=np.stack([n[:,1],-n[:,0]],1);n/=np.linalg.norm(n,axis=1,keepdims=True);b=(n*k).sum(1);g=D@n.T;R[i]=np.where(g>1e-6,b/np.maximum(g,1e-6),9).min(1)
+    chest=int(np.argmin(abs(ys-1.30*s)))
+    for i in range(chest-1,-1,-1): R[i]=np.maximum(R[i],R[i+1]-drop*.015*s)
+    K=np.array([.25,.5,.25]);R=sum(k*np.roll(R,j,1) for j,k in zip((-1,0,1),K));R[1:-1]=.25*R[:-2]+.5*R[1:-1]+.25*R[2:]
+    from scipy.ndimage import map_coordinates
+    a=np.arctan2(t[:,0],t[:,2]-c[1]);r=np.hypot(t[:,0],t[:,2]-c[1]);q=map_coordinates(np.hstack([R,R[:,:1]]),[np.clip((t[:,1]-ys[0])/(ys[1]-ys[0]),0,len(ys)-1),(a+np.pi)/(2*np.pi)*120],order=1)
+    st=lambda a_,b_,x:(lambda u:u*u*(3-2*u))(np.clip((x-a_)/(b_-a_),0,1))
+    w=amount*st(top*s,(top-.06)*s,t[:,1])*(1-st(.10*s,.15*s,abs(t[:,0]))*st(1.26*s,1.33*s,t[:,1]))
+    k=1+(np.maximum(q,r)/np.maximum(r,1e-6)-1)*w;t=t.copy();t[:,0]*=k;t[:,2]=c[1]+(t[:,2]-c[1])*k;h[sel]=t;return h

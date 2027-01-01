@@ -18,10 +18,10 @@ CAST={
   collar=("shirt","#8d7957",COTTON,.9,.050,.020),zip=1,under=("#3f4b3f",COTTON,"crew",.004),
   legs=dict(color="#2c2d30",worn="#4a4a4b",fade=.15,fabric=COTTON,rough=.90,ease=.010,girth=[.084,.074,.070,.068,.074],slack=.03,belt="#1d1a18",seed=15),
   shoes=dict(**SNEAK,color="#c9c4b8",worn="#9a9384",stripe="#2f4a72",fabric=NYLON,rough=.7,solecolor="#b8b1a2",laces=5,lace="#d8d4c8"),pockets="field"),
-"Gomaa":dict(head="Gomaa",s=1.02,sw=1.08,neck=1.12,mix=body(mus=.55,wide=.35,fat=.12,hand=.35),
-  top=dict(color="#4b6a86",worn="#7f9bb0",wear=.5,fabric=COTTON,rough=.90,hem=.915,sleeve=1.30,ease=.014,ease_arm=.014,hang=.94,slack=.03,open=SHIRT,lapel=.003,seed=21),
+"Gomaa":dict(head="Gomaa",s=1.02,sw=1.08,neck=1.12,mix={**body(mus=.55,wide=.35,fat=.12,hand=.35),"buttocks-volume-incr":.9,"hip-scale-horiz-incr":.25},seat=1.45,
+  top=dict(color="#4b6a86",worn="#7f9bb0",wear=.5,fabric=COTTON,rough=.90,hem=.990,sleeve=1.30,ease=.014,ease_arm=.014,slack=.03,open=SHIRT,lapel=.003,seed=21),
   collar=("shirt","#456179",COTTON,.9,.044,.014),buttons="#d8d2c4",roll="#54748f",under=("#c9c4bb",COTTON,"crew",.012),
-  legs=dict(color="#262c36",worn="#414854",fade=.2,fabric=COTTON,rough=.88,ease=.012,girth=[.094,.086,.080,.076,.082],slack=.03,seed=25),
+  legs=dict(color="#262c36",worn="#414854",fade=.2,fabric=COTTON,rough=.88,ease=.012,girth=[.094,.086,.080,.076,.082],slack=.03,seed=25,belt="#3b2a1c",tucked=1,waist=1.030),
   shoes=dict(**BOOT,color="#2a211b",worn="#54463a",fabric=LEATHER,rough=.5,solecolor="#0f0e0d",laces=5,size=1.03),pockets="chest2"),
 "Hesham":dict(head="Hesham",beard=("#6b4a3a",.35),s=1.0,sw=1.0,neck=1.0,mix=body(thin=.18,hand=.05),
   top=dict(color="#9a9c9b",worn="#b9bab7",wear=.3,fabric=COTTON,rough=.92,hem=.885,sleeve=1.90,ease=.017,ease_arm=.016,hang=.95,slack=.04,open=SHIRT,lapel=.003,seed=31,crease=.007,gather=.80),
@@ -57,7 +57,7 @@ def dress(name,dense=1,spec=None):
     if sp.get("collar"): c=sp["collar"];collar(B,c[0],c[1],c[2],c[3],*c[4:])
     if sp.get("under"): u=sp["under"];undershirt(B,u[0],u[1],u[2],u[3])
     trousers(B,l);details(B,sp);skin(B,t["sleeve"],sk);shoes(B,sp["shoes"]);return B
-def band(B,T0,T1,color,fabric,rough,puff,rows=6,na=22):
+def band(B,T0,T1,color,fabric,rough,puff,rows=6,na=44):
     """Ring of cloth around a sleeve: cuffs and rolled sleeves."""
     s=B.s;h,f,W,T=B.topmesh
     for S in "LR":
@@ -86,6 +86,6 @@ def details(B,sp):
     if k=="side":
         for x in(-1,1): patch(B,(x*.125,1.080),.012,.135,lin("#d3cdb9")*.55,f,r,.004,3,9,rot=x*-.25)
     if sp.get("buttons"):
-        for y in np.arange(.985,1.36,.075): patch(B,(.0045,y),.011,.011,sp["buttons"],RUBBER,.4,.0065,4,4,shape=lambda u,v,x,y_:(x*np.sqrt(1-v*v*.5),y_*np.sqrt(1-u*u*.5)))
+        for y in np.arange(1.055 if sp["legs"].get("tucked") else o["hem"]+.05,1.36,.075): patch(B,(.0045,y),.011,.011,sp["buttons"],RUBBER,.4,.0065,4,4,shape=lambda u,v,x,y_:(x*np.sqrt(1-v*v*.5),y_*np.sqrt(1-u*u*.5)))
     if sp.get("cuff"): band(B,o["sleeve"]-.17,o["sleeve"]+.035,sp["cuff"],f,.9,.0065)
     if sp.get("roll"): band(B,o["sleeve"]-.19,o["sleeve"]+.015,sp["roll"],f,.9,.011,8)

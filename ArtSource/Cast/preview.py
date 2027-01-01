@@ -10,16 +10,13 @@ void main(){vec3 n=normalize(vn);vec3 v=normalize(eye-vp);if(dot(n,v)<0)n=-n;
 vec3 k=normalize(vec3(-.5,.75,.6)),r=normalize(vec3(.8,.3,-.5));
 vec3 l=vec3(1.,.93,.82)*max(dot(n,k),0)*.95+vec3(.45,.6,.9)*max(dot(n,r),0)*.45+mix(vec3(.16,.14,.13),vec3(.26,.3,.36),n.y*.5+.5);
 vec3 c=vc*l;o=vec4(pow(c,vec3(1/2.2)),1);}"""
-_ctx=None
 def normals(v,t):
     n=np.zeros_like(v);a,b,c=v[t[:,0]],v[t[:,1]],v[t[:,2]];f=np.cross(b-a,c-a)
     for i in range(3): np.add.at(n,t[:,i],f)
     return n/np.maximum(np.linalg.norm(n,axis=1,keepdims=True),1e-12)
 def render(parts,yaw,center,height,size=(500,800),pitch=0.,dist=6.):
     """parts: list of (verts,tris,color rgb linear or per vertex, normals or None). yaw 0 looks at the face (+Z)."""
-    global _ctx
-    if _ctx is None: _ctx=moderngl.create_standalone_context()
-    ctx=_ctx;w,h=size;prog=ctx.program(vertex_shader=VS,fragment_shader=FS)
+    import bake;ctx=bake.ctx();w,h=size;prog=ctx.program(vertex_shader=VS,fragment_shader=FS)
     f=ctx.framebuffer([ctx.renderbuffer((w,h),samples=4)],ctx.depth_renderbuffer((w,h),samples=4));f.use();ctx.enable(moderngl.DEPTH_TEST);f.clear(.42,.45,.48,1)
     y,p=np.radians(yaw),np.radians(pitch);d=np.array([np.sin(y)*np.cos(p),np.sin(p),np.cos(y)*np.cos(p)])
     c=np.array(center,float);eye=c+d*dist;fw=-d

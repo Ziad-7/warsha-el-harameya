@@ -26,7 +26,7 @@ def target(name):
     for line in open(os.path.join(V,name+".target"),encoding="utf-8"):
         if line[0]=="#" or not line.strip(): continue
         p=line.split(); idx.append(int(p[0])); d.append([float(x) for x in p[1:4]])
-    return np.array(idx),np.array(d)
+    return np.array(idx,int),np.array(d,float).reshape(-1,3)
 
 def morph(v,mix):
     v=v.copy()

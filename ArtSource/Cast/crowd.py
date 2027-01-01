@@ -9,6 +9,7 @@ FACE={ # morphs, hair colour, hair length mm, hairline lift, brow, moustache, st
 "MicrobusDriver":({"african-male-young":.2,"head-square":.7,"head-fat-incr":.35,"nose-scale-horiz-incr":.5},"#120e0c",8,.012,1,1,.35),
 "DockLoader":({"african-male-young":.55,"head-square":.5},"#0f0c0a",4,.004,1,0,.40),
 "ElderResident":({"caucasian-male-old":1.,"african-male-young":.15,"nose-hump-incr":.8},"#8f8c86",6,.030,.8,1,.10),
+"StudentM":({"african-male-young":.2,"head-oval":.7,"nose-scale-horiz-incr":.2},"#18110d",18,-.004,.95,0,.10),"Baker":({"african-male-young":.3,"head-round":.5,"head-fat-incr":.5},"#17120f",6,.014,1,1,.30),"Fisherman":({"caucasian-male-old":.45,"african-male-young":.5,"head-rectangular":.4,"nose-hump-incr":.5},"#3d3833",7,.020,1,1,.50),
 "Guard0":({"african-male-young":.3,"head-square":.5},"#14100d",5,.0,1,1,.18),"Guard1":({"african-male-young":.45,"head-oval":.6},"#14100d",5,.0,1,1,.25),"Guard2":({"african-male-young":.1,"head-triangular":.5,"nose-hump-incr":.6},"#1a1411",6,.0,1,0,.12)}
 def face(name,skin,s,hb=0.):
     mix,hair,mm,lift,brow,mou,stub=FACE[name];guard=name.startswith("Guard");m=dict(mix);m.setdefault("caucasian-male-young",max(0,1-sum(w for k,w in m.items() if "male" in k)))
@@ -57,10 +58,11 @@ def face(name,skin,s,hb=0.):
     o+=np.hstack([p2,N,np.clip(c,0,1),earm[:,None],np.zeros((len(p2),2))]).astype("<f4").tobytes()+t.astype("<i4").tobytes()
     for k_,a in shapes.items(): o+=struct.pack("<B",len(k_))+k_.encode()+a.astype("<f4").tobytes()
     open(f"{H.ROOT}/Assets/CastUnit/Data/Crowd/{name}.wshd.bytes","wb").write(o);return p2,t,np.clip(c,0,1)
-def build(n,write,only=False):
-    import os;os.makedirs(f"{H.ROOT}/Assets/CastUnit/Data/Crowd",exist_ok=True);sp=dict(CIV[n]);
+def build(n,write,only=False,cut=False):
+    import os;os.makedirs(f"{H.ROOT}/Assets/CastUnit/Data/Crowd",exist_ok=True);sp=dict(CIV[n],id=n)
     if n!="Guard": sp["sw"]=1.
     B=Wd.dress(n,0,sp)
+    if cut: return
     if sp.get("vest"): vest(B,*sp["vest"])
     if sp.get("guard"): uniform(B)
     for p in B.parts:      # fold finger joints and keep the twist bone: crowd rig stays light
