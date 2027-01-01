@@ -42,13 +42,16 @@ public partial class Director : MonoBehaviour {
  bool seekEnd;
  bool busy,failed,exited,handoff,firstFrame;
  bool review=false;
+#if FERRY_QA
+ bool forceFault;
+#endif
  string loadNote="";float loaded;
  float timer,elapsed,skip,warning,noticeAge,fade;
  string notice="";
  int panel,row;
  float motion=1,flashes=1,fov=70;
  int subtitles;
- const string profile="LastFerry.1.";
+ string profile=>review?"LastFerry.QA.Director3.":"LastFerry.1.";
  string saveKey=>profile+(review?"review":"checkpoint");
  bool HaveSave=>PlayerPrefs.GetInt(saveKey) is 1 or 2 or 6 or 10 or 14;
  public static string[] Modules=>new[]{"District","Cast","Action"};
@@ -60,7 +63,7 @@ public partial class Director : MonoBehaviour {
     review=System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-ferryCheck")>=0;
 #endif
     Application.runInBackground=true;Application.targetFrameRate=60;
-    art=new Backlot();ReadSettings();AudioSetup();MakeMenu();FilmLink.View=cam;
+    ReadLines();art=new Backlot();ReadSettings();AudioSetup();MakeMenu();FilmLink.View=cam;
     CursorMode(false);Click();
     if(review){
         if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-continueCheck")<0){
@@ -68,7 +71,7 @@ public partial class Director : MonoBehaviour {
         }
         StartCoroutine(rehearsal?Review():CheckFilm());}
  }
- void OnDestroy(){if(ambientOcclusion)ambientOcclusion.SetActive(originalAO);if(rearImage)Destroy(rearImage);if(silver)Destroy(silver);if(rearPane)Destroy(rearPane);Time.timeScale=1;AudioListener.pause=false;art?.Dispose();FilmLink.Signal-=OnSignal;}
+ void OnDestroy(){ClearProps();if(crewRoot)Destroy(crewRoot);if(ambientOcclusion)ambientOcclusion.SetActive(originalAO);if(rearImage)Destroy(rearImage);if(silver)Destroy(silver);if(rearPane)Destroy(rearPane);Time.timeScale=1;AudioListener.pause=false;art?.Dispose();FilmLink.Signal-=OnSignal;}
  void CursorMode(bool locked){Cursor.lockState=locked&&!review?CursorLockMode.Locked:CursorLockMode.None;Cursor.visible=!locked&&!review;}
  void MakeMenu(){
     menu=Node(null,"El Marsa / railway crossing");
@@ -111,11 +114,11 @@ public partial class Director : MonoBehaviour {
     panel=row=0;CursorMode(!value&&Stage==Phase.Play);
  }
  void Checkpoint(){
-    PlayerPrefs.SetInt(saveKey,Rescued?2+(CaseTaken?4:0)+(Alarm?8:0):1);PlayerPrefs.Save();
+    PlayerPrefs.SetInt(saveKey,Rescued?2+(CaseTaken?4:0)+(Alarm?8:0):1);StoreLead();PlayerPrefs.Save();
  }
- void Load(bool resume=false,bool home=false){if(!busy)StartCoroutine(Change(resume,home));}
+ void Load(bool resume=false,bool home=false){if(!busy)StartCoroutine(GuardLoad(resume,home));}
  IEnumerator Change(bool resume,bool home){
-    loaded=.05f;loadNote=home?"Returning to the crossing":resume?"Restoring checkpoint":"The last ferry";
+    ClearProps();crewError=null;loaded=.05f;loadNote=home?"Returning to the crossing":resume?"Restoring checkpoint":"The last ferry";
     busy=true;if(inMap)ClosePlan();Pause(false);CursorMode(false);StopLine();
     menu.gameObject.SetActive(false);rainGlass.SetActive(false);
     if(world){world.gameObject.SetActive(false);Destroy(world.gameObject);}
@@ -123,6 +126,7 @@ public partial class Director : MonoBehaviour {
     FilmLink.Reset();FilmLink.View=cam;FilmLink.Signal+=OnSignal;
     hint=0;bearing=0;seekEnd=false;failed=exited=handoff=false;elapsed=timer=skip=warning=noticeAge=fade=0;panel=row=0;
 
+    bool requestedWorld=!home;
     if(!home){
         world=Node(null,"01 / The Last Ferry");
         if(rehearsal){
@@ -137,6 +141,9 @@ public partial class Director : MonoBehaviour {
                 var request=Resources.LoadAsync<GameObject>("Film/"+name);
                 yield return request;
                 loaded+=.30f;
+#if FERRY_QA
+                if(forceFault){home=true;break;}
+#endif
                 if(!request.asset){Debug.LogError("Missing Film/"+name);home=true;break;}
                 Instantiate((GameObject)request.asset,world);
             }
@@ -151,23 +158,24 @@ public partial class Director : MonoBehaviour {
             ApplyOptions();
             if(!action||!actors||!lights){Debug.LogError("Film missing required components");home=true;}
         }
-        FilmLink.Begin();
+        if(!home)FilmLink.Begin();
         if(!rehearsal)SetRevealGlass();
         if(!rehearsal&&!CheckContract())home=true;
         foreach(var id in Anchors)if(!Find(id)){Debug.LogError("Missing anchor "+id);home=true;}
         if(FindObjectsByType<Camera>().Length!=1||FindObjectsByType<AudioListener>().Length!=1){Debug.LogError("Expected one camera and listener");home=true;}
     }
     if(home){
+        if(requestedWorld)crewError="LOAD INTERRUPTED   /   CHECKPOINT KEPT";
         if(world){world.gameObject.SetActive(false);Destroy(world.gameObject);}
         SetWorldLook(false);menu.gameObject.SetActive(true);rainGlass.SetActive(true);TitleCamera();
-        SetStage(Phase.Menu);
+        FilmLink.Reset();FilmLink.View=cam;SetStage(Phase.Menu);prepared=false;
     }else{
         if(!aerial)aerial=Resources.Load<Texture2D>("Ferry/ElMarsa");
         if(resume){
             var s=PlayerPrefs.GetInt(saveKey);
             Rescued=exited=(s&2)!=0;CaseTaken=(s&4)!=0;Alarm=(s&8)!=0;
         }
-        SetStage(Phase.Intro);firstFrame=true;
+        StoryStart(resume);SetStage(Phase.Intro);firstFrame=true;
         if(resume){ShotTime=60;seekEnd=true;}
         else {PlayerPrefs.DeleteKey(saveKey);PlayerPrefs.Save();music.time=0;if(rehearsal)Click();}
     }
@@ -202,23 +210,26 @@ public partial class Director : MonoBehaviour {
  void Warning(){timer=150;warning=4;Speak(9,4);}
  void OnSignal(string key,Vector3 pos){
     if(Stage!=Phase.Play||failed||Paused||busy)return;
-    switch(key){
-      case "ExitCar":if(!exited){exited=true;hint=8;Speak(8,5);}break;
+    StorySignal(key);switch(key){
+      case "ExitCar":if(!exited){exited=true;hint=8;if(Has(Lead.Board))Say(4);else Speak(8,5);if(Has(Lead.Booked)&&!Has(Lead.Confirmed)){lead&=~Lead.Booked;CallRide();StoreLead();}}break;
       case "Alarm":if(!Alarm){Alarm=true;if(warning<=0)Speak(11,3);}break;
       case "CaseTaken":if(!CaseTaken){CaseTaken=true;if(warning<=0)Speak(10,4);Toast("PAYROLL SECURED");}break;
       case "Rescue":if(!Rescued){Rescued=true;Checkpoint();Warning();Toast("HESHAM FREE   /   CHECKPOINT");}break;
       case "FerryReached":
         if(!Rescued||Vector3.Distance(Find("Player").position,Find("Ferry").position)>14||Vector3.Distance(Find("EscortTarget").position,Find("Ferry").position)>16){Toast("GET BOTH OF YOU ON BOARD");break;}
-        StopLine();PlayerPrefs.DeleteKey(saveKey);PlayerPrefs.SetInt(saveKey+".last",1+(CaseTaken?2:0)+(Alarm?4:0));PlayerPrefs.Save();SetStage(Phase.Finale);break;
+        StopLine();FinishDelivery();PlayerPrefs.DeleteKey(saveKey);PlayerPrefs.SetInt(saveKey+".last",1+(CaseTaken?2:0)+(Alarm?4:0));PlayerPrefs.Save();SetStage(Phase.Finale);break;
       case "PlayerDown":Defeat();break;
     }
  }
  void Toast(string text){notice=text;noticeAge=3;}
- void Defeat(){failed=true;Pause(true);}
+ void Defeat(){Stow(true);failed=true;Pause(true);}
  void Update(){
     if(busy)return;
+    if(crewActive){if(!crewRoot)BackFromCrew();return;}
     bool cancel=Input.GetKeyDown(KeyCode.Escape)||UnityEngine.InputSystem.Gamepad.current?.startButton.wasPressedThisFrame==true;
+    if(flat){FlatUpdate(cancel);return;}
     if(!review&&PlanInput(cancel))return;
+    if(Stage==Phase.Play&&!Paused&&action&&PhoneInput(cancel))cancel=false;
     if(!review&&cancel){
         if(panel!=0){panel=row=0;return;}
         if(!failed&&Stage!=Phase.Menu&&Stage!=Phase.Results){Pause(!Paused);return;}
@@ -235,7 +246,7 @@ public partial class Director : MonoBehaviour {
         TickShot(Min(16,ShotTime+dt));
         if(ShotTime>=16){SetStage(Phase.Results);CursorMode(false);row=panel=0;}
     }else if(Stage==Phase.Play){
-        elapsed+=dt;noticeAge-=dt;hint-=dt;
+        StreetTick(dt);elapsed+=dt;noticeAge-=dt;hint-=dt;
         bearing=Azimuth(cam.transform.forward,bearing);
         if(Rescued){
             if(warning>0)warning=Max(0,warning-dt);
@@ -252,8 +263,9 @@ public partial class Director : MonoBehaviour {
     if(Stage==Phase.Intro&&t>=60){handoff=true;skip=0;StopLine();if(mirror)mirror.gameObject.SetActive(false);}
  }
  public void Compose(){
-    if(busy)return;
+    if(busy||crewActive)return;
     Mix();
+    if(flat){FlatView();return;}
     if(Stage==Phase.Menu)TitleCamera();
     else if(Stage==Phase.Intro||Stage==Phase.Finale)FrameShot();
  }

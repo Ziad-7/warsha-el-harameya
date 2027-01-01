@@ -1,0 +1,17 @@
+id	section	in	out	speaker	direction	ar	en
+01	Board	0	4	ZIAD	pen taps	التانية فاضية؟ أمال سيف شاف الشنطة فين؟	The second van was empty. Where did Seif see the case?
+02	Tape	0	3	HESHAM  /  TAPE	low, just before the click	يا زياد، بص على الساعة في الوصل.	Ziad, check the time on the slip.
+03	Tape	3	7	HESHAM  /  TAPE	three taps, tape stops	حد كلّم المخزن بعد ما قفلنا.	Someone called the warehouse after we locked up.
+04	Exit	0	4	ZIAD	under his breath	هعدّي على السوق الأول. الراجل ده شافهم.	Market first. Someone saw them.
+05	Witness	0	5	PORTER	checks the door	هشام طلع من ورا. سيف كان مستنّيه.	Hesham came out the back. Seif was waiting.
+06	Gomaa	0	4	GOMAA  /  PHONE	short breath	هحاول أجيب العربية. بس كده هيعرفوا إننا سألنا.	I'll try to get a car. They'll know we asked.
+07	Balcony	0	3	DRIVER  /  STREET	calling up	يا أسطى! نزّل المفتاح!	Boss! Throw down the key!
+08	Callback	0	4	FREIGHT OFFICE	voice drops	أيوه، سيف هو اللي اتصل. إنت مين؟	Yes, Seif called. Who's asking?
+09	Ending	0	6	417  /  SMS	typed	سيف قال لك إيه عن العربية الفاضية؟	What did Seif tell you about the empty van?
+10	Ending	0	6	417  /  SMS	typed	إسأل سيف مين كان معاه الساعة ١١ وسبعتاشر.	Ask Seif who was with him at 11:17.
+11	Request	0	3	GOMAA  /  PHONE	hurried	مفيش رد. كمّل من غيري.	No answer. Keep going without me.
+12	Pickup	0	4	GOMAA  /  PHONE	quiet	أنا عند الرصيف. مستنيكم.	At the kerb. Waiting for you.
+13	Phone	0	4	SEIF  /  PHONE	quickly	متكلمش المخزن تاني يا زياد.	Don't call the warehouse again, Ziad.
+14	Clue	0	4	ZIAD	quiet	أربعة واحد سبعة. ده رقم مكتب الشحن.	Four one seven. The freight desk.
+15	Evidence	0	4	PORTER  /  SMS	sent from street	أنا شفتهم عند الباب اللي ورا.	I saw them at the back gate.
+16	Ending	0	6	417  /  SMS	typed	قل لسيف إن مكالمة جمعة اتسجلت.	Tell Seif we logged Gomaa's call.

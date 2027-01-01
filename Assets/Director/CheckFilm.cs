@@ -52,6 +52,9 @@ public partial class Director {
     public float Axis(string s)=>s=="Vertical"?advance:0;
  }
 #endif
+#if FERRY_QA
+ partial void ApartmentReview(ref IEnumerator check,bool film);
+#endif
  IEnumerator CheckFilm(){
 #if FERRY_QA
     var end=new WaitForEndOfFrame();
@@ -122,7 +125,7 @@ public partial class Director {
         while(review){
             yield return null;
             if(Paused||busy)continue;
-            int part=Stage==Phase.Intro?(int)(ShotTime/5):Stage==Phase.Play?(Rescued?22:exited?21:20):Stage==Phase.Finale?30:40;
+            int part=flat?(phoning?55:foot.z< -3?53:foot.z>3?52:inspect==2?54:51):Stage==Phase.Intro?(int)(ShotTime/5):Stage==Phase.Play?(Rescued?22:exited?21:20):Stage==Phase.Finale?30:40;
             if(previous!=part){
                 if(samples>0)Debug.Log($"LEVEL bin={previous} peak={20*Mathf.Log10(Mathf.Max(1e-7f,peak)):F1} rms={10*Mathf.Log10(Mathf.Max(1e-14f,(float)(power/samples))):F1} n={samples}");
                 peak=0;power=0;samples=0;previous=part;
@@ -176,19 +179,35 @@ public partial class Director {
         }
     }
     yield return new WaitForSecondsRealtime(1.5f);
+    if(Flag("-fault")){
+        forceFault=true;Load();while(busy)yield return null;
+        Test(Stage==Phase.Menu&&menu.gameObject.activeSelf&&!Paused,"failed async return");
+        forceFault=false;crewError=null;
+    }
+    if(Flag("-flat")||Flag("-flatFilm")){
+        IEnumerator check=null;
+        ApartmentReview(ref check,Flag("-flatFilm"));
+        Test(check!=null,"local apartment runner installed");
+        yield return check;
+        if(Flag("-flatFilm")){Application.Quit();yield break;}
+    }
     if(Flag("-continueCheck")){
         Test(HaveSave,"saved across process");
         Load(true);while(busy)yield return null;
         for(int i=0;i<4;i++)yield return null;
         Test(Stage==Phase.Play&&CaseTaken&&Rescued&&Alarm,"continue flags");
+        if(Flag("-handset"))Test(Has(Lead.Confirmed|Lead.Called)&&!Has(Lead.Queued),"continued delivery");
         yield return Snap("Continue");yield return MapCheck("ContinuePlan");
         Debug.Log("PASS continue complete");Application.Quit();yield break;
     }
+    if(Flag("-low")){quality=0;motion=flashes=0;subtitles=1;captionSize=2;}
+    if(Stage==Phase.Menu){
     yield return Snap("Menu");
     panel=2;yield return Snap("Options");
     int size=captionSize;captionSize=2;yield return Snap("Large");captionSize=size;panel=0;
-    if(Flag("-prints")){ContactPrints();panel=1;yield return Snap("Select");panel=0;}
-    Load();while(busy)yield return null;
+    if(Flag("-prints")){ContactPrints();panel=1;yield return Snap("Select");panel=0;
+        row=System.Array.IndexOf(Rows(),"SAFEHOUSE");yield return Snap("Safehouse");row=0;}}
+    if(Stage==Phase.Menu){Load();while(busy)yield return null;}
     Test(Stage==Phase.Intro&&!OpenPlan(),"load");
     if(Flag("-atlas")){
         yield return end;
@@ -290,6 +309,11 @@ public partial class Director {
         pilot.advance=0;
         Debug.Log("WALK m "+Vector3.Distance(from,action.Player.position));
     }
+    if(Flag("-rolling")){
+        pilot.advance=1;
+        for(int j=0;j<96;j++){yield return Snap("Walk"+j.ToString("D3"));}
+        pilot.advance=0;
+    }
     yield return Snap("Road");yield return MapCheck("FootPlan");
     if(Flag("-survey")){
         yield return Compare("Curb");
@@ -325,6 +349,35 @@ public partial class Director {
         }
         yield return Tap(KeyCode.G);Test(cues.Contains("ToolStowed"),"tool stowed");
         Signal-=Collect;
+    }
+    if(Flag("-handset")){
+        yield return Tap(KeyCode.Q);
+        ringLeft=.02f;streetAge=10;yield return new WaitForSeconds(.11f);
+        Test(Has(Lead.Missed),"missed call");Raise();
+        yield return new WaitForSeconds(.45f);yield return Snap("Hand");
+        Test(phoning&&Find("PhoneGripL")&&Find("PhoneGripR")&&action.Controls==blocked,"phone grips");
+        PressPhone(3);yield return Snap("Missed");PressPhone(13);
+        PressPhone(0);PressPhone(1);yield return new WaitForSeconds(1.4f);
+        Test(Has(Lead.Queued),"request queued");yield return Snap("GomaaCall");
+        requestLeft=.05f;yield return new WaitForSeconds(.24f);
+        Test(!Has(Lead.Queued)&&!Has(Lead.Confirmed),"request expires");
+        PressPhone(13);PressPhone(0);PressPhone(1);
+        yield return new WaitForSeconds(1.22f);
+        Send("PickupReady",action.Player.position);yield return null;
+        Test(Has(Lead.Confirmed),"mock pickup ready");yield return Snap("Ready");
+        yield return MapCheck("HandPlan");
+        yield return new WaitForSeconds(.2f);
+        Test(!phoning&&action.Controls==pilot,"equipment input restored");
+        yield return Snap("Restored");
+        ringLeft=6;Raise();PressPhone(12);yield return new WaitForSeconds(1.35f);
+        Test(Has(Lead.Answered)&&!releasing&&phoning,"seif answered");
+        big=true;yield return null;yield return Snap("Answered");
+        OnApplicationFocus(false);yield return new WaitForSeconds(.22f);
+        Test(!phoning&&action.Controls==pilot,"focus stows");
+        Raise();yield return null;healthAtRaise+=3;yield return null;yield return new WaitForSeconds(.2f);
+        Test(!phoning&&action.Controls==pilot,"damage stows");
+        yield return Tap(KeyCode.G);
+        Debug.Log("PASS market");
     }
     Place(Find("Payroll").position+Vector3.left);
     yield return Tap(KeyCode.E);yield return Snap("Payroll");
@@ -417,7 +470,7 @@ public partial class Director {
     Test(Stage==Phase.Finale&&!CaseTaken,"second departure");
     ShotTime=6;yield return null;yield return Snap("NoCase");
     ShotTime=15.999f;yield return null;yield return null;
-    Test(Stage==Phase.Results&&!HaveSave,"second ending");
+    Test(Stage==Phase.Results&&!HaveSave&&!PlayerPrefs.HasKey(DeliveryKey),"second ending");yield return Snap("OtherResult");
     Load(false,true);while(busy)yield return null;
     yield return Snap("Home");
     Debug.Log("PASS complete");Application.Quit();

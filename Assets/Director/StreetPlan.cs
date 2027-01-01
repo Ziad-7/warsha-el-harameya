@@ -25,7 +25,7 @@ public partial class Director {
     }
     bool OpenPlan(){
         if(busy||failed||Paused||Stage!=Phase.Play||!Find("Player")||!Objective)return false;
-        oldTime=Time.timeScale;oldAudio=AudioListener.pause;
+        Stow(true);oldTime=Time.timeScale;oldAudio=AudioListener.pause;
         oldLock=Cursor.lockState;oldVisible=Cursor.visible;oldRow=row;oldFocus=GUIUtility.keyboardControl;
         bearing=Azimuth(View.transform.forward,bearing);
         FramePlan(Vector2.zero,1);inMap=true;closing=dragging=false;
@@ -39,6 +39,7 @@ public partial class Director {
         row=oldRow;GUIUtility.keyboardControl=oldFocus;
     }
     void OnApplicationFocus(bool focused){
+        if(!focused)Stow(true);
         if(!focused&&inMap){dragging=closing=false;}
     }
     bool PlanInput(bool cancel){

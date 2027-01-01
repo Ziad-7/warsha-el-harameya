@@ -42,7 +42,7 @@ public partial class Director {
         cam.targetTexture=rearImage;
         cam.transform.position=eyes+car.rotation*new Vector3(.175f,.058f,.304f);
         cam.transform.LookAt(eyes-Vector3.up*.009f);
-        cam.fieldOfView=15;
+        cam.fieldOfView=19;
         cam.Render();
     }finally{cam.targetTexture=prior;}
     mirror.gameObject.SetActive(true);
@@ -79,7 +79,7 @@ public partial class Director {
     if(Stage==Phase.Finale){
         var deck=P("FerryDeck");
         if(t<5)Shot(deck+new Vector3(2.5f-2*U(0,5),1.59f,-4.7f),deck+Vector3.up*1.08f,35);
-        else if(t<7)Shot(P("SeifEyes")+new Vector3(.62f,-.19f,-2.35f),P("SeifEyes")-Vector3.up*(CaseTaken?.46f:.32f),48,-2);
+        else if(t<7)Shot(P("SeifEyes")+new Vector3(.62f,-.19f,-2.35f),P("SeifEyes")+Vector3.right*.61f-Vector3.up*(CaseTaken?.408f:.385f),48,-1);
         else if(t<11)Shot(P("HeshamEyes")+new Vector3(.115f,.04f,-.79f+.124f*U(7,11)),P("HeshamEyes")-Vector3.up*.046f,39);
         else if(t<11.96f)Shot(P("GomaaEyes")+new Vector3(-.16f,.04f,-.58f),P("GomaaEyes"),36);
         else {
@@ -96,11 +96,11 @@ public partial class Director {
         Vector3 a=P("FlashbackWrist"),b=P("FlashbackTape");float e=U(6,14);
         Shot(a+new Vector3(-.082f+.21f*e,.34f+.245f*e,.173f+.145f*e),Vector3.Lerp(a,b,.08f+e*.52f),39,-6+e*5);
         fade=U(14.5f,15);
-    }else if(t<17.18f){
-        float u=U(15,17.18f);Local(car,new(-4.8f+u,1.16f,-3+u*4),new(0,.85f,0),47,-3);
+    }else if(t<16.91f){
+        float u=U(15,16.91f);Local(car,new(-4.8f+u,1.16f,-3+u*4),new(0,.85f,0),47,-3);
     }else if(t<18.25f){
         // Seif raises his left wrist before the first line in the car.
-        Local(car,new(.013f,1.172f,-.54f),new(-.36f,.96f,-.34f),42,-3);
+        Local(car,new(.013f,1.172f,-.54f),new(-.39f,.945f,-.34f),38,-3);
     }else if(t<22){
         var face=P("SeifEyes");float lift=U(18.6f,20.3f);
         Shot(face+car.rotation*new Vector3(.26f,.062f,.407f),face-Vector3.up*Lerp(.112f,.037f,lift),Lerp(66,49,lift),2);
