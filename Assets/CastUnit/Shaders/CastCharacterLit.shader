@@ -1,5 +1,8 @@
 Shader "Harameya/CastCharacterLit"
 {
+    // Painted 2006 look, one shader for scanned heads, tailored clothes, hands and small props.
+    // Tailored meshes: COLOR = painted albedo + ambient occlusion, UV1 = (cloth type, roughness), UV2 = position at the cut.
+    // Heads and props:  COLOR = albedo + thin-ear mask, UV0 = optional face map.
     Properties
     {
         _BaseMap ("Base Map", 2D) = "white" {}
@@ -7,7 +10,8 @@ Shader "Harameya/CastCharacterLit"
         _DetailMap ("Fabric/Skin Detail Map", 2D) = "gray" {}
         _DetailStrength ("Detail Strength", Range(0, 1)) = 0.25
         _DetailTiling ("Detail Tiling", Float) = 4.0
-        _BumpMap ("Cloth/Skin Normal Map", 2D) = "bump" {}
+        [Normal] _BumpMap ("Cloth/Skin Normal Map", 2D) = "bump" {}
+        [Normal] _DenimMap ("Denim Normal Map", 2D) = "bump" {}
         _BumpScale ("Normal Strength", Range(0, 2)) = 0.55
         _BumpTiling ("Normal Tiling", Float) = 4.0
         _SmoothnessMap ("Smoothness Mask", 2D) = "white" {}
@@ -18,183 +22,177 @@ Shader "Harameya/CastCharacterLit"
         _WrapDiffuse ("Skin Wrap Diffuse", Range(0, 0.5)) = 0.16
         _EarTransmission ("Thin Ear Transmission", Range(0, 1)) = 0.35
         _TransmissionColor ("Ear Transmission Tint", Color) = (0.85, 0.28, 0.16, 1)
-        _RimStrength ("Rim Strength", Range(0, 1)) = 0.14
+        _RimStrength ("Rim Strength", Range(0, 1)) = 0.10
         _RimColor ("Rim Color", Color) = (0.50, 0.62, 0.78, 1)
         _AmbientBoost ("Cabin Ambient Floor", Range(0, 0.5)) = 0.09
+        [Toggle(_TAILORED)] _Tailored ("Tailored mesh data", Float) = 0
     }
 
     SubShader
     {
-        Tags
-        {
-            "RenderPipeline" = "UniversalPipeline"
-            "RenderType" = "Opaque"
-            "Queue" = "Geometry"
-        }
+        Tags { "RenderPipeline" = "UniversalPipeline" "RenderType" = "Opaque" "Queue" = "Geometry" }
+
+        HLSLINCLUDE
+        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+        // Every pass shares this block, which keeps the SRP Batcher on for crowds.
+        CBUFFER_START(UnityPerMaterial)
+            float4 _BaseMap_ST;
+            half4 _BaseColor, _RimColor, _TransmissionColor;
+            half _DetailStrength, _BumpScale, _UseVertexColor, _Smoothness, _Metallic, _RainWetness, _WrapDiffuse, _EarTransmission, _RimStrength, _AmbientBoost, _Tailored;
+            float _DetailTiling, _BumpTiling;
+        CBUFFER_END
+        ENDHLSL
 
         Pass
         {
             Name "ForwardLit"
             Tags { "LightMode" = "UniversalForward" }
-
-            Cull Back
-            ZWrite On
-
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
+            #pragma shader_feature_local _TAILORED
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS
+            #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
             #pragma multi_compile_fragment _ _ADDITIONAL_LIGHT_SHADOWS
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
+            #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
             #pragma multi_compile_fog
-
-            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
-            TEXTURE2D(_BaseMap);        SAMPLER(sampler_BaseMap);
-            TEXTURE2D(_DetailMap);      SAMPLER(sampler_DetailMap);
-            TEXTURE2D(_BumpMap);        SAMPLER(sampler_BumpMap);
-            TEXTURE2D(_SmoothnessMap);  SAMPLER(sampler_SmoothnessMap);
-
-            CBUFFER_START(UnityPerMaterial)
-                float4 _BaseMap_ST;
-                half4 _BaseColor;
-                half4 _RimColor;
-                half4 _TransmissionColor;
-                half _DetailStrength;
-                float _DetailTiling;
-                half _BumpScale;
-                float _BumpTiling;
-                half _UseVertexColor;
-                half _Smoothness;
-                half _Metallic;
-                half _RainWetness;
-                half _WrapDiffuse;
-                half _EarTransmission;
-                half _RimStrength;
-                half _AmbientBoost;
-            CBUFFER_END
+            TEXTURE2D(_BaseMap);       SAMPLER(sampler_BaseMap);
+            TEXTURE2D(_DetailMap);     SAMPLER(sampler_DetailMap);
+            TEXTURE2D(_BumpMap);       SAMPLER(sampler_BumpMap);
+            TEXTURE2D(_DenimMap);
+            TEXTURE2D(_SmoothnessMap); SAMPLER(sampler_SmoothnessMap);
 
             struct Attributes
             {
-                float4 positionOS : POSITION;
-                float3 normalOS   : NORMAL;
-                float4 tangentOS  : TANGENT;
-                float2 uv         : TEXCOORD0;
-                float4 color      : COLOR;
+                float4 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; float4 color : COLOR;
+                #if _TAILORED
+                float2 cloth : TEXCOORD1; float3 cut : TEXCOORD2;
+                #endif
+                UNITY_VERTEX_INPUT_INSTANCE_ID
             };
-
             struct Varyings
             {
-                float4 positionCS : SV_POSITION;
-                float3 positionWS : TEXCOORD0;
-                float3 normalWS   : TEXCOORD1;
-                float4 tangentWS  : TEXCOORD2;
-                float2 uv         : TEXCOORD3;
-                half4  color      : COLOR;
-                float  fogFactor  : TEXCOORD4;
+                float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; float3 normalWS : TEXCOORD1; float2 uv : TEXCOORD2; half4 color : COLOR; float fog : TEXCOORD3;
+                #if _TAILORED
+                nointerpolation half kind : TEXCOORD4; half rough : TEXCOORD5; float3 cut : TEXCOORD6;
+                #endif
+                UNITY_VERTEX_OUTPUT_STEREO
             };
 
-            Varyings vert(Attributes input)
+            Varyings vert(Attributes v)
             {
-                Varyings o;
-                VertexPositionInputs posInputs = GetVertexPositionInputs(input.positionOS.xyz);
-                VertexNormalInputs normInputs = GetVertexNormalInputs(input.normalOS, input.tangentOS);
-                o.positionCS = posInputs.positionCS;
-                o.positionWS = posInputs.positionWS;
-                o.normalWS = NormalizeNormalPerVertex(normInputs.normalWS);
-                o.tangentWS = float4(normInputs.tangentWS, input.tangentOS.w);
-                o.uv = TRANSFORM_TEX(input.uv, _BaseMap);
-                o.color = input.color;
-                o.fogFactor = ComputeFogFactor(posInputs.positionCS.z);
+                Varyings o = (Varyings)0;
+                UNITY_SETUP_INSTANCE_ID(v); UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
+                o.positionWS = TransformObjectToWorld(v.positionOS.xyz);
+                o.positionCS = TransformWorldToHClip(o.positionWS);
+                o.normalWS = TransformObjectToWorldNormal(v.normalOS);
+                o.uv = TRANSFORM_TEX(v.uv, _BaseMap); o.color = v.color; o.fog = ComputeFogFactor(o.positionCS.z);
+                #if _TAILORED
+                o.kind = v.cloth.x; o.rough = v.cloth.y; o.cut = v.cut;
+                #endif
                 return o;
             }
 
-            half3 EvaluateLight(
-                Light light, half3 normalWS, half3 viewDirWS, half3 albedo,
-                half wrap, half smoothness, half metallic, half earMask)
+            struct Skin { half3 albedo, n, v; half wrap, smooth, metal, ear, skin; };
+
+            half3 Shade(Light l, Skin s)
             {
-                half3 lightDir = normalize(light.direction);
-                half ndotlRaw = dot(normalWS, lightDir);
-                // Restrained wrapped diffuse with soft warm terminator shift for skin (avoids waxy look!)
-                half ndotl = saturate((ndotlRaw + wrap) / (1.0h + wrap));
-                half atten = light.distanceAttenuation * light.shadowAttenuation;
-
-                // Subtle, physically grounded Blinn-Phong specular (matte cloth stays matte; damp shoulders catch rain)
-                half3 halfVec = normalize(lightDir + viewDirWS);
-                half ndoth = saturate(dot(normalWS, halfVec));
-                half specPower = lerp(10.0h, 92.0h, smoothness * smoothness);
-                half specStrength = lerp(0.025h, 0.24h, smoothness) + metallic * 0.42h;
-                half3 specColor = lerp(half3(1.0h, 1.0h, 1.0h), albedo, metallic);
-                half3 spec = specColor * (pow(ndoth, specPower) * specStrength * saturate(ndotlRaw + 0.08h));
-
-                // Cheap thin-ear back-light transmission strictly driven by real scene lights & vertex ear mask!
-                half backLit = pow(saturate(dot(-lightDir, viewDirWS)), 2.5h) * (1.0h - saturate(ndotlRaw));
-                half3 trans = _TransmissionColor.rgb * (backLit * earMask * _EarTransmission) * light.distanceAttenuation;
-
-                return ((albedo * (1.0h - metallic * 0.68h) * ndotl + spec) * atten + trans) * light.color;
+                half3 d = normalize(l.direction); half raw = dot(s.n, d);
+                half nl = saturate((raw + s.wrap) / (1.0h + s.wrap));
+                // Painted value grouping: light side and shadow side read as two clear masses with a soft edge.
+                nl = lerp(nl, smoothstep(0.0h, 0.82h, nl), 0.45h);
+                // Skin keeps a warm edge where light turns to shadow.
+                half edge = saturate(1.0h - abs(raw) * 3.2h) * s.skin;
+                half3 diffuse = nl * lerp(half3(1, 1, 1), half3(1.16h, 0.94h, 0.86h), edge);
+                half atten = l.distanceAttenuation * l.shadowAttenuation;
+                half3 h = normalize(d + s.v); half p = exp2(2.0h + 8.0h * s.smooth);
+                half f = 0.04h + 0.96h * pow(1.0h - saturate(dot(h, s.v)), 5.0h);
+                half spec = pow(saturate(dot(s.n, h)), p) * (p + 8.0h) * 0.04h * saturate(raw * 4.0h);
+                half3 gloss = lerp(half3(f, f, f) * 1.5h, s.albedo * 2.2h, s.metal) * min(spec, 6.0h);
+                half back = pow(saturate(dot(-d, s.v)), 2.5h) * (1.0h - saturate(raw));
+                return ((s.albedo * (1.0h - s.metal * 0.7h) * diffuse + gloss) * atten + _TransmissionColor.rgb * (back * s.ear * _EarTransmission * l.distanceAttenuation)) * l.color;
             }
 
-            half4 frag(Varyings input) : SV_Target
+            // Normal detail without stored tangents: the frame comes from screen derivatives of the projected cloth coordinate.
+            half3 Relief(half3 n, float3 p, float2 ux, float2 uy, half3 t)
             {
-                half3 geomNormal = normalize(input.normalWS);
-                half3 viewDirWS = normalize(GetWorldSpaceViewDir(input.positionWS));
+                float3 dx = ddx(p), dy = ddy(p);
+                float3 a = cross(dy, n), b = cross(n, dx);
+                float3 T = a * ux.x + b * uy.x, B = a * ux.y + b * uy.y;
+                float k = rsqrt(max(max(dot(T, T), dot(B, B)), 1e-12));
+                return normalize(T * (k * t.x) + B * (k * t.y) + n * t.z);
+            }
 
-                // Perturb normal via tangent-space cloth/skin normal map when valid tangent is present
-                half3 normalWS = geomNormal;
-                if (_BumpScale > 0.001h && dot(input.tangentWS.xyz, input.tangentWS.xyz) > 0.01h)
-                {
-                    half3 tangent = normalize(input.tangentWS.xyz);
-                    half3 bitangent = normalize(cross(geomNormal, tangent) * (input.tangentWS.w < 0.0h ? -1.0h : 1.0h));
-                    half3 nTS = UnpackNormalScale(SAMPLE_TEXTURE2D(_BumpMap, sampler_BumpMap, input.uv * _BumpTiling), _BumpScale);
-                    normalWS = normalize(tangent * nTS.x + bitangent * nTS.y + geomNormal * nTS.z);
-                }
-
-                half4 baseSample = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv);
-                half3 vertRgb = lerp(half3(1.0h, 1.0h, 1.0h), input.color.rgb, _UseVertexColor);
-                half3 albedo = baseSample.rgb * vertRgb * _BaseColor.rgb;
-
-                // Subtle fabric / skin weave detail modulation (preserves crisp face contrast)
-                half detailVal = SAMPLE_TEXTURE2D(_DetailMap, sampler_DetailMap, input.uv * _DetailTiling).g;
-                albedo *= lerp(1.0h, 0.70h + detailVal * 0.60h, _DetailStrength);
-
-                // Smoothness mask + subtle rain-dampened top-facing shoulder read (never sweating cloth!)
-                half maskSm = SAMPLE_TEXTURE2D(_SmoothnessMap, sampler_SmoothnessMap, input.uv * _DetailTiling).r;
-                half topRain = smoothstep(0.45h, 0.92h, geomNormal.y) * _RainWetness;
-                half effSmoothness = saturate(_Smoothness * maskSm + topRain * 0.32h);
-                albedo *= (1.0h - topRain * 0.14h); // Wet fabric darkens slightly
-
-                // Ear transmission mask packed in vertex color alpha (0 on faces/clothes, 1 on thin outer ears)
-                half earMask = saturate(input.color.a) * step(0.05h, _EarTransmission) * step(0.05h, _WrapDiffuse);
-
-                // Ambient SH + soft directional cabin floor honoring actual scene lighting (no camera-glued light!)
-                half3 sh = SampleSH(normalWS);
-                half hemi = normalWS.y * 0.5h + 0.5h;
-                half3 cabinFloor = lerp(half3(0.14h, 0.13h, 0.12h), half3(0.22h, 0.27h, 0.34h), hemi) * _AmbientBoost;
-                half3 color = albedo * (sh * 0.88h + cabinFloor);
-
-                // Real Main Light with shadows
-                float4 shadowCoord = TransformWorldToShadowCoord(input.positionWS);
-                Light mainLight = GetMainLight(shadowCoord);
-                color += EvaluateLight(mainLight, normalWS, viewDirWS, albedo, _WrapDiffuse, effSmoothness, _Metallic, earMask);
-
-                // Real Additional Lights (cabin practicals, headlights, street lamps, green crossing signal)
-                #if defined(_ADDITIONAL_LIGHTS)
-                    uint pixelLightCount = GetAdditionalLightsCount();
-                    for (uint li = 0u; li < pixelLightCount; ++li)
-                    {
-                        Light addLight = GetAdditionalLight(li, input.positionWS, half4(1, 1, 1, 1));
-                        color += EvaluateLight(addLight, normalWS, viewDirWS, albedo, _WrapDiffuse, effSmoothness, _Metallic, earMask);
-                    }
+            half4 frag(Varyings i, FRONT_FACE_TYPE front : FRONT_FACE_SEMANTIC) : SV_Target
+            {
+                UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
+                Skin s; half3 g = normalize(i.normalWS); s.v = normalize(GetWorldSpaceViewDir(i.positionWS));
+                half occlusion = 1.0h; s.metal = _Metallic;
+                #if _TAILORED
+                    // 0 cotton, 1 denim, 2 leather, 3 knit, 4 nylon, 5 skin, 6 rubber, 7 metal
+                    half k = round(i.kind); half leather = k == 2, knit = k == 3, nylon = k == 4, skin = k == 5;
+                    s.skin = skin; s.ear = 0.0h; s.metal = k == 7 ? 0.8h : 0.0h; occlusion = i.color.a;
+                    // Weave is laid on the cloth as it was cut, along whichever side the panel faces. Explicit gradients hide the change of side.
+                    float3 cx = ddx(i.cut), cy = ddy(i.cut); float3 face = abs(cross(cx, cy));
+                    float tile = k == 1 ? 9.0 : knit ? 5.0 : leather ? 2.6 : skin ? 9.0 : nylon ? 3.0 : 8.0;
+                    float2 uv, gx, gy;
+                    if (face.z >= face.x && face.z >= face.y) { uv = i.cut.xy; gx = cx.xy; gy = cy.xy; }
+                    else if (face.x >= face.y) { uv = i.cut.zy; gx = cx.zy; gy = cy.zy; }
+                    else { uv = i.cut.xz; gx = cx.xz; gy = cy.xz; }
+                    uv *= tile; gx *= tile; gy *= tile;
+                    half amount = _BumpScale * (k == 1 ? 1.0h : knit ? 1.25h : leather ? 0.85h : skin ? 0.16h : nylon ? 0.30h : k >= 6 ? 0.0h : 0.6h);
+                    amount *= saturate(1.4h - length(GetWorldSpaceViewDir(i.positionWS)) * 0.16h);
+                    half3 t = UnpackNormalScale(k == 1 ? SAMPLE_TEXTURE2D_GRAD(_DenimMap, sampler_BumpMap, uv, gx, gy) : SAMPLE_TEXTURE2D_GRAD(_BumpMap, sampler_BumpMap, uv, gx, gy), amount);
+                    half weave = SAMPLE_TEXTURE2D_GRAD(_DetailMap, sampler_DetailMap, uv * 0.6, gx * 0.6, gy * 0.6).g;
+                    half3 albedo = i.color.rgb * lerp(1.0h, 0.72h + weave * 0.56h, _DetailStrength * (skin ? 0.3h : k >= 6 ? 0.2h : 1.0h));
+                    s.smooth = 1.0h - i.rough; s.smooth *= leather ? 0.75h + 0.5h * weave : 1.0h;
+                    s.wrap = skin ? 0.26h : knit ? 0.20h : 0.08h;
+                    s.n = Relief(g, i.positionWS, gx, gy, t);
+                    half rain = smoothstep(0.45h, 0.92h, g.y) * _RainWetness * (1.0h - skin) * occlusion;
+                    albedo *= 1.0h - rain * 0.9h; s.smooth = saturate(s.smooth + rain * (nylon || leather ? 1.6h : 0.7h));
+                #else
+                    s.skin = step(0.15h, _WrapDiffuse); s.wrap = _WrapDiffuse;
+                    half3 t = UnpackNormalScale(SAMPLE_TEXTURE2D(_BumpMap, sampler_BumpMap, i.uv * _BumpTiling), _BumpScale);
+                    s.n = _BumpScale > 0.001h && dot(i.uv, i.uv) > 1e-6 ? Relief(g, i.positionWS, ddx(i.uv), ddy(i.uv), t) : g;
+                    half3 albedo = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).rgb * lerp(half3(1, 1, 1), i.color.rgb, _UseVertexColor);
+                    albedo *= lerp(1.0h, 0.70h + SAMPLE_TEXTURE2D(_DetailMap, sampler_DetailMap, i.uv * _DetailTiling).g * 0.60h, _DetailStrength);
+                    // Hair and beard are dark in the painted albedo: keep them matte so they never read as plastic.
+                    half dark = smoothstep(0.10h, 0.02h, dot(albedo, half3(0.3h, 0.6h, 0.1h))) * s.skin;
+                    s.smooth = _Smoothness * lerp(1.0h, 0.55h, dark); s.wrap *= 1.0h - dark * 0.6h;
+                    s.ear = saturate(i.color.a) * step(0.05h, _EarTransmission) * s.skin * smoothstep(0.05h, 0.16h, dot(albedo, half3(0.3h, 0.6h, 0.1h)));
+                    // Throat and jaw fall into the collar's shade instead of glowing above it.
+                    occlusion = lerp(1.0h, 0.72h + 0.28h * saturate(g.y * 1.6h + 1.25h), s.skin);
                 #endif
+                s.albedo = albedo * _BaseColor.rgb;
+                float2 screen = GetNormalizedScreenSpaceUV(i.positionCS);
+                AmbientOcclusionFactor ao = GetScreenSpaceAmbientOcclusion(screen);
+                half indirect = min(occlusion, ao.indirectAmbientOcclusion);
+                half hemi = s.n.y * 0.5h + 0.5h;
+                half3 floorLight = lerp(half3(0.15h, 0.13h, 0.12h), half3(0.22h, 0.27h, 0.34h), hemi) * _AmbientBoost;
+                half3 color = s.albedo * (SampleSH(s.n) * 0.92h + floorLight) * indirect;
 
-                // Restrained cool predawn sky rim on upper silhouette edges only
-                half fresnel = pow(1.0h - saturate(dot(normalWS, viewDirWS)), 3.8h);
-                color += _RimColor.rgb * fresnel * _RimStrength * (0.25h + 0.75h * hemi);
-
-                color = MixFog(color, input.fogFactor);
-                return half4(color, 1.0h);
+                Light m = GetMainLight(TransformWorldToShadowCoord(i.positionWS));
+                half direct = lerp(1.0h, occlusion, 0.35h) * ao.directAmbientOcclusion;
+                color += Shade(m, s) * direct;
+                #if defined(_ADDITIONAL_LIGHTS)
+                    InputData inputData = (InputData)0; inputData.positionWS = i.positionWS; inputData.normalizedScreenSpaceUV = screen;
+                    uint pixelLightCount = GetAdditionalLightsCount();
+                    #if USE_CLUSTER_LIGHT_LOOP
+                    for (uint li = 0u; li < min(URP_FP_DIRECTIONAL_LIGHTS_COUNT, MAX_VISIBLE_LIGHTS); li++)
+                        color += Shade(GetAdditionalLight(li, i.positionWS, half4(1, 1, 1, 1)), s) * direct;
+                    #endif
+                    LIGHT_LOOP_BEGIN(pixelLightCount)
+                        color += Shade(GetAdditionalLight(lightIndex, i.positionWS, half4(1, 1, 1, 1)), s) * direct;
+                    LIGHT_LOOP_END
+                #endif
+                // Cool predawn edge, only where the sky could reach.
+                half rim = pow(1.0h - saturate(dot(s.n, s.v)), 4.0h);
+                color += _RimColor.rgb * (rim * _RimStrength * (0.15h + 0.85h * hemi) * indirect) * saturate(Luminance(SampleSH(half3(0, 1, 0))) * 3.0h);
+                return half4(MixFog(color, i.fog), 1.0h);
             }
             ENDHLSL
         }
@@ -203,17 +201,24 @@ Shader "Harameya/CastCharacterLit"
         {
             Name "ShadowCaster"
             Tags { "LightMode" = "ShadowCaster" }
-
-            ZWrite On
-            ZTest LEqual
             ColorMask 0
-            Cull Back
-
             HLSLPROGRAM
-            #pragma vertex ShadowPassVertex
-            #pragma fragment ShadowPassFragment
-            #include "Packages/com.unity.render-pipelines.universal/Shaders/LitInput.hlsl"
-            #include "Packages/com.unity.render-pipelines.universal/Shaders/ShadowCasterPass.hlsl"
+            #pragma vertex vert
+            #pragma fragment frag
+            #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
+            float3 _LightDirection, _LightPosition;
+            float4 vert(float4 p : POSITION, float3 n : NORMAL) : SV_POSITION
+            {
+                float3 w = TransformObjectToWorld(p.xyz), nw = TransformObjectToWorldNormal(n);
+                #if _CASTING_PUNCTUAL_LIGHT_SHADOW
+                float3 d = normalize(_LightPosition - w);
+                #else
+                float3 d = _LightDirection;
+                #endif
+                return ApplyShadowClamping(TransformWorldToHClip(ApplyShadowBias(w, nw, d)));
+            }
+            half4 frag() : SV_Target { return 0; }
             ENDHLSL
         }
 
@@ -221,16 +226,25 @@ Shader "Harameya/CastCharacterLit"
         {
             Name "DepthOnly"
             Tags { "LightMode" = "DepthOnly" }
-
-            ZWrite On
             ColorMask R
-            Cull Back
-
             HLSLPROGRAM
-            #pragma vertex DepthOnlyVertex
-            #pragma fragment DepthOnlyFragment
-            #include "Packages/com.unity.render-pipelines.universal/Shaders/LitInput.hlsl"
-            #include "Packages/com.unity.render-pipelines.universal/Shaders/DepthOnlyPass.hlsl"
+            #pragma vertex vert
+            #pragma fragment frag
+            float4 vert(float4 p : POSITION) : SV_POSITION { return TransformObjectToHClip(p.xyz); }
+            half frag(float4 p : SV_POSITION) : SV_Target { return p.z; }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "DepthNormals"
+            Tags { "LightMode" = "DepthNormals" }
+            HLSLPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            struct V { float4 p : SV_POSITION; float3 n : TEXCOORD0; };
+            V vert(float4 p : POSITION, float3 n : NORMAL) { V o; o.p = TransformObjectToHClip(p.xyz); o.n = TransformObjectToWorldNormal(n); return o; }
+            half4 frag(V i) : SV_Target { return half4(NormalizeNormalPerPixel(i.n), 0); }
             ENDHLSL
         }
     }

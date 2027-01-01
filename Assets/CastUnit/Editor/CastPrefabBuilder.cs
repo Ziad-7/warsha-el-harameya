@@ -73,10 +73,6 @@ namespace Harameya.Cast.Editor
                 Color.white, 0f, 0.35f, 0.05f, 0.05f, 0.05f, 0.10f, 0f, 4f, 0f, 0f);
             Material deskWoodMat = CreateOrUpdateMat("Mat_DeskWood", charShader, LoadTex("Tex_Leather_Scuffed.png"), detailTex, clothNormal, clothSmooth,
                 new Color(0.72f, 0.54f, 0.36f), 0f, 0.22f, 0.0f, 0.06f, 0.16f, 0.12f, 0.25f, 3f, 0f, 0f);
-            Material captorSleeveMat = CreateOrUpdateMat("Mat_CaptorSleeve", charShader, LoadTex("Tex_Jacket_Charcoal.png"), detailTex, clothNormal, clothSmooth,
-                new Color(0.14f, 0.16f, 0.18f), 0f, 0.16f, 0.0f, 0.05f, 0.20f, 0.06f, 0.50f, 5f, 0f, 0.08f);
-            Material captorSkinMat = CreateOrUpdateMat("Mat_CaptorSkin", charShader, LoadTex("Tex_Skin_Warm.png"), detailTex, skinNormal, null,
-                new Color(0.74f, 0.56f, 0.44f), 0f, 0.22f, 0.0f, 0.24f, 0.06f, 0.10f, 0.20f, 6f, 0f, 0.04f);
             Material payrollCaseMat = CreateOrUpdateMat("Mat_PayrollCase", charShader, null, detailTex, null, clothSmooth,
                 new Color(0.82f, 0.64f, 0.14f), 0f, 0.48f, 0.42f, 0.05f, 0.10f, 0.12f, 0f, 4f, 0f, 0.12f);
 
@@ -87,8 +83,6 @@ namespace Harameya.Cast.Editor
             director.BrushedMetalMat = brushedMetalMat;
             director.CassetteMat = cassetteMat;
             director.DeskWoodMat = deskWoodMat;
-            director.CaptorSleeveMat = captorSleeveMat;
-            director.CaptorSkinMat = captorSkinMat;
             director.PayrollCaseMat = payrollCaseMat;
 
             // Attach Foley audio player
@@ -103,32 +97,39 @@ namespace Harameya.Cast.Editor
             foley.CaseSlam = LoadClip("Foley_CaseSlam.wav");
             director.Foley = foley;
 
-            // Build all 7 real team cast actors (Mission 01 lead 4 + extended 3 preserved for later missions)
-            director.Ziad = BuildTeamActor(root.transform, "Ziad", WardrobeStyle.ZiadRedJacket, charShader, detailTex, clothNormal, skinNormal, clothSmooth, brushedMetalMat, darkMetalMat, 3.6f, 0.4f, 1.1f);
-            director.Seif = BuildTeamActor(root.transform, "Seif", WardrobeStyle.SeifSandJacket, charShader, detailTex, clothNormal, skinNormal, clothSmooth, brushedMetalMat, darkMetalMat, 3.1f, 1.5f, 2.3f, attachWatch: true);
-            director.Gomaa = BuildTeamActor(root.transform, "Gomaa", WardrobeStyle.GomaaBlueWorkShirt, charShader, detailTex, denimNormal, skinNormal, clothSmooth, brushedMetalMat, darkMetalMat, 4.3f, 2.2f, 3.7f);
-            director.Hesham = BuildTeamActor(root.transform, "Hesham", WardrobeStyle.HeshamDetaineeShirt, charShader, detailTex, clothNormal, skinNormal, clothSmooth, brushedMetalMat, darkMetalMat, 3.4f, 0.9f, 4.5f, attachHandcuffs: true);
+            // One material dresses everybody: colour, occlusion, cloth type and roughness live in the tailored meshes.
+            Material body = TailoredMaterial(charShader, detailTex, clothNormal, denimNormal, clothSmooth);
 
-            director.Essmat = BuildTeamActor(root.transform, "Essmat", WardrobeStyle.EssmatCharcoalHoodie, charShader, detailTex, clothNormal, skinNormal, clothSmooth, brushedMetalMat, darkMetalMat, 3.8f, 1.1f, 5.2f);
-            director.Fathallah = BuildTeamActor(root.transform, "Fathallah", WardrobeStyle.FathallahTealJacket, charShader, detailTex, clothNormal, skinNormal, clothSmooth, brushedMetalMat, darkMetalMat, 4.1f, 2.7f, 6.1f);
-            director.Wageeh = BuildTeamActor(root.transform, "Wageeh", WardrobeStyle.WageehCreamJacket, charShader, detailTex, clothNormal, skinNormal, clothSmooth, brushedMetalMat, darkMetalMat, 3.5f, 0.2f, 7.4f);
+            // Build all 7 real team cast actors (Mission 01 lead 4 + extended 3 preserved for later missions)
+            director.Ziad = BuildTeamActor(root.transform, "Ziad", body, charShader, detailTex, skinNormal, brushedMetalMat, darkMetalMat, 3.6f, 0.4f, 1.1f);
+            director.Seif = BuildTeamActor(root.transform, "Seif", body, charShader, detailTex, skinNormal, brushedMetalMat, darkMetalMat, 3.1f, 1.5f, 2.3f, attachWatch: true);
+            director.Gomaa = BuildTeamActor(root.transform, "Gomaa", body, charShader, detailTex, skinNormal, brushedMetalMat, darkMetalMat, 4.3f, 2.2f, 3.7f);
+            director.Hesham = BuildTeamActor(root.transform, "Hesham", body, charShader, detailTex, skinNormal, brushedMetalMat, darkMetalMat, 3.4f, 0.9f, 4.5f, attachHandcuffs: true);
+
+            director.Essmat = BuildTeamActor(root.transform, "Essmat", body, charShader, detailTex, skinNormal, brushedMetalMat, darkMetalMat, 3.8f, 1.1f, 5.2f);
+            director.Fathallah = BuildTeamActor(root.transform, "Fathallah", body, charShader, detailTex, skinNormal, brushedMetalMat, darkMetalMat, 4.1f, 2.7f, 6.1f);
+            director.Wageeh = BuildTeamActor(root.transform, "Wageeh", body, charShader, detailTex, skinNormal, brushedMetalMat, darkMetalMat, 3.5f, 0.2f, 7.4f);
 
             director.Essmat.gameObject.SetActive(false);
             director.Fathallah.gameObject.SetActive(false);
             director.Wageeh.gameObject.SetActive(false);
 
-            // Build First-Person Jacketed Arms (Ziad) — baseMap=null so vertex-colored skin & red jacket match 3P Ziad!
-            Material fpArmsMat = CreateOrUpdateMat("Mat_FP_Arms", charShader, null, detailTex, clothNormal, clothSmooth,
-                Color.white, 1f, 0.22f, 0.0f, 0.18f, 0.22f, 0.14f, 0.52f, 6f, 0f, 0.10f);
-            var fpArms = FirstPersonArmsController.Create(root.transform, fpArmsMat, brushedMetalMat, darkMetalMat);
-            Mesh savedFpMesh = SaveMeshAssetInPlace(fpArms.ArmsRenderer.sharedMesh, BodyMeshDir + "/Ziad_FP_Arms.asset");
-            fpArms.ArmsRenderer.sharedMesh = savedFpMesh;
+            var armsData = CastBodyData.Read("Ziad_Arms");
+            var fpArms = FirstPersonArmsController.Create(root.transform, armsData.Rig);
+            var fpGo = new GameObject("FP_ArmsMesh");
+            fpGo.transform.SetParent(fpArms.transform, false);
+            fpArms.ArmsRenderer = fpGo.AddComponent<SkinnedMeshRenderer>();
+            Skin(fpArms.ArmsRenderer, armsData, fpArms.GetComponentsInChildren<Transform>(true), $"{BodyMeshDir}/Ziad_FP_Arms.asset", fpArms.UpperArmR, body);
+            fpArms.ArmsRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            CastPropsBuilder.AttachWristwatch(fpArms.TwistL, new Vector3(0f, -fpArms.ForeLen * .5f + .030f, 0f), brushedMetalMat, darkMetalMat);
             fpArms.SetVisible(false);
             director.FirstPersonArms = fpArms;
 
-            // Build Inactive GuardModel (3 distinct head variants) & CivilianModel (6 modular 2006 Egyptian archetypes)
-            director.GuardTemplate = BuildNpcTemplate(root.transform, "GuardModel", true, WardrobeStyle.GuardUniform, charShader, detailTex, denimNormal, skinNormal, clothSmooth, npcController);
-            director.CivilianTemplate = BuildNpcTemplate(root.transform, "CivilianModel", false, WardrobeStyle.CivilianMillWorker, charShader, detailTex, clothNormal, skinNormal, clothSmooth, npcController);
+            BuildCaptorArm(root.transform, director, body);
+
+            // Inactive NPC templates: guard with three faces, civilians with six shared outfits and faces
+            director.GuardTemplate = BuildNpcTemplate(root.transform, "GuardModel", true, body, charShader, detailTex, skinNormal, npcController);
+            director.CivilianTemplate = BuildNpcTemplate(root.transform, "CivilianModel", false, body, charShader, detailTex, skinNormal, npcController);
 
             // Validate zero cameras or AudioListeners inside Cast.prefab
             if (root.GetComponentsInChildren<Camera>(true).Length > 0)
@@ -139,231 +140,186 @@ namespace Harameya.Cast.Editor
             // Save self-contained Cast.prefab IN PLACE (preserves Cast.prefab GUID!)
             PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
             UnityEngine.Object.DestroyImmediate(root);
+            BuildPeers(body, charShader, detailTex, skinNormal);
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
             Debug.Log("[CastPrefabBuilder] Phase 2 build complete: 7 WSHD v2 heads, rebuilt bodies, cloth/skin normals, FP arms, 6 modular civilian archetypes -> " + PrefabPath);
         }
 
+        /// <summary>The anonymous hand on the recorder. Root +Z points along the fingers, palm down, as the flashback code expects.</summary>
+        static void BuildCaptorArm(Transform parent, CastDirector director, Material body)
+        {
+            var data = CastBodyData.Read("Captor_Arm");
+            var go = new GameObject("CaptorArm");
+            go.transform.SetParent(parent, false);
+            float len(string a, string b) => (data.Rig.Rest[data.Rig.Find(a)] - data.Rig.Rest[data.Rig.Find(b)]).magnitude;
+            float ul = len("UpperArmR", "ForearmR"), fl = len("ForearmR", "HandR");
+            var hand = CastSkeleton.MakeBone("HandR", go.transform, Vector3.zero);
+            hand.localRotation = Quaternion.LookRotation(Vector3.left, Vector3.back) * Quaternion.Euler(0, 0, 8);
+            var fore = CastSkeleton.MakeBone("ForearmR", go.transform, new Vector3(.03f, .05f, -fl + .006f));
+            fore.localRotation = Quaternion.LookRotation(Vector3.left, fore.localPosition.normalized);
+            var twist = CastSkeleton.MakeBone("ForearmTwistR", fore, new Vector3(0, -fl * .5f, 0));
+            var upper = CastSkeleton.MakeBone("UpperArmR", go.transform, fore.localPosition + new Vector3(.10f, .20f, -.17f).normalized * ul);
+            upper.localRotation = Quaternion.LookRotation(Vector3.left, (upper.localPosition - fore.localPosition).normalized);
+            var fingers = CastSkeleton.BuildHand(data.Rig, false, hand, true);
+            fingers.Apply(HandPoseType.PressButton);
+            var mesh = new GameObject("CaptorMesh");
+            mesh.transform.SetParent(go.transform, false);
+            var r = mesh.AddComponent<SkinnedMeshRenderer>();
+            Skin(r, data, go.GetComponentsInChildren<Transform>(true), $"{BodyMeshDir}/Captor_Arm.asset", hand, body);
+            director.CaptorArm = go.transform; director.CaptorTip = fingers.IndexTip;
+            go.SetActive(false);
+        }
+
+        static Material TailoredMaterial(Shader shader, Texture2D detail, Texture2D cloth, Texture2D denim, Texture2D smooth)
+        {
+            var m = CreateOrUpdateMat("Mat_Tailored", shader, null, detail, cloth, smooth, Color.white, 1f, .2f, 0f, .10f, .22f, .10f, .6f, 1f, 0f, .14f);
+            m.SetTexture("_DenimMap", denim);
+            m.SetFloat("_Tailored", 1f);
+            m.EnableKeyword("_TAILORED");
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        static void Skin(SkinnedMeshRenderer r, CastBodyData data, Transform[] bones, string path, Transform rootBone, Material mat)
+        {
+            var use = new System.Collections.Generic.List<Transform>(); var names = new System.Collections.Generic.List<string>();
+            foreach (var b in bones) if (b && data.Rig.Find(b.name) >= 0 && !names.Contains(b.name)) { use.Add(b); names.Add(b.name); }
+            r.sharedMesh = SaveMeshAssetInPlace(data.Mesh(Path.GetFileNameWithoutExtension(path), names.ToArray()), path);
+            r.bones = use.ToArray(); r.rootBone = rootBone; r.sharedMaterial = mat;
+            r.quality = SkinQuality.Bone4; r.updateWhenOffscreen = true;
+        }
+
+        // How each of the seven stands when nobody is directing him: lean, slouch, arms carried away from the body.
+        static void Bearing(CastSkeleton k, string name)
+        {
+            (k.Lean, k.Slouch, k.ArmsOut, k.Rhythm) = name switch
+            {
+                "Ziad" => (.45f, .10f, .30f, .11f), "Seif" => (-.70f, .55f, .05f, .37f), "Gomaa" => (.10f, -.25f, .85f, .58f),
+                "Hesham" => (-.30f, .80f, .0f, .71f), "Essmat" => (.60f, .35f, .45f, .19f), "Fathallah" => (-.15f, -.40f, .40f, .83f),
+                "Wageeh" => (.80f, .45f, .0f, .46f), "GuardModel" => (.25f, -.30f, .75f, .29f), _ => (.3f, .25f, .25f, .63f)
+            };
+        }
+
+        static SkinnedMeshRenderer Head(Transform socket, Mesh mesh, Material mat)
+        {
+            var go = new GameObject("HeadMesh");
+            go.transform.SetParent(socket, false);
+            var r = go.AddComponent<SkinnedMeshRenderer>();
+            r.sharedMesh = mesh; r.bones = new[] { socket }; r.rootBone = socket; r.sharedMaterial = mat;
+            r.updateWhenOffscreen = true; r.forceMatrixRecalculationPerRender = true;
+            return r;
+        }
+
+        static Material HeadMaterial(string name, HeadMeta meta, Shader shader, Texture2D detail, Texture2D skinNormal) =>
+            CreateOrUpdateMat($"Mat_Head_{name}", shader, meta.HasUV ? LoadTex($"Face_{name}.png") : null, detail, skinNormal, null,
+                Color.white, 1f, .26f, 0f, .24f, .04f, .10f, .22f, 7f, .30f, .04f);
+
         private static CastActor BuildTeamActor(
-            Transform parent, string name, WardrobeStyle style,
-            Shader shader, Texture2D detailTex, Texture2D bodyNormal, Texture2D skinNormal, Texture2D smoothMap,
-            Material metalMat, Material darkMat,
-            float blinkPeriod, float blinkPhase, float speechSeed,
+            Transform parent, string name, Material body, Shader shader, Texture2D detailTex, Texture2D skinNormal,
+            Material metalMat, Material darkMat, float blinkPeriod, float blinkPhase, float speechSeed,
             bool attachWatch = false, bool attachHandcuffs = false)
         {
             HeadMeta meta = BakeHeadMeshAsset(name);
-            Color skinSrgb = meta.SkinLinear.gamma;
-            var spec = WardrobeSpec.ForStyle(style, skinSrgb);
-
-            var actorGo = new GameObject(name);
-            actorGo.transform.SetParent(parent, false);
-            var actor = actorGo.AddComponent<CastActor>();
-            actor.CharacterName = name;
-            actor.EyeLocalOffset = meta.EyeLocalPos;
-
-            var sk = actorGo.AddComponent<CastSkeleton>();
-            sk.BuildHierarchy(spec.HeightScale, meta.EyeLocalPos.y, meta.EyeLocalPos.z + 0.032f);
-            actor.Skeleton = sk;
-
-            // 1. Rebuilt Full Body Mesh (GUID-safe in-place update)
-            Mesh bodyMesh = CastBodyMeshBuilder.BuildBodyMesh(name + "_Body", sk, spec);
-            string bodyPath = $"{BodyMeshDir}/{name}_Body.asset";
-            Mesh savedBody = SaveMeshAssetInPlace(bodyMesh, bodyPath);
-
-            Material bodyMat = CreateOrUpdateMat($"Mat_Body_{name}", shader, null, detailTex, bodyNormal, smoothMap,
-                Color.white, 1f, 0.22f, 0.0f, 0.10f, 0.26f, 0.10f, 0.58f, 6f, 0f, 0.12f);
-
-            var bodyGo = new GameObject("BodyMesh");
-            bodyGo.transform.SetParent(actorGo.transform, false);
-            var bodySmr = bodyGo.AddComponent<SkinnedMeshRenderer>();
-            bodySmr.sharedMesh = savedBody;
-            bodySmr.bones = sk.GetBoneArray();
-            bodySmr.rootBone = sk.Hips;
-            bodySmr.sharedMaterial = bodyMat;
-            bodySmr.updateWhenOffscreen = true;
-            actor.BodyRenderer = bodySmr;
-
-            // 2. Scanned WSHD v2 Head Mesh (skin wrap + restrained thin-ear transmission from real scene lights!)
-            Texture2D faceTex = meta.HasUV ? LoadTex($"Face_{name}.png") : null;
-            Material headMat = CreateOrUpdateMat(
-                $"Mat_Head_{name}", shader, faceTex, detailTex, skinNormal, null,
-                Color.white, 1f, 0.22f, 0.0f, 0.28f, 0.05f, 0.12f, 0.22f, 7f, 0.36f, 0.05f);
-
-            var headGo = new GameObject("HeadMesh");
-            headGo.transform.SetParent(sk.HeadSocket, false);
-            var headSmr = headGo.AddComponent<SkinnedMeshRenderer>();
-            headSmr.sharedMesh = meta.Mesh;
-            headSmr.bones = new[] { sk.HeadSocket };
-            headSmr.rootBone = sk.HeadSocket;
-            headSmr.sharedMaterial = headMat;
-            headSmr.updateWhenOffscreen = true;
-            headSmr.forceMatrixRecalculationPerRender = true;
-            actor.HeadRenderer = headSmr;
-
-            // 3. Facial Performance & flush Eyelid Overlays
-            Material lidMat = CreateOrUpdateMat($"Mat_Eyelid_{name}", shader, null, detailTex, skinNormal, null,
-                skinSrgb * 0.92f, 0f, 0.16f, 0.0f, 0.26f, 0.04f, 0.12f, 0.15f, 5f, 0f, 0f);
-            var facial = actorGo.AddComponent<CastFacialPerformance>();
-            facial.Initialize(headSmr, meta.EyeLocalPos.y, meta.EyeLocalPos.z, meta.EyeHalfSep, skinSrgb, lidMat, blinkPeriod, blinkPhase, speechSeed);
-            actor.Facial = facial;
-
-            // 4. Character-Specific Hero Props
-            if (attachWatch && sk.WatchSocketL)
-            {
-                CastPropsBuilder.AttachWristwatch(sk.ForearmL, sk.WatchSocketL.localPosition, metalMat, darkMat);
-            }
-            if (attachHandcuffs && sk.CuffSocketL && sk.CuffSocketR)
-            {
-                var cuffsGo = CastPropsBuilder.CreateHandcuffs(sk.CuffSocketL, sk.CuffSocketR, metalMat);
-                actor.Handcuffs = cuffsGo.GetComponent<HandcuffBridge>();
-            }
-
-            return actor;
-        }
-
-        private static GameObject BuildNpcTemplate(
-            Transform parent, string name, bool isGuard, WardrobeStyle defaultStyle,
-            Shader shader, Texture2D detailTex, Texture2D bodyNormal, Texture2D skinNormal, Texture2D smoothMap,
-            AnimatorController controller)
-        {
-            Color skin = isGuard ? new Color(0.74f, 0.56f, 0.43f) : new Color(0.77f, 0.58f, 0.45f);
-            Color hair = new Color(0.10f, 0.09f, 0.08f);
-            var spec = WardrobeSpec.ForStyle(defaultStyle, skin);
-
+            var data = CastBodyData.Read(name);
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
-
-            var anim = go.AddComponent<Animator>();
-            anim.runtimeAnimatorController = controller;
-            anim.applyRootMotion = false;
-
+            var actor = go.AddComponent<CastActor>();
+            actor.CharacterName = name;
+            actor.EyeLocalOffset = meta.EyeLocalPos;
             var sk = go.AddComponent<CastSkeleton>();
-            sk.BuildHierarchy(spec.HeightScale, 0.064f, 0.095f);
-
-            Mesh defaultBody = SaveMeshAssetInPlace(
-                CastBodyMeshBuilder.BuildBodyMesh(name + "_Body", sk, spec),
-                $"{BodyMeshDir}/{name}_Body.asset");
-
-            Mesh defaultHead = SaveMeshAssetInPlace(
-                CastBodyMeshBuilder.BuildFictionalHeadMesh(name + "_Head", skin, hair, isGuard, hasMustache: isGuard, seed: isGuard ? 101 : 202),
-                $"{HeadMeshDir}/{name}_Head.asset");
-
-            Material bodyMat = CreateOrUpdateMat($"Mat_Body_{name}", shader, null, detailTex, bodyNormal, smoothMap,
-                Color.white, 1f, 0.20f, 0.0f, 0.08f, 0.26f, 0.10f, 0.52f, 6f, 0f, 0.10f);
-            Material headMat = CreateOrUpdateMat($"Mat_Head_{name}", shader, null, detailTex, skinNormal, null,
-                Color.white, 1f, 0.20f, 0.0f, 0.24f, 0.06f, 0.12f, 0.20f, 6f, 0.30f, 0.04f);
-            Material lidMat = CreateOrUpdateMat($"Mat_Eyelid_{name}", shader, null, detailTex, skinNormal, null,
-                skin * 0.92f, 0f, 0.15f, 0.0f, 0.22f, 0.04f, 0.12f, 0.12f, 5f, 0f, 0f);
+            sk.BuildHierarchy(data.Rig, meta.EyeLocalPos + new Vector3(0, 0, .032f), true);
+            Bearing(sk, name);
+            actor.Skeleton = sk;
 
             var bodyGo = new GameObject("BodyMesh");
             bodyGo.transform.SetParent(go.transform, false);
-            var bodySmr = bodyGo.AddComponent<SkinnedMeshRenderer>();
-            bodySmr.sharedMesh = defaultBody;
-            bodySmr.bones = sk.GetBoneArray();
-            bodySmr.rootBone = sk.Hips;
-            bodySmr.sharedMaterial = bodyMat;
-            bodySmr.updateWhenOffscreen = true;
+            actor.BodyRenderer = bodyGo.AddComponent<SkinnedMeshRenderer>();
+            Skin(actor.BodyRenderer, data, sk.GetBoneArray(), $"{BodyMeshDir}/{name}_Body.asset", sk.Hips, body);
+            actor.HeadRenderer = Head(sk.HeadSocket, meta.Mesh, HeadMaterial(name, meta, shader, detailTex, skinNormal));
+            actor.Facial = go.AddComponent<CastFacialPerformance>();
+            actor.Facial.Initialize(actor.HeadRenderer, blinkPeriod, blinkPhase, speechSeed);
 
-            var headGo = new GameObject("HeadMesh");
-            headGo.transform.SetParent(sk.HeadSocket, false);
-            var headSmr = headGo.AddComponent<SkinnedMeshRenderer>();
-            headSmr.sharedMesh = defaultHead;
-            headSmr.bones = new[] { sk.HeadSocket };
-            headSmr.rootBone = sk.HeadSocket;
-            headSmr.sharedMaterial = headMat;
-            headSmr.updateWhenOffscreen = true;
-            headSmr.forceMatrixRecalculationPerRender = true;
+            if (attachWatch) CastPropsBuilder.AttachWristwatch(sk.TwistL, sk.WatchSocketL.localPosition, metalMat, darkMat);
+            if (attachHandcuffs) actor.Handcuffs = CastPropsBuilder.CreateHandcuffs(sk.CuffSocketL, sk.CuffSocketR, metalMat).GetComponent<HandcuffBridge>();
+            return actor;
+        }
 
+        /// <summary>Seven independent visuals at Resources/Film/Peers. They reuse the story heads and a lighter tailored body.</summary>
+        static void BuildPeers(Material body, Shader shader, Texture2D detail, Texture2D skinNormal)
+        {
+            EnsureFolder(PrefabDir + "/Peers");
+            int i = 0;
+            foreach (var name in new[] { "Ziad", "Seif", "Gomaa", "Hesham", "Essmat", "Fathallah", "Wageeh" })
+            {
+                HeadMeta meta = BakeHeadMeshAsset(name);
+                var data = CastBodyData.Read(name + "_Peer");
+                var go = new GameObject(name);
+                var sk = go.AddComponent<CastSkeleton>();
+                sk.BuildHierarchy(data.Rig, meta.EyeLocalPos + new Vector3(0, 0, .032f), true);
+                Bearing(sk, name);
+                var bodyGo = new GameObject("BodyMesh");
+                bodyGo.transform.SetParent(go.transform, false);
+                var r = bodyGo.AddComponent<SkinnedMeshRenderer>();
+                Skin(r, data, sk.GetBoneArray(), $"{BodyMeshDir}/{name}_Peer.asset", sk.Hips, body);
+                var head = Head(sk.HeadSocket, meta.Mesh, HeadMaterial(name, meta, shader, detail, skinNormal));
+                var face = go.AddComponent<CastFacialPerformance>();
+                face.Initialize(head, 3.2f + i * .23f, i * .9f, i * 1.7f + .4f);
+                var voice = new GameObject("Voice").transform;
+                voice.SetParent(go.transform, false);
+                voice.localPosition = go.transform.InverseTransformPoint(sk.HeadSocket.TransformPoint(new Vector3(0, meta.EyeLocalPos.y - .070f, meta.EyeLocalPos.z)));
+                var peer = go.AddComponent<CastPeer>();
+                peer.Skeleton = sk; peer.Facial = face; peer.Voice = voice; peer.Seed = .31f + i * .83f;
+                go.SetActive(false);
+                PrefabUtility.SaveAsPrefabAsset(go, $"{PrefabDir}/Peers/{name}.prefab");
+                UnityEngine.Object.DestroyImmediate(go);
+                i++;
+            }
+        }
+
+        private static GameObject BuildNpcTemplate(
+            Transform parent, string name, bool isGuard, Material body, Shader shader, Texture2D detailTex, Texture2D skinNormal, AnimatorController controller)
+        {
+            string[] outfits = isGuard ? new[] { "Guard" } : new[] { "MillWorker", "MarketVendor", "Commuter", "MicrobusDriver", "DockLoader", "ElderResident" };
+            string[] faces = isGuard ? new[] { "Guard0", "Guard1", "Guard2" } : outfits;
+            var first = CastBodyData.Read(outfits[0]);
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            var anim = go.AddComponent<Animator>();
+            anim.runtimeAnimatorController = controller;
+            anim.applyRootMotion = false;
+            var sk = go.AddComponent<CastSkeleton>();
+            sk.BuildHierarchy(first.Rig, new Vector3(0, .064f, .127f), false);
+            Bearing(sk, name);
+
+            var bodyGo = new GameObject("BodyMesh");
+            bodyGo.transform.SetParent(go.transform, false);
+            var r = bodyGo.AddComponent<SkinnedMeshRenderer>();
+            var bodies = new Mesh[outfits.Length];
+            for (int i = outfits.Length - 1; i >= 0; i--)
+            {
+                Skin(r, CastBodyData.Read(outfits[i]), sk.GetBoneArray(), isGuard ? $"{BodyMeshDir}/GuardModel_Body.asset" : $"{BodyMeshDir}/Civilian_{outfits[i]}_Body.asset", sk.Hips, body);
+                bodies[i] = r.sharedMesh;
+            }
+            var heads = new Mesh[faces.Length];
+            for (int i = 0; i < faces.Length; i++)
+                heads[i] = BakeHeadMeshAsset(faces[i], RootDir + "/Data/Crowd", isGuard ? (i == 0 ? "GuardModel" : $"Guard_Var{i}") : "Civilian_" + faces[i]).Mesh;
+            var head = Head(sk.HeadSocket, heads[0], HeadMaterial(name, default, shader, detailTex, skinNormal));
             var facial = go.AddComponent<CastFacialPerformance>();
-            facial.Initialize(headSmr, 0.064f, 0.095f, 0.031f, skin, lidMat, isGuard ? 4.0f : 3.4f, isGuard ? 0.5f : 1.7f, isGuard ? 8.1f : 9.3f);
+            facial.Initialize(head, isGuard ? 4f : 3.4f, isGuard ? .5f : 1.7f, isGuard ? 8.1f : 9.3f);
 
             var driver = go.AddComponent<CastNpcDriver>();
-            driver.IsGuard = isGuard;
-            driver.Skeleton = sk;
-            driver.Facial = facial;
-            driver.BodyRenderer = bodySmr;
-            driver.HeadRenderer = headSmr;
-
-            if (!isGuard)
-            {
-                // Bake 6 genuinely distinct modular 2006 Egyptian civilian body & head meshes!
-                WardrobeStyle[] civStyles =
-                {
-                    WardrobeStyle.CivilianMillWorker,
-                    WardrobeStyle.CivilianMarketVendor,
-                    WardrobeStyle.CivilianCommuter,
-                    WardrobeStyle.CivilianDriver,
-                    WardrobeStyle.CivilianDockLoader,
-                    WardrobeStyle.CivilianElderResident
-                };
-                string[] civIds = { "MillWorker", "MarketVendor", "Commuter", "MicrobusDriver", "DockLoader", "ElderResident" };
-                Color[] civSkins =
-                {
-                    new Color(0.75f, 0.56f, 0.42f),
-                    new Color(0.70f, 0.51f, 0.37f),
-                    new Color(0.79f, 0.61f, 0.48f),
-                    new Color(0.72f, 0.53f, 0.39f),
-                    new Color(0.67f, 0.48f, 0.35f),
-                    new Color(0.74f, 0.57f, 0.45f)
-                };
-                Color[] civHairs =
-                {
-                    new Color(0.09f, 0.08f, 0.07f),
-                    new Color(0.11f, 0.10f, 0.09f),
-                    new Color(0.13f, 0.11f, 0.09f),
-                    new Color(0.08f, 0.08f, 0.08f),
-                    new Color(0.12f, 0.11f, 0.10f),
-                    new Color(0.56f, 0.55f, 0.54f) // Silver-grey hair for elder resident!
-                };
-                bool[] civStache = { true, true, false, true, false, true };
-
-                var bodyVars = new Mesh[civStyles.Length];
-                var headVars = new Mesh[civStyles.Length];
-                for (int i = 0; i < civStyles.Length; i++)
-                {
-                    var cSpec = WardrobeSpec.ForStyle(civStyles[i], civSkins[i]);
-                    cSpec.HeightScale = spec.HeightScale; // Keep consistent bindpose with shared CivilianModel skeleton!
-                    bodyVars[i] = SaveMeshAssetInPlace(
-                        CastBodyMeshBuilder.BuildBodyMesh($"Civilian_{civIds[i]}_Body", sk, cSpec),
-                        $"{BodyMeshDir}/Civilian_{civIds[i]}_Body.asset");
-
-                    headVars[i] = SaveMeshAssetInPlace(
-                        CastBodyMeshBuilder.BuildFictionalHeadMesh($"Civilian_{civIds[i]}_Head", civSkins[i], civHairs[i], isGuardCap: false, hasMustache: civStache[i], seed: 300 + i * 37),
-                        $"{HeadMeshDir}/Civilian_{civIds[i]}_Head.asset");
-                }
-                driver.BodyVariants = bodyVars;
-                driver.HeadVariants = headVars;
-                bodySmr.sharedMesh = bodyVars[0];
-                headSmr.sharedMesh = headVars[0];
-            }
-            else
-            {
-                // 3 distinct fictional guard heads so patrol pairs don't look like clones
-                Color[] gSkins =
-                {
-                    new Color(0.74f, 0.56f, 0.43f),
-                    new Color(0.68f, 0.50f, 0.37f),
-                    new Color(0.78f, 0.60f, 0.47f)
-                };
-                var gHeads = new Mesh[3];
-                gHeads[0] = defaultHead;
-                for (int i = 1; i < 3; i++)
-                {
-                    gHeads[i] = SaveMeshAssetInPlace(
-                        CastBodyMeshBuilder.BuildFictionalHeadMesh($"Guard_Var{i}_Head", gSkins[i], new Color(0.10f, 0.09f, 0.08f), isGuardCap: true, hasMustache: i != 2, seed: 101 + i * 41),
-                        $"{HeadMeshDir}/Guard_Var{i}_Head.asset");
-                }
-                driver.HeadVariants = gHeads;
-            }
-
-            go.SetActive(false); // Binding contract: GuardModel and CivilianModel templates start inactive!
+            driver.IsGuard = isGuard; driver.Skeleton = sk; driver.Facial = facial;
+            driver.BodyRenderer = r; driver.HeadRenderer = head; driver.BodyVariants = isGuard ? null : bodies; driver.HeadVariants = heads;
+            go.SetActive(false); // Binding contract: templates start inactive
             return go;
         }
 
-        private static HeadMeta BakeHeadMeshAsset(string name)
+        private static HeadMeta BakeHeadMeshAsset(string name, string dir = HeadsDataDir, string asset = null)
         {
-            string bytesPath = Path.Combine(Directory.GetCurrentDirectory(), HeadsDataDir, name + ".wshd.bytes");
+            asset ??= name;
+            string bytesPath = Path.Combine(Directory.GetCurrentDirectory(), dir, name + ".wshd.bytes");
             if (!File.Exists(bytesPath))
                 throw new FileNotFoundException("Missing baked WSHD head data: " + bytesPath);
 
@@ -405,10 +361,11 @@ namespace Harameya.Cast.Editor
 
             var tris = new int[ic];
             for (int i = 0; i < ic; i++) tris[i] = r.ReadInt32();
+            if (dir == HeadsDataDir) tris = DropNeckCone(tris, verts, name);
 
             var mesh = new Mesh
             {
-                name = name + "_Head",
+                name = asset + "_Head",
                 indexFormat = vc > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16
             };
             mesh.SetVertices(verts);
@@ -440,7 +397,7 @@ namespace Harameya.Cast.Editor
 
             mesh.RecalculateTangents();
             mesh.RecalculateBounds();
-            string assetPath = $"{HeadMeshDir}/{name}_Head.asset";
+            string assetPath = $"{HeadMeshDir}/{asset}_Head.asset";
             Mesh saved = SaveMeshAssetInPlace(mesh, assetPath);
 
             return new HeadMeta
@@ -454,6 +411,27 @@ namespace Harameya.Cast.Editor
                 HairLinear = hairLin,
                 HasUV = hasUv != 0
             };
+        }
+
+        /// <summary>
+        /// The Phase 2 files carry a separate 121-vertex lofted cone as a neck. The tailored body now has a real throat, so the
+        /// cone is left out of the index buffer. Source bytes, vertex order and every blend shape stay exactly as they were.
+        /// </summary>
+        static int[] DropNeckCone(int[] tris, Vector3[] v, string name)
+        {
+            var parent = new int[v.Length]; for (int i = 0; i < parent.Length; i++) parent[i] = i;
+            int Root(int i) { while (parent[i] != i) i = parent[i] = parent[parent[i]]; return i; }
+            var at = new System.Collections.Generic.Dictionary<Vector3Int, int>();
+            for (int i = 0; i < v.Length; i++)
+            {
+                var k = Vector3Int.RoundToInt(v[i] * 100000f);
+                if (at.TryGetValue(k, out int j)) parent[Root(i)] = Root(j); else at[k] = i;
+            }
+            for (int i = 0; i < tris.Length; i += 3) { parent[Root(tris[i])] = Root(tris[i + 1]); parent[Root(tris[i + 1])] = Root(tris[i + 2]); }
+            var size = new int[v.Length]; for (int i = 0; i < v.Length; i++) size[Root(i)]++;
+            int cone = Array.IndexOf(size, 121);
+            if (cone < 0) throw new InvalidDataException(name + ": expected the 121-vertex neck cone");
+            return Array.FindAll(tris, t => Root(t) != cone);
         }
 
         private static AnimatorController BuildOrUpdateNpcAnimatorController()
@@ -605,6 +583,10 @@ namespace Harameya.Cast.Editor
                     existing.tangents = newMesh.tangents;
                 if (newMesh.uv != null && newMesh.uv.Length == newMesh.vertexCount)
                     existing.uv = newMesh.uv;
+                var fabric = new System.Collections.Generic.List<Vector2>(); newMesh.GetUVs(1, fabric);
+                if (fabric.Count == newMesh.vertexCount) existing.SetUVs(1, fabric);
+                var cut = new System.Collections.Generic.List<Vector3>(); newMesh.GetUVs(2, cut);
+                if (cut.Count == newMesh.vertexCount) existing.SetUVs(2, cut);
                 if (newMesh.colors != null && newMesh.colors.Length == newMesh.vertexCount)
                     existing.colors = newMesh.colors;
                 existing.triangles = newMesh.triangles;

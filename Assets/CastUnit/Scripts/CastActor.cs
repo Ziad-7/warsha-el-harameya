@@ -14,7 +14,6 @@ namespace Harameya.Cast
         public SkinnedMeshRenderer BodyRenderer;
         public SkinnedMeshRenderer HeadRenderer;
         public HandcuffBridge Handcuffs;
-        [System.NonSerialized] public GameObject NeckInsert;
 
         public Vector3 EyeLocalOffset = new Vector3(0f, 0.065f, 0.115f);
 
@@ -23,14 +22,8 @@ namespace Harameya.Cast
         public void SetBodyVisible(bool visible, bool headVisible = true)
         {
             _visible = visible;
-            if (NeckInsert && NeckInsert.activeSelf != visible) NeckInsert.SetActive(visible);
             if (BodyRenderer) BodyRenderer.enabled = visible;
             if (HeadRenderer) HeadRenderer.enabled = headVisible;
-            if (Facial)
-            {
-                if (Facial.EyelidL) Facial.EyelidL.gameObject.SetActive(false);
-                if (Facial.EyelidR) Facial.EyelidR.gameObject.SetActive(false);
-            }
         }
 
         public bool IsVisible => _visible;

@@ -33,8 +33,9 @@ namespace Harameya.Cast
     /// </summary>
     public class FirstPersonArmsController : MonoBehaviour
     {
-        public Transform UpperArmL, ForearmL, HandL, ThumbL, IndexL, MiddleL, RingPinkyL;
-        public Transform UpperArmR, ForearmR, HandR, ThumbR, IndexR, MiddleR, RingPinkyR;
+        public Transform UpperArmL, ForearmL, HandL, TwistL;
+        public Transform UpperArmR, ForearmR, HandR, TwistR;
+        public CastHand LeftHand = new CastHand { Left = true }, RightHand = new CastHand();
         public Transform LeftGrip;
         public Transform RightGrip;
         public SkinnedMeshRenderer ArmsRenderer;
@@ -62,67 +63,28 @@ namespace Harameya.Cast
         public bool IsToolEquipped => _toolEquipped;
         public FirstPersonPose ActiveToolPose => _activeTool;
 
-        public static FirstPersonArmsController Create(Transform parent, Material armsMat, Material metalMat, Material darkMat)
+        public static FirstPersonArmsController Create(Transform parent, CastRigData d)
         {
             var go = new GameObject("FirstPersonArms");
             go.transform.SetParent(parent, false);
-            var ctrl = go.AddComponent<FirstPersonArmsController>();
-            ctrl.Build(armsMat, metalMat, darkMat);
-            return ctrl;
-        }
-
-        private void Build(Material armsMat, Material metalMat, Material darkMat)
-        {
-            // Shoulder anchor positions framed cleanly for 65-deg FPS camera
-            UpperArmL = MakeBone("FP_UpperArmL", transform, new Vector3(-0.26f, -0.32f, -0.05f));
-            ForearmL = MakeBone("FP_ForearmL", UpperArmL, new Vector3(0f, -UpperLen, 0f));
-            HandL = MakeBone("FP_HandL", ForearmL, new Vector3(0f, -ForeLen, 0f));
-            ThumbL = MakeBone("FP_ThumbL", HandL, new Vector3(0.020f, -0.026f, 0.032f));
-            IndexL = MakeBone("FP_IndexL", HandL, new Vector3(0.010f, -0.072f, 0.024f));
-            MiddleL = MakeBone("FP_MiddleL", HandL, new Vector3(0.002f, -0.078f, 0.006f));
-            RingPinkyL = MakeBone("FP_RingPinkyL", HandL, new Vector3(-0.008f, -0.072f, -0.014f));
-            LeftGrip = MakeBone("LeftGrip", HandL, new Vector3(0.018f, -0.054f, 0.016f));
-            LeftGrip.localRotation = Quaternion.Euler(84f, 0f, -10f);
-
-            UpperArmR = MakeBone("FP_UpperArmR", transform, new Vector3(0.26f, -0.32f, -0.05f));
-            ForearmR = MakeBone("FP_ForearmR", UpperArmR, new Vector3(0f, -UpperLen, 0f));
-            HandR = MakeBone("FP_HandR", ForearmR, new Vector3(0f, -ForeLen, 0f));
-            ThumbR = MakeBone("FP_ThumbR", HandR, new Vector3(-0.020f, -0.026f, 0.032f));
-            IndexR = MakeBone("FP_IndexR", HandR, new Vector3(-0.010f, -0.072f, 0.024f));
-            MiddleR = MakeBone("FP_MiddleR", HandR, new Vector3(-0.002f, -0.078f, 0.006f));
-            RingPinkyR = MakeBone("FP_RingPinkyR", HandR, new Vector3(0.008f, -0.072f, -0.014f));
-            RightGrip = MakeBone("RightGrip", HandR, new Vector3(-0.018f, -0.054f, 0.016f));
-            RightGrip.localRotation = Quaternion.Euler(84f, 0f, 10f);
-
-            var bones = new[]
+            var c = go.AddComponent<FirstPersonArmsController>();
+            c.UpperLen = (d.Rest[d.Find("UpperArmL")] - d.Rest[d.Find("ForearmL")]).magnitude;
+            c.ForeLen = (d.Rest[d.Find("ForearmL")] - d.Rest[d.Find("HandL")]).magnitude;
+            // Shoulders sit just behind and below the 65-degree gameplay lens.
+            void Side(bool left, out Transform u, out Transform f, out Transform h, out Transform t, out CastHand hand, out Transform grip)
             {
-                UpperArmL, ForearmL, HandL, ThumbL, IndexL, MiddleL, RingPinkyL,
-                UpperArmR, ForearmR, HandR, ThumbR, IndexR, MiddleR, RingPinkyR
-            };
-
-            var spec = WardrobeSpec.ForStyle(WardrobeStyle.ZiadRedJacket, new Color(0.76f, 0.56f, 0.43f));
-            var mesh = CastBodyMeshBuilder.BuildFirstPersonArmsMesh("Ziad_FP_Arms", transform, bones, spec);
-
-            var meshGo = new GameObject("FP_ArmsMesh");
-            meshGo.transform.SetParent(transform, false);
-            ArmsRenderer = meshGo.AddComponent<SkinnedMeshRenderer>();
-            ArmsRenderer.sharedMesh = mesh;
-            ArmsRenderer.bones = bones;
-            ArmsRenderer.rootBone = UpperArmR;
-            ArmsRenderer.sharedMaterial = armsMat;
-            ArmsRenderer.updateWhenOffscreen = true;
-            ArmsRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-
-            // Attach Ziad's left wristwatch cleanly on HandL wrist (hides automatically when FirstPersonArms deactivates)
-            CastPropsBuilder.AttachWristwatch(HandL, new Vector3(0f, 0.032f, 0f), metalMat, darkMat);
-        }
-
-        private static Transform MakeBone(string name, Transform parent, Vector3 localPos)
-        {
-            var go = new GameObject(name);
-            go.transform.SetParent(parent, false);
-            go.transform.localPosition = localPos;
-            return go.transform;
+                float x = left ? -1 : 1; string S = left ? "L" : "R";
+                u = CastSkeleton.MakeBone("UpperArm" + S, go.transform, new Vector3(x * .245f, -.315f, -.07f));
+                f = CastSkeleton.MakeBone("Forearm" + S, u, new Vector3(0, -c.UpperLen, 0));
+                t = CastSkeleton.MakeBone("ForearmTwist" + S, f, new Vector3(0, -c.ForeLen * .5f, 0));
+                h = CastSkeleton.MakeBone("Hand" + S, f, new Vector3(0, -c.ForeLen, 0));
+                hand = CastSkeleton.BuildHand(d, left, h, true);
+                grip = CastSkeleton.MakeBone(left ? "LeftGrip" : "RightGrip", h, new Vector3(-x * .022f, -.082f, .010f));
+                grip.localRotation = Quaternion.Euler(84, 0, x * 10);
+            }
+            Side(true, out c.UpperArmL, out c.ForearmL, out c.HandL, out c.TwistL, out c.LeftHand, out c.LeftGrip);
+            Side(false, out c.UpperArmR, out c.ForearmR, out c.HandR, out c.TwistR, out c.RightHand, out c.RightGrip);
+            return c;
         }
 
         public void SetVisible(bool visible)
@@ -144,6 +106,16 @@ namespace Harameya.Cast
             _toolUseTimer = 0f;
             _recoilPulse = 0f;
         }
+
+        // Phase 3 handset. Director registers PhoneGripL / PhoneGripR, then sends HandsetOpen; HandsetClosed ends it.
+        // A grip is a wrist, in the same convention as HandsRoot/TargetL and TargetR: +Z along the hand, +Y towards the thumb.
+        private bool _handset;
+        private float _handsetBlend, _key;
+        public bool HandsetHeld => _handset;
+        public void OpenHandset() => _handset = true;
+        public void CloseHandset(bool immediately = false) { _handset = false; if (immediately) _handsetBlend = 0; }
+        /// <summary>Optional: the right thumb travels onto a key.</summary>
+        public void PressKey() => _key = 1;
 
         public void HandleToolSignal(string key)
         {
@@ -260,7 +232,8 @@ namespace Harameya.Cast
                 // Phase 2 tool poses: if Action supplies TargetL/TargetR for the tool, follow them with tool-specific wrist/finger framing;
                 // otherwise use crisp authored tool hand targets + ToolUse motion!
                 GetDefaultTargets(_activeTool, bobX, bobY + breathY, useImpulse, use01, out Vector3 locL, out Vector3 locR, out Quaternion lq, out Quaternion rq, out poseL, out poseR);
-                if (hasActionTargets)
+                if (hasActionTargets && HoldTool(_activeTool, useImpulse, ref locL, ref locR, ref lq, ref rq)) { }
+                else if (hasActionTargets)
                 {
                     Vector3 aL = transform.InverseTransformPoint(_targetL.position);
                     Vector3 aR = transform.InverseTransformPoint(_targetR.position);
@@ -288,56 +261,43 @@ namespace Harameya.Cast
                 Vector3 locL = transform.InverseTransformPoint(_targetL.position);
                 Vector3 locR = transform.InverseTransformPoint(_targetR.position);
                 float sep = Vector3.Distance(locL, locR);
-                float recoilBack = _recoilPulse * 0.028f;
-                float recoilPitch = _recoilPulse * 9f;
-
-                if (_inVehicle || sep > 0.36f)
+                // Action's targets are the middle of what is held: pistol grip, fore-end, wheel rim, case handle.
+                float pitch = _recoilPulse * 9f;
+                Quaternion rL = _targetL.rotation, rR = _targetR.rotation;
+                Quaternion Left(Vector3 fingers, Vector3 thumb) => rL * CastSkeleton.Aim(fingers, thumb);
+                Quaternion Right(Vector3 fingers, Vector3 thumb) => rR * CastSkeleton.Aim(fingers, thumb);
+                Vector3 back = anchor.forward * (_recoilPulse * -.028f);
+                rotRWorld = Right(new Vector3(-.10f, -.10f, 1), new Vector3(0, 1, .24f));
+                targetRWorld = CastSkeleton.WristFor(false, rotRWorld, _targetR.position, .026f, .074f) + back;
+                poseR = HandPoseType.Pistol;
+                if (_inVehicle)
                 {
-                    // Steering wheel or wide payroll carry
-                    bool steeringLike = _inVehicle || (Mathf.Abs(locL.x + locR.x) < 0.16f && locL.x < -0.10f && locR.x > 0.10f);
-                    targetLWorld = _targetL.position;
-                    targetRWorld = _targetR.position;
-                    if (steeringLike)
-                    {
-                        rotLWorld = _targetL.rotation * Quaternion.Euler(-76f, 22f, 26f);
-                        rotRWorld = _targetR.rotation * Quaternion.Euler(-76f, -22f, -26f);
-                        poseL = HandPoseType.GripSteering;
-                        poseR = HandPoseType.GripSteering;
-                    }
-                    else
-                    {
-                        // Left hand holding payroll case handle at side, right hand aiming weapon
-                        rotLWorld = _targetL.rotation * Quaternion.Euler(-38f, 16f, 14f);
-                        rotRWorld = _targetR.rotation * Quaternion.Euler(-86f + recoilPitch, -8f, -10f);
-                        poseL = HandPoseType.HoldCase;
-                        poseR = HandPoseType.Pistol;
-                    }
+                    rotLWorld = Left(new Vector3(.34f, .12f, 1), new Vector3(.28f, 1, 0)); rotRWorld = Right(new Vector3(-.34f, .12f, 1), new Vector3(-.28f, 1, 0));
+                    targetLWorld = CastSkeleton.WristFor(true, rotLWorld, _targetL.position); targetRWorld = CastSkeleton.WristFor(false, rotRWorld, _targetR.position);
+                    poseL = poseR = HandPoseType.GripSteering;
                 }
-                else if (sep < 0.15f)
+                else if (sep > .34f)
                 {
-                    // Pistol two-hand grip (right palm wraps grip backstrap, left hand cups right fingers underneath)
-                    Vector3 pistolR = locR + new Vector3(0.012f, -0.010f, -0.024f - recoilBack);
-                    Vector3 pistolL = locL + new Vector3(-0.014f, -0.014f, -0.018f - recoilBack * 0.8f);
-                    targetLWorld = transform.TransformPoint(pistolL);
-                    targetRWorld = transform.TransformPoint(pistolR);
-                    rotLWorld = _targetL.rotation * Quaternion.Euler(-86f + recoilPitch * 0.8f, 24f, 16f);
-                    rotRWorld = _targetR.rotation * Quaternion.Euler(-88f + recoilPitch, -6f, -8f);
+                    // Payroll case carried low at the left side.
+                    rotLWorld = Left(new Vector3(.10f, -1, .25f), new Vector3(.1f, .2f, 1));
+                    targetLWorld = CastSkeleton.WristFor(true, rotLWorld, _targetL.position + rL * new Vector3(0, .085f, 0), .012f, .088f);
+                    poseL = HandPoseType.HoldCase;
+                }
+                else if (sep < .13f)
+                {
+                    // The left hand closes over the fingers of the firing hand.
+                    rotLWorld = Left(new Vector3(.52f, -.02f, .85f), new Vector3(.05f, 1, .12f));
+                    targetLWorld = CastSkeleton.WristFor(true, rotLWorld, _targetL.position + rL * new Vector3(.006f, -.028f, -.014f), .034f, .082f) + back;
                     poseL = HandPoseType.RifleSupport;
-                    poseR = HandPoseType.Pistol;
                 }
                 else
                 {
-                    // Carbine (Kite C) or Shotgun (Port 12): right hand on pistol grip, left hand forward supporting handguard/pump
-                    Vector3 rifleR = locR + new Vector3(0.010f, -0.008f, -0.022f - recoilBack);
-                    Vector3 rifleL = locL + new Vector3(-0.012f, -0.012f, -0.010f - recoilBack * 0.65f);
-                    targetLWorld = transform.TransformPoint(rifleL);
-                    targetRWorld = transform.TransformPoint(rifleR);
-                    // Left forearm supinated slightly (palm cradling fore-end from underneath!)
-                    rotLWorld = _targetL.rotation * Quaternion.Euler(-84f + recoilPitch * 0.6f, 26f, 44f);
-                    rotRWorld = _targetR.rotation * Quaternion.Euler(-88f + recoilPitch, -8f, -10f);
+                    // Palm under the fore-end, fingers up the far side.
+                    rotLWorld = Left(new Vector3(.55f, .28f, .80f), new Vector3(-.75f, .62f, .25f));
+                    targetLWorld = CastSkeleton.WristFor(true, rotLWorld, _targetL.position + rL * new Vector3(.025f, .030f, .01f), .040f, .078f) + back;
                     poseL = HandPoseType.RifleSupport;
-                    poseR = HandPoseType.Pistol;
                 }
+                rotRWorld = Quaternion.AngleAxis(-pitch, anchor.right) * rotRWorld;
             }
             else
             {
@@ -352,13 +312,65 @@ namespace Harameya.Cast
             Vector3 poleL = transform.TransformPoint(new Vector3(-0.44f, -0.46f, -0.02f));
             Vector3 poleR = transform.TransformPoint(new Vector3(0.44f, -0.46f, -0.02f));
 
+            // Grips blend instead of snapping when equipment changes hands.
+            float ease = dt > 0 ? 1f - Mathf.Exp(-dt * 20f) : 1f;
+            _handsetBlend = Mathf.MoveTowards(_handsetBlend, _handset ? 1 : 0, dt * 5.5f);
+            _key = Mathf.MoveTowards(_key, 0, dt * 7);
+            if (_handsetBlend > 0)
+            {
+                float u = Mathf.SmoothStep(0, 1, _handsetBlend);
+                var gl = FilmLink.Find("PhoneGripL"); var gr = FilmLink.Find("PhoneGripR");
+                if (gl)
+                {
+                    targetLWorld = Vector3.Lerp(targetLWorld, gl.position, u); rotLWorld = Quaternion.Slerp(rotLWorld, gl.rotation * Quaternion.Euler(-90, 0, 0), u);
+                    if (u > .25f) poseL = HandPoseType.HandsetCradle;
+                }
+                if (gr)
+                {
+                    targetRWorld = Vector3.Lerp(targetRWorld, gr.position, u); rotRWorld = Quaternion.Slerp(rotRWorld, gr.rotation * Quaternion.Euler(-90, 0, 0), u);
+                    if (u > .25f) poseR = HandPoseType.HandsetThumb;
+                }
+            }
             CastSkeleton.SolveTwoBoneDownY(UpperArmL, ForearmL, HandL, UpperLen, ForeLen, targetLWorld, poleL, 1f);
             CastSkeleton.SolveTwoBoneDownY(UpperArmR, ForearmR, HandR, UpperLen, ForeLen, targetRWorld, poleR, 1f);
             HandL.rotation = rotLWorld;
             HandR.rotation = rotRWorld;
+            LeftHand.Approach(poseL, ease); RightHand.Approach(poseR, ease);
+            if (_key > 0) RightHand.PressThumb(_key);
+            CastHand.Twist(HandL, TwistL); CastHand.Twist(HandR, TwistR);
+        }
 
-            CastSkeleton.ApplyHandPoseToTransforms(true, ThumbL, IndexL, MiddleL, RingPinkyL, poseL);
-            CastSkeleton.ApplyHandPoseToTransforms(false, ThumbR, IndexR, MiddleR, RingPinkyR, poseR);
+        /// <summary>
+        /// Wraps both hands around Action's tool. The tool origin follows from TargetR, whose offset in the tool is fixed
+        /// (FieldKit.PoseKit); torch and crowbar keep the spare hand honest: low, or on the shaft.
+        /// </summary>
+        private bool HoldTool(FirstPersonPose tool, float use, ref Vector3 locL, ref Vector3 locR, ref Quaternion lq, ref Quaternion rq)
+        {
+            Vector3 r = transform.InverseTransformPoint(_targetR.position);
+            if (r.z < .05f || r.z > .85f || Mathf.Abs(r.x) > .6f) return false;
+            Quaternion q = Quaternion.Inverse(transform.rotation) * _targetR.rotation;
+            Vector3 origin = r - q * new Vector3(tool == FirstPersonPose.ToolRadio ? .063f : .012f, -.034f, -.028f);
+            Vector3 P(float x, float y, float z) => origin + q * new Vector3(x, y, z);
+            switch (tool)
+            {
+                case FirstPersonPose.ToolTorch:
+                    rq = q * CastSkeleton.Aim(new Vector3(-.62f, .30f, .72f), new Vector3(.45f, .28f, .85f));
+                    locR = CastSkeleton.WristFor(false, rq, P(0, -.004f, -.052f), .036f, .082f);
+                    return true;                                  // left hand stays at its relaxed default
+                case FirstPersonPose.ToolRadio:
+                    rq = q * CastSkeleton.Aim(new Vector3(-.16f, .10f, 1), new Vector3(0, 1, -.12f)); lq = q * CastSkeleton.Aim(new Vector3(.16f, .10f, 1), new Vector3(0, 1, -.12f));
+                    locR = CastSkeleton.WristFor(false, rq, P(.072f, -.022f, .004f), .014f, .074f); locL = CastSkeleton.WristFor(true, lq, P(-.072f, -.022f, .004f), .014f, .074f);
+                    return true;
+                case FirstPersonPose.ToolBandage:
+                    rq = q * CastSkeleton.Aim(new Vector3(-.30f, .14f, 1), new Vector3(-.2f, 1, 0)); lq = q * CastSkeleton.Aim(new Vector3(.30f, .14f, 1), new Vector3(.2f, 1, 0));
+                    locR = CastSkeleton.WristFor(false, rq, P(.052f, .004f, 0), .016f, .080f) + GetToolUseOffsetR(tool, use, use); locL = CastSkeleton.WristFor(true, lq, P(-.052f, -.006f, 0), .016f, .080f);
+                    return true;
+                case FirstPersonPose.ToolCrowbar:
+                    rq = q * CastSkeleton.Aim(new Vector3(-.34f, .10f, .94f), new Vector3(0, 1, 0)); lq = q * CastSkeleton.Aim(new Vector3(.52f, .16f, .84f), new Vector3(0, 1, 0));
+                    locR = CastSkeleton.WristFor(false, rq, P(0, -.030f, 0), .030f, .080f); locL = CastSkeleton.WristFor(true, lq, P(0, .085f, 0), .028f, .080f);
+                    return true;
+            }
+            return false;
         }
 
         private static Vector3 GetToolUseOffsetR(FirstPersonPose tool, float useImpulse, float use01)
