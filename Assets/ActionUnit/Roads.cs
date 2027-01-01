@@ -220,8 +220,10 @@ namespace Harameya.Gameplay
                     var local = t.InverseTransformPoint(a.root.position);
                     if (local.z > 1 && local.z < reach + 3 && Mathf.Abs(local.x) < 1.48f) { v.yielding = true; break; }
                 }
-                // Yield for active wedding procession (Event 5003) and emergency/police siren vehicles!
+                // Yield for active wedding procession (5003), blocking microbus (5001), police checkpoint (5004), and active siren vehicles!
                 if (p4WeddingActive && Distance(t.position, weddingPos) < 16f) v.yielding = true;
+                if (p4MicrobusBlockActive && Distance(t.position, taxiBayPos) < 14f) v.yielding = true;
+                if (p4CheckpointActive && !v.isPoliceCar && Distance(t.position, checkpointPos) < 14f) v.yielding = true;
                 if (!v.isPoliceCar)
                 {
                     foreach (var other in fleet)

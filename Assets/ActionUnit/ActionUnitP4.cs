@@ -17,6 +17,7 @@ namespace Harameya.Gameplay
         bool p4BlackoutActive;
         bool p4WeddingActive;
         bool p4CheckpointActive;
+        bool p4MicrobusBlockActive;
         readonly Queue<Command> p4CommandQueue = new();
 
         // Stable entity ID tables per 00-Contract.md:
@@ -47,7 +48,7 @@ namespace Harameya.Gameplay
             nextOfficerId = 2000;
             nextCivilianId = 3000;
             nextPropId = 4005;
-            p4BlackoutActive = p4WeddingActive = p4CheckpointActive = false;
+            p4BlackoutActive = p4WeddingActive = p4CheckpointActive = p4MicrobusBlockActive = false;
 
             var ctx = room.Current;
             marketSeed = ctx.Seed != 0 ? ctx.Seed : 517;
@@ -722,7 +723,8 @@ namespace Harameya.Gameplay
             // React to District Event states (5000..5005)
             if (state.Kind == Kind.Event)
             {
-                if (state.Id == 5002) p4BlackoutActive = state.Variant == 2;
+                if (state.Id == 5001) p4MicrobusBlockActive = state.Variant == 2;
+                else if (state.Id == 5002) p4BlackoutActive = state.Variant == 2;
                 else if (state.Id == 5003) p4WeddingActive = state.Variant == 2;
                 else if (state.Id == 5004) p4CheckpointActive = state.Variant == 2;
                 return;
