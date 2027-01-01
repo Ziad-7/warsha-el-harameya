@@ -39,8 +39,8 @@ namespace Harameya.Cast
         public Material BrushedMetalMat;
         public Material CassetteMat;
         public Material DeskWoodMat;
-        public Material CaptorSleeveMat;
-        public Material CaptorSkinMat;
+        public Transform CaptorArm;
+        public Transform CaptorTip;
         public Material PayrollCaseMat;
 
         // Runtime cloned vehicles & sockets
@@ -184,41 +184,6 @@ namespace Harameya.Cast
             _heroSockets = VehicleSockets.Scan(_heroCar);
             _vanSockets = VehicleSockets.Scan(_prisonVan);
             OpenRearWindow();
-
-            // Preserve Director's flexible CollarInsert neck bridge, matching each actor's skin tone cleanly
-            var leadActors = new[] { Ziad, Gomaa, Hesham, Seif };
-            Color[] neckTints =
-            {
-                new Color(0.95f, 0.90f, 0.86f, 1f), // Ziad
-                new Color(0.88f, 0.82f, 0.78f, 1f), // Gomaa
-                new Color(0.96f, 0.92f, 0.88f, 1f), // Hesham
-                new Color(0.92f, 0.86f, 0.82f, 1f)  // Seif
-            };
-            var sphereMesh = Resources.GetBuiltinResource<Mesh>("Sphere.fbx");
-            Vector3 sphereSize = sphereMesh ? sphereMesh.bounds.size : Vector3.one;
-            for (int i = 0; i < leadActors.Length; i++)
-            {
-                var actor = leadActors[i];
-                if (!actor || !actor.Skeleton || !actor.Skeleton.Neck) continue;
-                var neck = new GameObject("CollarInsert", typeof(MeshFilter), typeof(MeshRenderer));
-                neck.transform.SetParent(actor.Skeleton.Neck, false);
-                neck.transform.localPosition = new Vector3(0f, 0.008f, -0.004f);
-                neck.transform.localScale = new Vector3(0.106f / sphereSize.x, 0.136f / sphereSize.y, 0.108f / sphereSize.z);
-                neck.GetComponent<MeshFilter>().sharedMesh = sphereMesh;
-                var mr = neck.GetComponent<MeshRenderer>();
-                mr.sharedMaterial = CaptorSkinMat;
-                var mpb = new MaterialPropertyBlock();
-                mpb.SetColor("_BaseColor", neckTints[i]);
-                mr.SetPropertyBlock(mpb);
-                actor.NeckInsert = neck;
-            }
-
-            if (Hesham && Hesham.Handcuffs)
-            {
-                var cuff = Hesham.Handcuffs;
-                if (cuff.transform.childCount > 0 && cuff.CuffR)
-                    cuff.transform.GetChild(0).localScale = cuff.CuffR.transform.localScale = new Vector3(0.092f, 0.017f, 0.083f);
-            }
 
             // 2. Build narrative props
             BuildProps();
@@ -366,8 +331,9 @@ namespace Harameya.Cast
             _flashbackWristAnchor.SetParent(_flashbackRoot, false);
             _flashbackWristAnchor.localPosition = new Vector3(-0.14f, 0.055f, -0.02f);
 
-            _captorHand = CastPropsBuilder.CreateCaptorHand(_flashbackRoot, CaptorSleeveMat, CaptorSkinMat);
-            _captorHand.Root.localPosition = new Vector3(0.42f, 0.14f, 0.34f);
+            if (CaptorArm) CaptorArm.SetParent(_flashbackRoot, false);
+            _captorHand = CaptorArm ? new CastPropsBuilder.CaptorHandRig { Root = CaptorArm, IndexTip = CaptorTip } : null;
+            if (_captorHand != null) { _captorHand.Root.gameObject.SetActive(true); _captorHand.Root.localPosition = new Vector3(0.42f, 0.14f, 0.34f); }
 
             // Finale deck tape recorder on stand + solid cargo crate for payroll case slam
             _finaleTapeDeck = CastPropsBuilder.CreateCassetteDeck(_propsRoot, "FinaleTapeDeck", DarkMetalMat, BrushedMetalMat, CassetteMat);
@@ -400,6 +366,7 @@ namespace Harameya.Cast
             {
                 FirstPersonArms.SetInVehicle(false);
                 FirstPersonArms.ClearToolState();
+                FirstPersonArms.CloseHandset(true);
             }
 
             switch (phase)
@@ -459,7 +426,7 @@ namespace Harameya.Cast
 
                 case "VehicleEnter":
                     _playerInVehicle = true;
-                    if (FirstPersonArms) FirstPersonArms.SetInVehicle(true);
+                    if (FirstPersonArms) { FirstPersonArms.SetInVehicle(true); FirstPersonArms.CloseHandset(true); }
                     if (_heshamFreed) _heshamInVehicle = true;
                     break;
 
@@ -512,8 +479,16 @@ namespace Harameya.Cast
                 case "PlayerDown":
                     _playerDown = true;
                     _driverExternalView = false;
-                    if (FirstPersonArms) FirstPersonArms.SetVisible(false);
+                    if (FirstPersonArms) { FirstPersonArms.CloseHandset(true); FirstPersonArms.SetVisible(false); }
                     if (Ziad && FilmLink.Stage == Phase.Play) Ziad.SetBodyVisible(false, false);
+                    break;
+
+                case "HandsetOpen":
+                    if (FirstPersonArms && FilmLink.Stage == Phase.Play && !_playerDown && !_playerInVehicle) FirstPersonArms.OpenHandset();
+                    break;
+
+                case "HandsetClosed":
+                    if (FirstPersonArms) FirstPersonArms.CloseHandset();
                     break;
 
                 case "ExitCar":
@@ -584,6 +559,7 @@ namespace Harameya.Cast
             {
                 FirstPersonArms.SetInVehicle(false);
                 FirstPersonArms.ClearToolState();
+                FirstPersonArms.CloseHandset(true);
                 FirstPersonArms.SetVisible(true);
                 FirstPersonArms.ResolveActionTargets();
                 FirstPersonArms.ActivePose = FirstPersonPose.DoorLatch;
@@ -864,8 +840,13 @@ namespace Harameya.Cast
 
                 Vector3 gPoleL = _heroCar.TransformPoint(new Vector3(-0.68f, 0.72f, 0.34f));
                 Vector3 gPoleR = _heroCar.TransformPoint(new Vector3(-0.12f, 0.72f, 0.34f));
-                Gomaa.Skeleton.SolveArmIK(true, handLTarget, gPoleL, _heroCar.rotation * Quaternion.Euler(-78f, 18f, 24f), 1f);
-                Gomaa.Skeleton.SolveArmIK(false, handRTarget, gPoleR, _heroCar.rotation * Quaternion.Euler(-78f, -18f, -24f), 1f);
+                // Fingers wrap the rim; the thumb follows its tangent as the wheel turns.
+                Quaternion gripL = CastSkeleton.Aim(_heroCar.forward + wheelRight * .30f + wheelUp * .12f, wheelUp + wheelRight * .35f);
+                Quaternion gripR = CastSkeleton.Aim(_heroCar.forward - wheelRight * .30f + wheelUp * .12f, wheelUp - wheelRight * .35f);
+                float off = Mathf.Max(gearShift, shoutLean);
+                gripR = Quaternion.Slerp(gripR, CastSkeleton.Aim(_heroCar.forward * .8f - _heroCar.up * (gearShift * .7f) + _heroCar.right * .25f, _heroCar.up - _heroCar.right * .4f), off);
+                Gomaa.Skeleton.SolveArmIK(true, CastSkeleton.WristFor(true, gripL, handLTarget), gPoleL, gripL, 1f);
+                Gomaa.Skeleton.SolveArmIK(false, CastSkeleton.WristFor(false, gripR, handRTarget), gPoleR, gripR, 1f);
                 Gomaa.Skeleton.SetHandPose(true, HandPoseType.GripSteering);
                 Gomaa.Skeleton.SetHandPose(false, shoutLean > 0.3f ? HandPoseType.Pointing : HandPoseType.GripSteering);
 
@@ -931,7 +912,8 @@ namespace Harameya.Cast
 
                 Vector3 sPoleL = _heroCar.TransformPoint(new Vector3(-0.74f, 0.72f, -0.60f));
                 Vector3 sPoleR = _heroCar.TransformPoint(new Vector3(-0.02f, 0.72f, -0.60f));
-                Seif.Skeleton.SolveArmIK(true, targetL, sPoleL, _heroCar.rotation * Quaternion.Euler(watchCheck > 0.3f ? -46f : -78f, 22f, 36f), 1f);
+                Seif.Skeleton.SolveArmIK(true, targetL, sPoleL, Quaternion.Slerp(_heroCar.rotation * Quaternion.Euler(-78f, 22f, 36f),
+                    CastSkeleton.Aim(_heroCar.right * .88f + _heroCar.forward * .40f + _heroCar.up * .10f, _heroCar.up * .42f - _heroCar.forward * .85f), watchCheck), 1f); // back of the wrist up: the dial faces him
                 Seif.Skeleton.SolveArmIK(false, targetR, sPoleR, _heroCar.rotation * Quaternion.Euler(-74f, -18f, -20f), 1f);
                 Seif.Skeleton.SetHandPose(true, watchCheck > 0.3f ? HandPoseType.WatchCheck : (braceW > 0.3f ? HandPoseType.GripSteering : HandPoseType.Relaxed));
                 Seif.Skeleton.SetHandPose(false, argueTwist > 0.3f ? HandPoseType.OpenPalm : HandPoseType.Relaxed);
@@ -1031,33 +1013,32 @@ namespace Harameya.Cast
 
             // Hesham faces -Z inside PrisonVan -> anatomical right is -_prisonVan.right
             Vector3 heshamRight = -_prisonVan.right;
-            Quaternion heshamFacing = _prisonVan.rotation * Quaternion.Euler(0f, 180f, 0f);
 
+            Vector3 up = _prisonVan.up, inward = _prisonVan.forward, outward = -inward;
+            // His left palm rests low on the pane and steadies him; the chain decides how far the right hand can go.
+            rotL = CastSkeleton.Aim(up - heshamRight * .30f + outward * .10f, heshamRight + up * .25f);
+            targetL = glassCenter - heshamRight * .118f - up * .262f + inward * .038f;
+            poseL = HandPoseType.FlatGlassWipe;
             if (wiping)
             {
-                // Deliberate two-pass condensation wipe across rear glass clearing below/beside his eyes
-                float sweep = Mathf.Sin((t - 36.3f) * 5.0f) * 0.135f;
-                float lift = Mathf.Cos((t - 36.3f) * 5.0f) * 0.028f;
-                targetR = glassCenter + heshamRight * (0.145f + sweep * 0.55f) + _prisonVan.up * (lift - 0.075f) + _prisonVan.forward * 0.055f;
-                targetL = glassCenter - heshamRight * 0.105f + _prisonVan.up * (-0.185f) + _prisonVan.forward * 0.105f;
-                rotR = heshamFacing * Quaternion.Euler(-16f, 0f, -12f);
+                // Open palm flat on the pane, two passes, fingers leaning into the direction of travel.
+                float a = (t - 36.3f) * 5f, sweep = Mathf.Sin(a) * .085f, lift = Mathf.Cos(a) * .024f;
+                rotR = CastSkeleton.Aim(up + heshamRight * (.28f + Mathf.Cos(a) * .22f), -heshamRight + up * .3f);
+                targetR = glassCenter + heshamRight * (.150f + sweep) + up * (lift - .165f) + inward * .034f;
                 poseR = HandPoseType.FlatGlassWipe;
-                poseL = HandPoseType.OpenPalm;
             }
             else if (knockHit > 0.01f || (t >= 38.6f && t <= 42.5f))
             {
-                // Three deliberate knuckles-to-glass knocks at 39.0, 39.8, 40.6s — clear of Hesham's eyes, elbows down!
-                float pushBack = Mathf.Lerp(0.135f, 0.038f, knockHit);
-                targetR = glassCenter + heshamRight * 0.165f - _prisonVan.up * 0.058f + _prisonVan.forward * pushBack;
-                targetL = glassCenter - heshamRight * 0.135f - _prisonVan.up * 0.175f + _prisonVan.forward * 0.115f;
-                rotR = heshamFacing * Quaternion.Euler(-84f, -8f, -14f);
+                // Three knocks with the knuckles at 39.0, 39.8 and 40.6 s, beside his face and never across his eyes.
+                rotR = CastSkeleton.Aim(outward + up * (.42f - knockHit * .30f), up * .55f - heshamRight);
+                targetR = glassCenter + heshamRight * .160f - up * (.098f - knockHit * .016f) + inward * Mathf.Lerp(.185f, .104f, knockHit);
                 poseR = HandPoseType.KnockFist;
-                poseL = HandPoseType.OpenPalm;
             }
             else
             {
-                targetL = glassCenter - heshamRight * 0.075f - _prisonVan.up * 0.21f + _prisonVan.forward * 0.21f;
-                targetR = glassCenter + heshamRight * 0.075f - _prisonVan.up * 0.21f + _prisonVan.forward * 0.21f;
+                rotR = CastSkeleton.Aim(outward + up * .38f - heshamRight * .22f, up - outward * .3f);
+                targetR = CastSkeleton.WristFor(false, rotR.Value, glassCenter + heshamRight * .090f - up * .220f + inward * .035f, .024f, .082f);
+                poseR = HandPoseType.GripSteering;
             }
 
             Vector3 poleL = Hesham.transform.TransformPoint(new Vector3(-0.31f, -0.02f, 0.16f));
@@ -1151,8 +1132,9 @@ namespace Harameya.Cast
                 Vector3 handR = wheelCenter + driverPose.right * 0.145f + driverPose.up * 0.04f;
                 Vector3 poleL = driverPose.TransformPoint(new Vector3(-0.34f, 0.22f, 0.06f));
                 Vector3 poleR = driverPose.TransformPoint(new Vector3(0.34f, 0.22f, 0.06f));
-                Ziad.Skeleton.SolveArmIK(true, handL, poleL, driverPose.rotation * Quaternion.Euler(-78f, 18f, 24f), 1f);
-                Ziad.Skeleton.SolveArmIK(false, handR, poleR, driverPose.rotation * Quaternion.Euler(-78f, -18f, -24f), 1f);
+                Quaternion gripL = CastSkeleton.Aim(driverPose.forward + driverPose.right * .30f, driverPose.up + driverPose.right * .35f), gripR = CastSkeleton.Aim(driverPose.forward - driverPose.right * .30f, driverPose.up - driverPose.right * .35f);
+                Ziad.Skeleton.SolveArmIK(true, CastSkeleton.WristFor(true, gripL, handL), poleL, gripL, 1f);
+                Ziad.Skeleton.SolveArmIK(false, CastSkeleton.WristFor(false, gripR, handR), poleR, gripR, 1f);
                 Ziad.Skeleton.SetHandPose(true, HandPoseType.GripSteering);
                 Ziad.Skeleton.SetHandPose(false, HandPoseType.GripSteering);
             }
@@ -1167,8 +1149,9 @@ namespace Harameya.Cast
                 Vector3 handR = wheelCenter + _heroCar.right * 0.145f + _heroCar.up * 0.045f;
                 Vector3 poleL = _heroCar.TransformPoint(new Vector3(-0.68f, 0.72f, 0.34f));
                 Vector3 poleR = _heroCar.TransformPoint(new Vector3(-0.12f, 0.72f, 0.34f));
-                Ziad.Skeleton.SolveArmIK(true, handL, poleL, _heroCar.rotation * Quaternion.Euler(-78f, 18f, 24f), 1f);
-                Ziad.Skeleton.SolveArmIK(false, handR, poleR, _heroCar.rotation * Quaternion.Euler(-78f, -18f, -24f), 1f);
+                Quaternion gripL = CastSkeleton.Aim(_heroCar.forward + _heroCar.right * .30f, _heroCar.up + _heroCar.right * .35f), gripR = CastSkeleton.Aim(_heroCar.forward - _heroCar.right * .30f, _heroCar.up - _heroCar.right * .35f);
+                Ziad.Skeleton.SolveArmIK(true, CastSkeleton.WristFor(true, gripL, handL), poleL, gripL, 1f);
+                Ziad.Skeleton.SolveArmIK(false, CastSkeleton.WristFor(false, gripR, handR), poleR, gripR, 1f);
                 Ziad.Skeleton.SetHandPose(true, HandPoseType.GripSteering);
                 Ziad.Skeleton.SetHandPose(false, HandPoseType.GripSteering);
             }
@@ -1442,8 +1425,10 @@ namespace Harameya.Cast
 
                     // HandR origin sits ~0.14m back/up from the extended IndexR fingertip so fingertip lands dead-center on StopButton!
                     Quaternion handPressRot = Gomaa.transform.rotation * Quaternion.Euler(-44f, 6f, -6f);
-                    Vector3 fingerTipOffset = handPressRot * new Vector3(-0.016f, -0.140f, 0.028f);
-                    Vector3 targetTip = stopBtnWorld + Vector3.up * (0.012f - 0.008f * pressDip) - _finaleTapeDeck.Root.right * 0.012f;
+                    Gomaa.Skeleton.SetHandPose(false, HandPoseType.PressButton);
+                    var tip = Gomaa.Skeleton.RightHand.IndexTip;
+                    Vector3 fingerTipOffset = handPressRot * (tip ? Gomaa.Skeleton.HandR.InverseTransformPoint(tip.position) : new Vector3(-0.016f, -0.175f, 0.028f));
+                    Vector3 targetTip = stopBtnWorld + Vector3.up * (0.010f - 0.006f * pressDip);
                     Vector3 wristTarget = targetTip - fingerTipOffset;
 
                     Vector3 elbowPole = Gomaa.transform.TransformPoint(new Vector3(0.38f, 1.05f, 0.08f));

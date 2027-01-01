@@ -40,8 +40,6 @@ namespace Harameya.Cast
     public class CastFacialPerformance : MonoBehaviour
     {
         public SkinnedMeshRenderer HeadRenderer;
-        public Transform EyelidL;
-        public Transform EyelidR;
 
         public float BlinkPeriod = 3.7f;
         public float BlinkPhase = 0.0f;
@@ -50,9 +48,6 @@ namespace Harameya.Cast
         private int _iJaw = -1, _iWide = -1, _iPuck = -1, _iFrown = -1;
         private int _iBrowUp = -1, _iBrowFur = -1, _iBlinkL = -1, _iBlinkR = -1, _iSquint = -1, _iShout = -1, _iLipPress = -1;
         private bool _cached;
-
-        private Vector3 _eyelidLOpenPos;
-        private Vector3 _eyelidROpenPos;
 
         // Keyframe struct for hand-authored Arabic syllable envelopes: (tRel, jaw, wide, pucker, lipPress)
         private readonly struct PhonemeKey
@@ -117,8 +112,7 @@ namespace Harameya.Cast
         };
 
         public void Initialize(
-            SkinnedMeshRenderer headRenderer, float eyeLocalY, float eyeLocalZ, float eyeHalfSep,
-            Color skinColor, Material eyelidMat, float blinkPeriod, float blinkPhase, float speechSeed)
+            SkinnedMeshRenderer headRenderer, float blinkPeriod, float blinkPhase, float speechSeed)
         {
             HeadRenderer = headRenderer;
             BlinkPeriod = blinkPeriod;
@@ -126,26 +120,6 @@ namespace Harameya.Cast
             SpeechSeed = speechSeed;
             CacheIndices();
 
-            // Subtle anatomical upper-eyelid overlays seated strictly ON the eye surface (never floating off face!)
-            EyelidL = BuildEyelid("EyelidL", headRenderer.transform, new Vector3(-eyeHalfSep, eyeLocalY + 0.007f, eyeLocalZ - 0.004f), eyelidMat);
-            EyelidR = BuildEyelid("EyelidR", headRenderer.transform, new Vector3(eyeHalfSep, eyeLocalY + 0.007f, eyeLocalZ - 0.004f), eyelidMat);
-            _eyelidLOpenPos = EyelidL.localPosition;
-            _eyelidROpenPos = EyelidR.localPosition;
-        }
-
-        private static Transform BuildEyelid(string name, Transform parent, Vector3 localPos, Material mat)
-        {
-            var go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            go.name = name;
-            Object.DestroyImmediate(go.GetComponent<Collider>());
-            go.transform.SetParent(parent, false);
-            go.transform.localPosition = localPos;
-            go.transform.localScale = new Vector3(0.020f, 0.001f, 0.008f);
-            var mr = go.GetComponent<MeshRenderer>();
-            mr.sharedMaterial = mat;
-            mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            go.SetActive(false);
-            return go.transform;
         }
 
         private void CacheIndices()
@@ -320,15 +294,8 @@ namespace Harameya.Cast
             float absTime, float jaw, float wide, float puck, float frown,
             float browUp, float browFur, float squint, float shout, float press, float extraBlink)
         {
-            // Asymmetric, non-synchronized organic blink cadence (irregular double-period so cast never blinks in unison!)
-            float p1 = Mathf.Max(BlinkPeriod, 1.8f);
-            float p2 = p1 * 1.618f;
-            float blinkL = EvalBlinkPulse(absTime + BlinkPhase, p1);
-            float blinkR = EvalBlinkPulse(absTime + BlinkPhase + 0.014f, p1); // 14ms natural eye asymmetry
-            // Occasional secondary blink
-            float sec = EvalBlinkPulse(absTime + BlinkPhase + 1.35f, p2);
-            blinkL = Mathf.Clamp01(Mathf.Max(Mathf.Max(blinkL, sec), extraBlink));
-            blinkR = Mathf.Clamp01(Mathf.Max(Mathf.Max(blinkR, sec), extraBlink));
+            float blink = Mathf.Max(Blink(absTime + BlinkPhase, Mathf.Max(BlinkPeriod, 1.8f)), extraBlink);
+            float blinkL = blink, blinkR = Mathf.Max(Blink(absTime + BlinkPhase - .012f, Mathf.Max(BlinkPeriod, 1.8f)), extraBlink);
 
             SetW(_iJaw, jaw);
             SetW(_iWide, wide);
@@ -342,34 +309,31 @@ namespace Harameya.Cast
             SetW(_iShout, shout);
             SetW(_iLipPress, press);
 
-            UpdateEyelidOverlay(EyelidL, _eyelidLOpenPos, blinkL);
-            UpdateEyelidOverlay(EyelidR, _eyelidROpenPos, blinkR);
         }
 
-        private static float EvalBlinkPulse(float t, float period)
+        /// <summary>
+        /// Irregular but seekable: every window of time owns one blink at its own hashed moment, and one in five is a double.
+        /// </summary>
+        private float Blink(float t, float period)
         {
-            float c = Mathf.Repeat(t, period);
-            if (c < 0.065f) return c / 0.065f;
-            if (c < 0.175f) return 1f - ((c - 0.065f) / 0.110f);
-            return 0f;
+            float b = 0;
+            int n = Mathf.FloorToInt(t / period);
+            for (int i = n - 1; i <= n; i++)
+            {
+                float h = Hash(i * 1.37f + SpeechSeed * 17.1f), at = (i + .08f + .74f * h) * period;
+                b = Mathf.Max(b, Lid(t - at));
+                if (Hash(i * 2.91f + SpeechSeed * 5.3f) > .8f) b = Mathf.Max(b, Lid(t - at - .27f));
+            }
+            return b;
         }
+        private static float Hash(float x) { x = Mathf.Sin(x * 127.1f) * 43758.55f; return x - Mathf.Floor(x); }
+        // Lids fall faster than they open.
+        private static float Lid(float x) => x < 0 || x > .24f ? 0 : x < .07f ? Mathf.SmoothStep(0, 1, x / .07f) : x < .10f ? 1 : 1 - Mathf.SmoothStep(0, 1, (x - .10f) / .14f);
 
         private void SetW(int idx, float value)
         {
             if (idx >= 0) HeadRenderer.SetBlendShapeWeight(idx, Mathf.Clamp(value, 0f, 100f));
         }
 
-        private static void UpdateEyelidOverlay(Transform lid, Vector3 openPos, float blink01)
-        {
-            if (!lid) return;
-            bool show = blink01 > 0.16f;
-            if (lid.gameObject.activeSelf != show) lid.gameObject.SetActive(show);
-            if (show)
-            {
-                // Kept strictly flush on the face surface (zero floating eyelids!)
-                lid.localPosition = openPos + new Vector3(0f, -0.0072f * blink01, 0.0005f * blink01);
-                lid.localScale = new Vector3(0.019f, 0.0018f + 0.0095f * blink01, 0.0075f);
-            }
-        }
     }
 }

@@ -38,9 +38,6 @@ namespace Harameya.Cast
         public class CaptorHandRig
         {
             public Transform Root;
-            public Transform Forearm;
-            public Transform Hand;
-            public Transform IndexFinger;
             public Transform IndexTip;
         }
 
@@ -98,42 +95,6 @@ namespace Harameya.Cast
             return pivot;
         }
 
-        public static CaptorHandRig CreateCaptorHand(Transform parent, Material sleeveMat, Material skinMat)
-        {
-            var rig = new CaptorHandRig();
-            var root = new GameObject("CaptorHandRig");
-            root.transform.SetParent(parent, false);
-            rig.Root = root.transform;
-
-            rig.Forearm = new GameObject("CaptorForearm").transform;
-            rig.Forearm.SetParent(root.transform, false);
-            MakeCapsule("DarkSleeve", rig.Forearm, new Vector3(0f, 0f, -0.17f), Quaternion.Euler(90f, 0f, 0f), new Vector3(0.090f, 0.185f, 0.082f), sleeveMat);
-            MakeCapsule("WristCuff", rig.Forearm, new Vector3(0f, -0.002f, -0.01f), Quaternion.Euler(90f, 0f, 0f), new Vector3(0.068f, 0.032f, 0.056f), skinMat);
-
-            rig.Hand = new GameObject("CaptorHand").transform;
-            rig.Hand.SetParent(rig.Forearm, false);
-            rig.Hand.localPosition = new Vector3(0f, -0.005f, 0.022f);
-            MakeCapsule("Palm", rig.Hand, new Vector3(0f, 0f, 0.042f), Quaternion.Euler(90f, 0f, 0f), new Vector3(0.076f, 0.048f, 0.030f), skinMat);
-
-            // Natural rounded thumb & curled fingers
-            MakeCapsule("Thumb", rig.Hand, new Vector3(-0.040f, -0.010f, 0.046f), Quaternion.Euler(84f, -18f, 0f), new Vector3(0.018f, 0.028f, 0.016f), skinMat);
-            MakeCapsule("MiddleFinger", rig.Hand, new Vector3(0.002f, -0.016f, 0.084f), Quaternion.Euler(112f, 0f, 0f), new Vector3(0.017f, 0.028f, 0.016f), skinMat);
-            MakeCapsule("RingFinger", rig.Hand, new Vector3(0.020f, -0.017f, 0.080f), Quaternion.Euler(116f, 0f, 0f), new Vector3(0.016f, 0.026f, 0.015f), skinMat);
-            MakeCapsule("PinkyFinger", rig.Hand, new Vector3(0.036f, -0.016f, 0.072f), Quaternion.Euler(118f, 0f, 0f), new Vector3(0.014f, 0.022f, 0.014f), skinMat);
-
-            rig.IndexFinger = new GameObject("IndexFinger").transform;
-            rig.IndexFinger.SetParent(rig.Hand, false);
-            rig.IndexFinger.localPosition = new Vector3(-0.022f, -0.004f, 0.080f);
-            MakeCapsule("IndexMesh", rig.IndexFinger, new Vector3(0f, -0.006f, 0.034f), Quaternion.Euler(98f, 0f, 0f), new Vector3(0.016f, 0.038f, 0.015f), skinMat);
-
-            // Exact fingertip anchor for millimeter-accurate STOP button contact
-            rig.IndexTip = new GameObject("IndexTip").transform;
-            rig.IndexTip.SetParent(rig.IndexFinger, false);
-            rig.IndexTip.localPosition = new Vector3(0f, -0.014f, 0.070f);
-
-            return rig;
-        }
-
         public static GameObject CreateFlashbackDeskSurface(Transform parent, Material woodMat)
         {
             return MakeBox("FlashbackDeskSurface", parent, new Vector3(0f, -0.025f, 0f), new Vector3(1.15f, 0.05f, 0.72f), woodMat);
@@ -145,48 +106,63 @@ namespace Harameya.Cast
             var watch = new GameObject("Wristwatch_2006");
             watch.transform.SetParent(forearmBone, false);
             watch.transform.localPosition = localPos;
-            watch.transform.localRotation = Quaternion.identity;
+            watch.transform.localRotation = Quaternion.Euler(0f, 90f, 0f); // dial on the back of the wrist
 
             var band = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             Object.DestroyImmediate(band.GetComponent<Collider>());
             band.name = "Strap";
             band.transform.SetParent(watch.transform, false);
-            band.transform.localScale = new Vector3(0.062f, 0.008f, 0.054f);
+            band.transform.localScale = new Vector3(0.066f, 0.0075f, 0.056f);
             band.GetComponent<MeshRenderer>().sharedMaterial = strapMat;
 
-            MakeBox("Bezel", watch.transform, new Vector3(0f, 0f, -0.028f), new Vector3(0.027f, 0.025f, 0.008f), metalMat);
-            MakeBox("Dial", watch.transform, new Vector3(0f, 0f, -0.032f), new Vector3(0.021f, 0.019f, 0.003f), strapMat);
+            MakeBox("Bezel", watch.transform, new Vector3(0f, 0f, -0.029f), new Vector3(0.027f, 0.027f, 0.008f), metalMat);
+            MakeBox("Dial", watch.transform, new Vector3(0f, 0f, -0.0335f), new Vector3(0.021f, 0.021f, 0.002f), strapMat);
         }
 
-        public static GameObject CreateHandcuffs(Transform wristL, Transform wristR, Material metalMat)
+        /// <summary>Steel rings around both wrists with a short hanging chain.</summary>
+        public static GameObject CreateHandcuffs(Transform wristL, Transform wristR, Material metalMat, Mesh ring)
         {
             var root = new GameObject("Handcuffs");
             root.transform.SetParent(wristL, false);
-            root.transform.localPosition = Vector3.zero;
-
-            var cuffL = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            Object.DestroyImmediate(cuffL.GetComponent<Collider>());
-            cuffL.name = "CuffL";
-            cuffL.transform.SetParent(root.transform, false);
-            cuffL.transform.localScale = new Vector3(0.092f, 0.017f, 0.083f);
-            cuffL.GetComponent<MeshRenderer>().sharedMaterial = metalMat;
-
-            var cuffR = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            Object.DestroyImmediate(cuffR.GetComponent<Collider>());
-            cuffR.name = "CuffR";
-            cuffR.transform.SetParent(wristR, false);
-            cuffR.transform.localPosition = Vector3.zero;
-            cuffR.transform.localScale = new Vector3(0.092f, 0.017f, 0.083f);
-            cuffR.GetComponent<MeshRenderer>().sharedMaterial = metalMat;
-
-            var link = MakeBox("ChainLink", root.transform, new Vector3(0.06f, 0f, 0f), new Vector3(0.11f, 0.012f, 0.016f), metalMat);
             var bridge = root.AddComponent<HandcuffBridge>();
-            bridge.WristL = wristL;
-            bridge.WristR = wristR;
-            bridge.CuffR = cuffR;
-            bridge.Link = link.transform;
-
+            GameObject Ring(string name, Transform parent, Vector3 size)
+            {
+                var g = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
+                g.transform.SetParent(parent, false);
+                g.transform.localScale = size;
+                g.GetComponent<MeshFilter>().sharedMesh = ring;
+                g.GetComponent<MeshRenderer>().sharedMaterial = metalMat;
+                return g;
+            }
+            // The mesh is a unit ring lying around Y; the wrist is wider from thumb to little finger.
+            Ring("CuffL", root.transform, new Vector3(.060f, .068f, .070f));
+            bridge.CuffR = Ring("CuffR", wristR, new Vector3(.060f, .068f, .070f));
+            var chain = new GameObject("Chain").transform;
+            chain.SetParent(root.transform, false);
+            bridge.Link = chain;
+            bridge.Links = new Transform[9];
+            for (int i = 0; i < 9; i++) bridge.Links[i] = Ring("Link", chain, new Vector3(.013f, .014f, .022f)).transform;
+            bridge.WristL = wristL; bridge.WristR = wristR;
             return root;
+        }
+
+        /// <summary>Unit ring around the Y axis, tube thickness 7 percent.</summary>
+        public static Mesh RingMesh()
+        {
+            const int A = 28, B = 8;
+            var v = new Vector3[A * B]; var n = new Vector3[A * B]; var t = new int[A * B * 6];
+            for (int i = 0; i < A; i++) for (int j = 0; j < B; j++)
+            {
+                float a = i * Mathf.PI * 2 / A, b = j * Mathf.PI * 2 / B;
+                var o = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)); var d = o * Mathf.Cos(b) + Vector3.up * Mathf.Sin(b);
+                v[i * B + j] = o * .5f + Vector3.Scale(d, new Vector3(.045f, .085f, .045f)); n[i * B + j] = d;
+                int k = (i * B + j) * 6, p = i * B + j, q = i * B + (j + 1) % B, r = (i + 1) % A * B + j, s = (i + 1) % A * B + (j + 1) % B;
+                t[k] = p; t[k + 1] = q; t[k + 2] = r; t[k + 3] = q; t[k + 4] = s; t[k + 5] = r;
+            }
+            var m = new Mesh { name = "Cuff_Ring", vertices = v, normals = n, triangles = t };
+            if (Vector3.Dot(Vector3.Cross(v[t[1]] - v[t[0]], v[t[2]] - v[t[0]]), n[t[0]]) < 0) { System.Array.Reverse(t); m.triangles = t; }
+            m.RecalculateBounds();
+            return m;
         }
 
         public static void MakeStand(Transform parent, Material wood, Material trim)
