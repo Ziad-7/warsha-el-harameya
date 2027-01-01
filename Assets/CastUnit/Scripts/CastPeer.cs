@@ -26,6 +26,7 @@ namespace Harameya.Cast
         /// <summary>Normalised loudness envelope, 0..1.</summary>
         public void SetPeerSpeech(float envelope) => _speech = float.IsNaN(envelope) ? 0 : Mathf.Clamp01(envelope);
 
+        [HideInInspector] public Vector3 Mouth;
         void OnEnable() { _yaw = transform.eulerAngles.y; _clock = Seed * 11; _smooth = _motion; Pose(0); }
         void LateUpdate() => Pose(Time.deltaTime);
 
@@ -47,8 +48,8 @@ namespace Harameya.Cast
             else if (_sit > .5f)
             {
                 s.ApplySeatedPose(-5 + Mathf.Sin(_clock * .6f) * 1.2f, 0);
-                // Foot pivot stays on the floor: hips rest at seat height.
-                s.Hips.localPosition = new Vector3(0, .50f * s.Scale, 0);
+                // Foot pivot stays on the floor: hip joints end up 59 cm high, which suits a seat of about 45 cm.
+                s.Hips.localPosition = new Vector3(0, .592f * s.Scale, 0);
                 s.ApplyBreathing(_clock, .27f, 1);
             }
             else
@@ -73,6 +74,7 @@ namespace Harameya.Cast
                 float nod = _mouth * (Mathf.Sin(_clock * 5.3f + Seed) * 2.2f + Mathf.Sin(_clock * 2.1f) * 2.5f);
                 s.ApplyHeadLook(Mathf.Clamp(_turn * .10f, -24, 24) + Mathf.Sin(_clock * .47f + Seed * 3) * 7, nod + Mathf.Sin(_clock * .33f + Seed) * 2, 0);
             }
+            if (Voice) Voice.position = s.HeadSocket.TransformPoint(Mouth);
             if (Facial)
                 Facial.EvaluateAt(_clock, _down > .5f ? FacialEmotion.Sadness : _hurt > .5f ? FacialEmotion.Fear : FacialEmotion.Neutral,
                     .7f, _mouth * 1.25f, false, _down > .6f ? 1 : 0);

@@ -17,17 +17,25 @@ def assemble(B,drop=()):
     V=[];Fq=[];C=[];W=[];M=[];n=0
     for p in B.parts:
         if p["name"] in drop: continue
-        f,(v,w,c,r,k),_=T.compact(p["f"],p["V"],p["W"],p["col"],p["rough"],np.broadcast_to(np.asarray(p["fab"],float),(len(p["V"]),)));V.append(v);W.append(w);C.append(np.clip(c,0,1));M.append(np.stack([k,r],1));Fq.append(f+n);n+=len(v)
-    V,W,C,M,Fq=map(np.vstack,(V,W,C,M,Fq));F3=F.quads2tris(Fq);a=np.cross(V[F3[:,1]]-V[F3[:,0]],V[F3[:,2]]-V[F3[:,0]]);F3=F3[np.linalg.norm(a,axis=1)>1e-10]
+        outer=p.get("outer",len(p["f"]));f,(v,w,c,r,k),_=T.compact(p["f"],p["V"],p["W"],p["col"],p["rough"],np.broadcast_to(np.asarray(p["fab"],float),(len(p["V"]),)));V.append(v);W.append(w);C.append(np.clip(c,0,1));M.append(np.stack([k,r],1))
+        for q in(f[:outer],f[outer:]):
+            if len(q): Fq.append(F.quads2tris(q+n))
+        n+=len(v)
+    V,W,C,M=map(np.vstack,(V,W,C,M));ok=lambda t:t[np.linalg.norm(np.cross(V[t[:,1]]-V[t[:,0]],V[t[:,2]]-V[t[:,0]]),axis=1)>1e-10];Fq=[ok(t) for t in Fq];F3=np.vstack(Fq)
     N=np.zeros_like(V);a=np.cross(V[F3[:,1]]-V[F3[:,0]],V[F3[:,2]]-V[F3[:,0]])
     for i in range(3): np.add.at(N,F3[:,i],a)
     N/=np.maximum(np.linalg.norm(N,axis=1,keepdims=True),1e-12);N[np.linalg.norm(N,axis=1)<.5]=[0,1,0]
     if not(np.isfinite(V).all() and np.isfinite(W).all()): raise SystemExit("non-finite data")
-    return V,N,C,M,W,F3
+    return V,N,C,M,W,F3,Fq
 def write(name,B,drop=(),target=0):
-    V,N,C,M,W,F3=assemble(B,drop);ao=occlusion(V,N,F3)
+    V,N,C,M,W,F3,Fq=assemble(B,drop);ao=occlusion(V,N,F3)
     if target:
-        import simplify;F3,i=simplify.pick(V,F3,target);V,N,C,M,W,ao=(a[i] for a in(V,N,C,M,W,ao));C=C*(.42+.58*np.clip(ao*1.15,0,1))[:,None]
+        import simplify
+        area=[np.linalg.norm(np.cross(V[t[:,1]]-V[t[:,0]],V[t[:,2]]-V[t[:,0]]),axis=1).sum() for t in Fq];w=[a**.6*len(t)**.4 for a,t in zip(area,Fq)];out=[];base=0;sel=[]
+        for t,k in zip(Fq,w):
+            u,inv=np.unique(t,return_inverse=True);g,i=simplify.pick(V[u],inv.reshape(t.shape),max(24,int(target*k/sum(w))));out.append(g+base);sel.append(u[i]);base+=len(i)
+        F3=np.vstack(out);i=np.concatenate(sel);V,N,C,M,W,ao=(a[i] for a in(V,N,C,M,W,ao))
+    C=C*(.42+.58*np.clip(ao*1.15,0,1))[:,None]
     i=np.argsort(-W,1)[:,:4];w=np.take_along_axis(W,i,1);w/=np.maximum(w.sum(1,keepdims=True),1e-9)
     o=bytearray(b"WSBD")+struct.pack("<4i",1,len(V),F3.size,len(F.BONES))
     for b in F.BONES:
@@ -46,7 +54,7 @@ def arms(name,sp,sides):
         if p["name"]=="hands": X,f=T.subdivide(np.hstack([V,W,c,r[:,None]]),f);k=V.shape[1]+W.shape[1];V,W,c,r=X[:,:3],X[:,3:k],X[:,k:k+3],X[:,k+3]
         keep=np.zeros(len(V),bool)
         for S in sides: a,b=B.G["UpperArm"+S][1],B.G["Forearm"+S][1];keep|=((V-a)@(b-a)/((b-a)@(b-a))>.12)&(W[:,ok].sum(1)>.55)&(V[:,0]*(-1 if S=="L" else 1)>0)
-        f=f[keep[f].all(1)];W=W.copy()
+        f=f[keep[f].all(1)];p=dict(p);p.pop("outer",None);W=W.copy()
         for S in sides:
             m=V[:,0]*(-1 if S=="L" else 1)>0;rest=1-W[:,ok].sum(1);W[m,F.IX["UpperArm"+S]]+=rest[m]
         z=np.ones(W.shape[1],bool);z[ok]=False;W[:,z]=0;P.append(dict(p,V=V,f=f,W=W,col=c,rough=r))

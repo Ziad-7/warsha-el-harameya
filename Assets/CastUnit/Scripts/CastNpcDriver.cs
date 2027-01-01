@@ -143,6 +143,15 @@ namespace Harameya.Cast
                 _cadenceScale = 0.94f + ((idx * 17) % 5) * 0.03f;
             }
             transform.localScale = Vector3.one * hVar;
+            if (Skeleton)
+            {
+                // Posture belongs to the person: nobody in a queue leans, slouches or steps in time with his neighbour.
+                float H(float k) { k = Mathf.Sin((idx + 1) * k) * 43758.55f; return k - Mathf.Floor(k); }
+                Skeleton.Rhythm = H(12.99f) * 3f;
+                Skeleton.Lean = H(78.23f) * 2f - 1f;
+                Skeleton.Slouch = IsGuard ? -.2f - H(39.4f) * .4f : Archetype == CivilianArchetype.ElderResident ? .9f : H(39.4f) * 1.1f - .25f;
+                Skeleton.ArmsOut = Archetype == CivilianArchetype.DockLoader && !IsGuard ? .9f : H(27.1f) * .6f;
+            }
 
             if (BodyRenderer)
             {

@@ -136,7 +136,7 @@ def top(B,o):
         rb=(tor&(h[:,1]<hem+.055*s))|(T>cutT-.20);a,_=polar(h,c);col[rb]=lin(o["rib"])*(1+.06*noise(h[rb],60,9))[:,None];rough[rb]=.95
     # side and armhole seams
     nv=len(h);h2,f2,X2,ri=rim(h,f,Xs,.0045,.03);col=np.vstack([col,np.repeat(np.array([[*(lin(o["color"])*.45)]]),len(ri),0)]);rough=np.r_[rough,np.full(len(ri),.9)]
-    fab=np.full(len(h2),float(o["fabric"]));fab[:nv][rb]=KNIT;B.add(h2,f2,X2[:,:NB],col,fab,rough,"top");B.top=Surf(h,f,W);B.topmesh=(h,f,W,T);B.o=o
+    fab=np.full(len(h2),float(o["fabric"]));fab[:nv][rb]=KNIT;B.add(h2,f2,X2[:,:NB],col,fab,rough,"top");B.parts[-1]["outer"]=len(f);B.top=Surf(h,f,W);B.topmesh=(h,f,W,T);B.o=o
     return h,f,W,T
 def collar(B,kind,color,fabric,rough,h_=.045,spread=.016):
     h,f,W,T=B.topmesh;s=B.s;b=boundary(f);b=b[(T[b]<.02).all(1)&(h[b][:,:,1]>1.40*s).all(1)&(np.hypot(h[b][:,:,0],h[b][:,:,2]+.01).max(1)<.15*s)]
@@ -220,7 +220,7 @@ def trousers(B,o):
     x=h[:,0];seam=np.zeros(len(h))
     for S in "LR":
         G=B.G;ax=G["Thigh"+S][1]+(G["Foot"+S][1]-G["Thigh"+S][1])*np.clip((G["Thigh"+S][1][1]-h[:,1])/(G["Thigh"+S][1][1]-G["Foot"+S][1][1]),0,1)[:,None];sg=-1 if S=="L" else 1;m=x*sg>.0;seam=np.maximum(seam,m*np.exp(-((h[:,2]-ax[:,2]+.005)/.004)**2)*.35)
-    col*=(1-seam)[:,None];h2,f2,X2,ri=rim(h,f,W,.004,.03);col=np.vstack([col,np.tile(lin(o["color"])*.4,(len(ri),1))]);B.add(h2,f2,X2,col,o["fabric"],np.r_[np.full(len(h),o["rough"]),np.full(len(ri),.9)],"trousers");B.tr=Surf(h,f,W)
+    col*=(1-seam)[:,None];h2,f2,X2,ri=rim(h,f,W,.004,.03);col=np.vstack([col,np.tile(lin(o["color"])*.4,(len(ri),1))]);B.add(h2,f2,X2,col,o["fabric"],np.r_[np.full(len(h),o["rough"]),np.full(len(ri),.9)],"trousers");B.parts[-1]["outer"]=len(f);B.tr=Surf(h,f,W)
     if o.get("belt"):
         yb=np.linspace(wy-.040*s,wy-.004*s,5);A=np.linspace(-np.pi,np.pi,49)[:-1];hb=h[(h[:,1]>wy-.05*s)];a,r=polar(hb,np.array([0,0,0]));od=np.argsort(a);rr=np.interp(A,np.r_[a[od]-2*np.pi,a[od],a[od]+2*np.pi],np.tile(r[od],3));rr=(np.roll(rr,1)+rr+np.roll(rr,-1))/3
         pr=[-.001,.005,.006,.005,-.001];V=np.stack([np.stack([np.sin(A)*(rr+p*s),np.full(48,y),np.cos(A)*(rr+p*s)],1) for y,p in zip(yb,pr)],1).reshape(-1,3);q=grid(48,5,True);q=q[(np.cos(A[q[:,0]//5])>.80)];nr=V*[1,0,1]
@@ -245,14 +245,14 @@ def skin(B,cutT,color,handcol=None):
             b=(nm if nm!="RingPinky" else "Ring")+"3"+S;R,p3,_=B.G[b];q=(g-p3)@R;tipy=q[(W[:,IX[b]]>.6)][:,1].min();w=step(tipy*.45,tipy*.6,-q[:,1]*-1 if False else q[:,1])*(W[:,IX[b]]>.5)*(1-palm)*(abs(q[:,2])<.006);col+=(c*[1.18,1.28,1.3]-col)*(w*.7)[:,None]
     B.add(g,f,W,col,SKIN,.56,"hands")
     h=B.r["head"];hp=B.r["hp"];chin=h["chin"]+hp[1] if h is not None else 1.56*s
-    line=lambda p:p[:,1]-(chin+.004-np.clip((p[:,2]-hp[2]-.075),-.19,.05)*.62);k=(v[:,1]>1.36*s)&(B.T<0)&(line(v)<.05)&(abs(v[:,0])<.16*s)
+    line=lambda p:p[:,1]-(chin+.013-np.clip((p[:,2]-hp[2]-.075),-.19,.05)*.62);k=(v[:,1]>1.36*s)&(B.T<0)&(line(v)<.05)&(abs(v[:,0])<.16*s)
     f,g,n,W,T,L=piece(B,k,[lambda p,t,l:line(p),lambda p,t,l:-.10*s-B.neckplane(p),lambda p,t,l:np.where(p[:,2]>0,abs(p[:,0])-.085*s,np.hypot(p[:,0],p[:,2]+.012*s)-.100*s)]);X,f=subdivide(np.hstack([g,W]),f);g,W=X[:,:3],X[:,3:];nc=np.array(B.spec.get("neckcolor",color));col=np.tile(nc,(len(g),1))*(1+.05*noise(g,45,22))[:,None]
     if h is not None:     # tuck the upper edge inside the scan and continue its own skin or beard colour
         import look
         from scipy.spatial import cKDTree
         hv,ht,hc,hn=look.headpart(B.spec["head"],h,hp);u=np.unique(ht);hv,hc,hn=hv[u],hc[u],hn[u];t=cKDTree(hv);d,j=t.query(g);dep=((g-hv[j])*hn[j]).sum(1);w=step(.020,.004,d);push=np.clip(dep+.006,0,.016)*w;g=g-hn[j]*push[:,None]
         d,j=t.query(g,12);cc=np.median(hc[j],1);cw=step(.030,.006,d[:,0])*.9;col=col*(1-cw)[:,None]+cc*cw[:,None]
-    if B.spec.get("beard"): bw=step(-.050,-.012,line(g))*step(hp[2]-.005,hp[2]+.035,g[:,2])*B.spec["beard"][1];col=col*(1-bw)[:,None]+lin(B.spec["beard"][0])*bw[:,None]
+    if B.spec.get("beard"): bw=step(-.062,-.020,line(g))*step(hp[2]-.015,hp[2]+.025,g[:,2])*B.spec["beard"][1];col=col*(1-bw)[:,None]+lin(B.spec["beard"][0])*bw[:,None]
     if h is not None:
         q=hv[(abs(hv[:,0])<.025)&(abs(hv[:,1]-chin)<.014)];zc=q[:,2].max() if len(q) else hp[2]+.08;lim=zc-.011-np.clip(-line(g),0,.06)*.10;up_=line(g)>-.075;g[:,2]=np.where(up_,np.minimum(g[:,2],lim),g[:,2])
     w=step(-.070,-.022,line(g))[:,None];W=W*(1-w);W[:,IX["Head"]]+=w[:,0]

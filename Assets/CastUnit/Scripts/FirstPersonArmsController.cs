@@ -232,7 +232,16 @@ namespace Harameya.Cast
                 // Phase 2 tool poses: if Action supplies TargetL/TargetR for the tool, follow them with tool-specific wrist/finger framing;
                 // otherwise use crisp authored tool hand targets + ToolUse motion!
                 GetDefaultTargets(_activeTool, bobX, bobY + breathY, useImpulse, use01, out Vector3 locL, out Vector3 locR, out Quaternion lq, out Quaternion rq, out poseL, out poseR);
-                if (hasActionTargets && HoldTool(_activeTool, useImpulse, ref locL, ref locR, ref lq, ref rq)) { }
+                if (hasActionTargets && HoldTool(_activeTool, useImpulse, ref locL, ref locR, ref lq, ref rq))
+                {
+                    (poseL, poseR) = _activeTool switch
+                    {
+                        FirstPersonPose.ToolTorch => (HandPoseType.Relaxed, HandPoseType.TorchGrip),
+                        FirstPersonPose.ToolRadio => (HandPoseType.RadioGrip, HandPoseType.RadioGrip),
+                        FirstPersonPose.ToolBandage => (HandPoseType.BandageWrap, HandPoseType.BandageWrap),
+                        _ => (HandPoseType.CrowbarGrip, HandPoseType.CrowbarGrip)
+                    };
+                }
                 else if (hasActionTargets)
                 {
                     Vector3 aL = transform.InverseTransformPoint(_targetL.position);
@@ -313,7 +322,7 @@ namespace Harameya.Cast
             Vector3 poleR = transform.TransformPoint(new Vector3(0.44f, -0.46f, -0.02f));
 
             // Grips blend instead of snapping when equipment changes hands.
-            float ease = dt > 0 ? 1f - Mathf.Exp(-dt * 20f) : 1f;
+            float ease = dt > 0 ? 1f - Mathf.Exp(-dt * 30f) : 1f;
             _handsetBlend = Mathf.MoveTowards(_handsetBlend, _handset ? 1 : 0, dt * 5.5f);
             _key = Mathf.MoveTowards(_key, 0, dt * 7);
             if (_handsetBlend > 0)
@@ -354,9 +363,10 @@ namespace Harameya.Cast
             switch (tool)
             {
                 case FirstPersonPose.ToolTorch:
-                    rq = q * CastSkeleton.Aim(new Vector3(-.62f, .30f, .72f), new Vector3(.45f, .28f, .85f));
-                    locR = CastSkeleton.WristFor(false, rq, P(0, -.004f, -.052f), .036f, .082f);
-                    return true;                                  // left hand stays at its relaxed default
+                    rq = q * CastSkeleton.Aim(new Vector3(-.76f, .34f, .55f), new Vector3(.1f, .1f, 1));
+                    locR = CastSkeleton.WristFor(false, rq, P(0, 0, -.050f), .036f, .084f);
+                    lq = CastSkeleton.Aim(new Vector3(.25f, -.35f, .9f), new Vector3(.45f, .9f, .2f)); locL = new Vector3(-.27f, -.47f, .18f); // spare hand hangs out of the beam
+                    return true;
                 case FirstPersonPose.ToolRadio:
                     rq = q * CastSkeleton.Aim(new Vector3(-.16f, .10f, 1), new Vector3(0, 1, -.12f)); lq = q * CastSkeleton.Aim(new Vector3(.16f, .10f, 1), new Vector3(0, 1, -.12f));
                     locR = CastSkeleton.WristFor(false, rq, P(.072f, -.022f, .004f), .014f, .074f); locL = CastSkeleton.WristFor(true, lq, P(-.072f, -.022f, .004f), .014f, .074f);

@@ -518,6 +518,7 @@ MonoBehaviour:
   Facial: {fileID: 5889843892561163809}
   Voice: {fileID: 3448893640457834709}
   Seed: 1.14
+  Mouth: {x: 0, y: -0.0072921887, z: 0.09576653}
 --- !u!1 &2186881418153829050
 GameObject:
   m_ObjectHideFlags: 0

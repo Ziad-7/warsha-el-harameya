@@ -478,7 +478,7 @@ namespace Harameya.Cast
                 h.localRotation = Quaternion.Euler(Mathf.Clamp(-sw * .18f, -9, 9), d * 12, d * -3);
             }
             Arm(UpperArmL, ForearmL, HandL, -1, -swing); Arm(UpperArmR, ForearmR, HandR, 1, swing);
-            var grip = run > .4f || carry > .6f ? HandPoseType.Cuffed : HandPoseType.Relaxed;
+            var grip = run > .4f ? HandPoseType.HoldCase : carry > .6f ? HandPoseType.Cuffed : HandPoseType.Relaxed;
             SetHandPose(true, grip); SetHandPose(false, grip);
             ApplyBreathing(time, alert ? .46f : .26f, alert ? 1.3f : 1f, Rhythm * 5);
         }

@@ -121,7 +121,7 @@ namespace Harameya.Cast.Editor
             fpArms.ArmsRenderer = fpGo.AddComponent<SkinnedMeshRenderer>();
             Skin(fpArms.ArmsRenderer, armsData, fpArms.GetComponentsInChildren<Transform>(true), $"{BodyMeshDir}/Ziad_FP_Arms.asset", fpArms.UpperArmR, body);
             fpArms.ArmsRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            CastPropsBuilder.AttachWristwatch(fpArms.TwistL, new Vector3(0f, -fpArms.ForeLen * .5f + .030f, 0f), brushedMetalMat, darkMetalMat);
+            CastPropsBuilder.AttachWristwatch(fpArms.HandL, new Vector3(0f, .030f, 0f), brushedMetalMat, darkMetalMat);
             fpArms.SetVisible(false);
             director.FirstPersonArms = fpArms;
 
@@ -214,7 +214,7 @@ namespace Harameya.Cast.Editor
 
         static Material HeadMaterial(string name, HeadMeta meta, Shader shader, Texture2D detail, Texture2D skinNormal) =>
             CreateOrUpdateMat($"Mat_Head_{name}", shader, meta.HasUV ? LoadTex($"Face_{name}.png") : null, detail, skinNormal, null,
-                Color.white, 1f, .26f, 0f, .24f, .04f, .10f, .22f, 7f, .30f, .04f);
+                name == "Gomaa" ? new Color(.84f, .80f, .78f) : name == "Seif" ? new Color(.88f, .86f, .84f) : Color.white, 1f, .26f, 0f, .24f, .04f, .10f, .22f, 7f, .30f, .04f);
 
         private static CastActor BuildTeamActor(
             Transform parent, string name, Material body, Shader shader, Texture2D detailTex, Texture2D skinNormal,
@@ -241,8 +241,8 @@ namespace Harameya.Cast.Editor
             actor.Facial = go.AddComponent<CastFacialPerformance>();
             actor.Facial.Initialize(actor.HeadRenderer, blinkPeriod, blinkPhase, speechSeed);
 
-            if (attachWatch) CastPropsBuilder.AttachWristwatch(sk.TwistL, sk.WatchSocketL.localPosition, metalMat, darkMat);
-            if (attachHandcuffs) actor.Handcuffs = CastPropsBuilder.CreateHandcuffs(sk.CuffSocketL, sk.CuffSocketR, metalMat).GetComponent<HandcuffBridge>();
+            if (attachWatch) CastPropsBuilder.AttachWristwatch(sk.HandL, new Vector3(0f, .030f * sk.Scale, 0f), metalMat, darkMat);
+            if (attachHandcuffs) actor.Handcuffs = CastPropsBuilder.CreateHandcuffs(sk.CuffSocketL, sk.CuffSocketR, metalMat, SaveMeshAssetInPlace(CastPropsBuilder.RingMesh(), BodyMeshDir + "/Cuff_Ring.asset")).GetComponent<HandcuffBridge>();
             return actor;
         }
 
@@ -270,7 +270,7 @@ namespace Harameya.Cast.Editor
                 voice.SetParent(go.transform, false);
                 voice.localPosition = go.transform.InverseTransformPoint(sk.HeadSocket.TransformPoint(new Vector3(0, meta.EyeLocalPos.y - .070f, meta.EyeLocalPos.z)));
                 var peer = go.AddComponent<CastPeer>();
-                peer.Skeleton = sk; peer.Facial = face; peer.Voice = voice; peer.Seed = .31f + i * .83f;
+                peer.Skeleton = sk; peer.Facial = face; peer.Voice = voice; peer.Seed = .31f + i * .83f; peer.Mouth = new Vector3(0, meta.EyeLocalPos.y - .070f, meta.EyeLocalPos.z);
                 go.SetActive(false);
                 PrefabUtility.SaveAsPrefabAsset(go, $"{PrefabDir}/Peers/{name}.prefab");
                 UnityEngine.Object.DestroyImmediate(go);

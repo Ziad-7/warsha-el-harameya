@@ -44,8 +44,13 @@ CAST={
   legs=dict(color="#3b3129",worn="#5a4d40",fabric=COTTON,rough=.88,ease=.009,girth=[.082,.072,.067,.065,.070],slack=.025,seed=65),
   shoes=dict(**SHOE,color="#3a2015",worn="#6b4630",fabric=LEATHER,rough=.38,solecolor="#150f0c",laces=4),pockets=None),
 }
+def complexion(name,h):
+    """Hands and throat take their colour from the lit half of the scanned face, not from its shadowed average."""
+    import look
+    v,t,c,n=look.headpart(name,h,np.zeros(3));u=np.unique(t);v,c=v[u],c[u];e=h["eye"];m=(abs(v[:,0])<.050)&(v[:,1]>e[1]-.055)&(v[:,1]<e[1]+.055)&(v[:,2]>e[2]-.050);c=c[m];l=c@[.3,.6,.1];c=c[(l>np.quantile(l,.55))&(l<np.quantile(l,.92))]
+    k=np.median(c,0);return k*{"Gomaa":.62,"Seif":.72}.get(name,.84)
 def dress(name,dense=1,spec=None):
-    sp=spec or CAST[name];B=Body(sp);h=B.r["head"];sk=sp.get("skin");sk=np.array(h["skin"]) if sk is None else lin(sk)
+    sp=spec or CAST[name];B=Body(sp);h=B.r["head"];sk=sp.get("skin");sk=complexion(name,h) if sk is None else lin(sk)
     t=dict(sp["top"]);t["dense"]=dense;l=dict(sp["legs"]);l["dense"]=dense
     top(B,t)
     if sp.get("zip"): zipper(B,0,0)

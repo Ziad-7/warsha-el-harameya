@@ -1,4 +1,67 @@
-# CastUnit — Continuation & Integration Guide (Agent 02 · `phase2/cast`)
+# CastUnit · Phase 3 (agent 05, `phase3/cast`)
+
+The people of El Marsa: seven playable identities, six street types, guards, first-person arms, and the shader they share.
+Phase 2 notes follow at the end for contract history. Where they disagree, this section wins.
+
+## What changed
+
+- **Bodies.** The lofted tubes are gone. Each body starts from the CC0 MakeHuman anatomy, is fitted to the game rig, then dressed by a tailor written in Python: cut, ease, hang, folds, openings, collar, pockets, rolled sleeves, belt, lasted shoes.
+- **Heads.** `Data/Heads/*.wshd.bytes` are untouched. Each file contained a separate 121-vertex cone as a neck; the importer leaves it out of the index buffer. The new throat meets each scan's jaw, continues its own skin or beard colour and turns with the skull.
+- **Rig.** The first 29 bones keep their names and order. Appended: forearm twist and two more joints per finger, with a separate little finger. The crowd skips the finger joints. Shoulders sit about 4 cm lower, at real clavicle height.
+- **Movement.** `CastSkeleton.ApplyGait` plants the standing foot and accumulates the stride. Before, a change of speed jumped the legs.
+- **Hands.** `CastHand` has one shape per grip. `CastSkeleton.WristFor` solves the wrist from the thing being held. Action's `TargetL/R` are the middle of the grip, not a wrist.
+- **Face.** Blinks are irregular but still a function of time. The sphere eyelids and the sphere inside the neck are removed.
+- **Shader.** Clustered lights, SSAO, depth normals, one constant buffer in every pass (SRP Batcher). One material, `Mat_Tailored`, dresses everybody.
+
+## Rebuild
+
+1. Only when a cut, colour or proportion changes: `python ArtSource/Cast/build_cast.py` (or `... build_cast.py Ziad`). Needs Python 3.12+, `numpy scipy moderngl pillow fast-simplification`. About 25 s for everyone. Writes `Data/Bodies/*.wsbd.bytes` and `Data/Crowd/*.wshd.bytes`.
+2. In Unity: **Warsha → Cast → Build Cast.prefab**. Updates meshes, materials, `Film/Cast` and `Film/Peers/*` in place; GUIDs stay.
+3. **Ferry → Validate production**, then **Ferry → Build production**.
+
+A fresh clone needs neither step 1 nor 2. Python, MakeHuman and Blender are never needed to open, build or play.
+Wardrobe lives in `ArtSource/Cast/wardrobe.py` (the seven) and `civilians.py` (crowd). Licences: `ArtSource/Cast/LICENSES.md`. Visual guide: `ArtSource/Cast/ART-GUIDE.html`.
+
+### Why not Blender
+
+It was not installed, and the PC had under 4 GB of free memory with the editor open. The question was whether authored topology beats the generator, and it does: that topology comes from MakeHuman directly. Tailoring in code gave repeatable results for 21 people in 25 s, which hand work in Blender would not. No FBX is involved, so there is no armature, scale or axis conversion to go wrong.
+
+## For Director: handset
+
+Register `PhoneGripL` and `PhoneGripR`, then send `HandsetOpen`. Each grip is a **wrist**: +Z along the back of the hand towards the fingers, +Y towards the thumb. A working pair for a 46 × 108 × 18 mm phone, in the phone's space with its screen facing the player:
+
+| | position (m) | forward | up |
+|---|---|---|---|
+| L | (-0.062, -0.098, 0.012) | (0.34, 0.78, 0.30) | (-0.55, 0.25, -0.75) |
+| R | (0.082, -0.105, -0.030) | (-0.42, 0.70, 0.42) | (-0.45, 0.35, -0.80) |
+
+Arms blend in over 0.2 s and follow while walking. `HandsetClosed`, `PlayerDown`, `VehicleEnter`, stage changes and checkpoint restore all release them. `FirstPersonArmsController.PressKey()` is optional and dips the right thumb.
+
+## For Action
+
+Nothing to change. Keep `TargetL/R` at the middle of the grip. For a tool, Cast derives the prop from `TargetR` using the offsets in `FieldKit.PoseKit`: (0.063, -0.034, -0.028) for the radio and (0.012, -0.034, -0.028) for the rest. Tell Cast if those move.
+
+## For Online: peers
+
+`Film/Peers/<Name>` are inactive prefabs: foot pivot, +Z forward, metres, child `Voice` at the mouth (it follows the head). No camera, listener, audio, collider, input, statics or FilmLink use. Instantiate, activate, then `SendMessage(..., DontRequireReceiver)`:
+
+- `SetPeerMotion(Vector3)` lateral m/s, crouch 0..1, forward m/s, all local
+- `SetPeerPose(string)` `Idle`, `Carry`, `Seated`, `Wounded`, `Down`
+- `SetPeerSpeech(float)` loudness 0..1
+
+Seated hips are 59 cm above the pivot, which suits a seat about 45 cm high. Move the pivot for other seats. The peer does not move its own transform.
+
+## Known limits
+
+- The scans have ragged lower edges. At some angles loose strands show behind the jaw (Gomaa, Fathallah) and under the chin (Ziad, Wageeh). Fixing that means editing the scans, which this branch does not do.
+- Seif and Essmat were scanned smiling, so a faint smile survives in tense shots.
+- Cloth folds are part of the cut. They do not form and release as a joint bends.
+- The crowd has one joint per finger.
+- FilmLink signals for the handset were tested with a stand-in phone, not with Director's.
+
+---
+
+# Phase 2 notes (historical)
 
 ## Delivery Paths & Ownership
 - **Branch**: `phase2/cast` (branched from integrated baseline `6b8a34734f2e3edc607095175fad99fa9a4e6123`)

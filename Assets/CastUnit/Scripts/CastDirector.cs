@@ -185,13 +185,6 @@ namespace Harameya.Cast
             _vanSockets = VehicleSockets.Scan(_prisonVan);
             OpenRearWindow();
 
-            if (Hesham && Hesham.Handcuffs)
-            {
-                var cuff = Hesham.Handcuffs;
-                if (cuff.transform.childCount > 0 && cuff.CuffR)
-                    cuff.transform.GetChild(0).localScale = cuff.CuffR.transform.localScale = new Vector3(0.092f, 0.017f, 0.083f);
-            }
-
             // 2. Build narrative props
             BuildProps();
 
@@ -919,7 +912,8 @@ namespace Harameya.Cast
 
                 Vector3 sPoleL = _heroCar.TransformPoint(new Vector3(-0.74f, 0.72f, -0.60f));
                 Vector3 sPoleR = _heroCar.TransformPoint(new Vector3(-0.02f, 0.72f, -0.60f));
-                Seif.Skeleton.SolveArmIK(true, targetL, sPoleL, _heroCar.rotation * Quaternion.Euler(watchCheck > 0.3f ? -46f : -78f, 22f, 36f), 1f);
+                Seif.Skeleton.SolveArmIK(true, targetL, sPoleL, Quaternion.Slerp(_heroCar.rotation * Quaternion.Euler(-78f, 22f, 36f),
+                    CastSkeleton.Aim(_heroCar.right * .88f + _heroCar.forward * .40f + _heroCar.up * .10f, _heroCar.up * .42f - _heroCar.forward * .85f), watchCheck), 1f); // back of the wrist up: the dial faces him
                 Seif.Skeleton.SolveArmIK(false, targetR, sPoleR, _heroCar.rotation * Quaternion.Euler(-74f, -18f, -20f), 1f);
                 Seif.Skeleton.SetHandPose(true, watchCheck > 0.3f ? HandPoseType.WatchCheck : (braceW > 0.3f ? HandPoseType.GripSteering : HandPoseType.Relaxed));
                 Seif.Skeleton.SetHandPose(false, argueTwist > 0.3f ? HandPoseType.OpenPalm : HandPoseType.Relaxed);
@@ -1019,33 +1013,32 @@ namespace Harameya.Cast
 
             // Hesham faces -Z inside PrisonVan -> anatomical right is -_prisonVan.right
             Vector3 heshamRight = -_prisonVan.right;
-            Quaternion heshamFacing = _prisonVan.rotation * Quaternion.Euler(0f, 180f, 0f);
 
+            Vector3 up = _prisonVan.up, inward = _prisonVan.forward, outward = -inward;
+            // His left hand steadies him on a bar; the chain decides how far the right one can go.
+            rotL = CastSkeleton.Aim(outward + up * .38f + heshamRight * .22f, up - outward * .3f);
+            targetL = CastSkeleton.WristFor(true, rotL.Value, glassCenter - heshamRight * .135f - up * .205f + inward * .035f, .024f, .082f);
+            poseL = HandPoseType.GripSteering;
             if (wiping)
             {
-                // Deliberate two-pass condensation wipe across rear glass clearing below/beside his eyes
-                float sweep = Mathf.Sin((t - 36.3f) * 5.0f) * 0.135f;
-                float lift = Mathf.Cos((t - 36.3f) * 5.0f) * 0.028f;
-                targetR = glassCenter + heshamRight * (0.145f + sweep * 0.55f) + _prisonVan.up * (lift - 0.075f) + _prisonVan.forward * 0.055f;
-                targetL = glassCenter - heshamRight * 0.105f + _prisonVan.up * (-0.185f) + _prisonVan.forward * 0.105f;
-                rotR = heshamFacing * Quaternion.Euler(-16f, 0f, -12f);
+                // Open palm flat on the pane, two passes, fingers leaning into the direction of travel.
+                float a = (t - 36.3f) * 5f, sweep = Mathf.Sin(a) * .085f, lift = Mathf.Cos(a) * .024f;
+                rotR = CastSkeleton.Aim(up + heshamRight * (.28f + Mathf.Cos(a) * .22f), -heshamRight + up * .3f);
+                targetR = glassCenter + heshamRight * (.150f + sweep) + up * (lift - .165f) + inward * .034f;
                 poseR = HandPoseType.FlatGlassWipe;
-                poseL = HandPoseType.OpenPalm;
             }
             else if (knockHit > 0.01f || (t >= 38.6f && t <= 42.5f))
             {
-                // Three deliberate knuckles-to-glass knocks at 39.0, 39.8, 40.6s — clear of Hesham's eyes, elbows down!
-                float pushBack = Mathf.Lerp(0.135f, 0.038f, knockHit);
-                targetR = glassCenter + heshamRight * 0.165f - _prisonVan.up * 0.058f + _prisonVan.forward * pushBack;
-                targetL = glassCenter - heshamRight * 0.135f - _prisonVan.up * 0.175f + _prisonVan.forward * 0.115f;
-                rotR = heshamFacing * Quaternion.Euler(-84f, -8f, -14f);
+                // Three knocks with the knuckles at 39.0, 39.8 and 40.6 s, beside his face and never across his eyes.
+                rotR = CastSkeleton.Aim(outward + up * (.42f - knockHit * .30f), up * .55f - heshamRight);
+                targetR = glassCenter + heshamRight * .160f - up * (.098f - knockHit * .016f) + inward * Mathf.Lerp(.185f, .104f, knockHit);
                 poseR = HandPoseType.KnockFist;
-                poseL = HandPoseType.OpenPalm;
             }
             else
             {
-                targetL = glassCenter - heshamRight * 0.075f - _prisonVan.up * 0.21f + _prisonVan.forward * 0.21f;
-                targetR = glassCenter + heshamRight * 0.075f - _prisonVan.up * 0.21f + _prisonVan.forward * 0.21f;
+                rotR = CastSkeleton.Aim(outward + up * .38f - heshamRight * .22f, up - outward * .3f);
+                targetR = CastSkeleton.WristFor(false, rotR.Value, glassCenter + heshamRight * .090f - up * .220f + inward * .035f, .024f, .082f);
+                poseR = HandPoseType.GripSteering;
             }
 
             Vector3 poleL = Hesham.transform.TransformPoint(new Vector3(-0.31f, -0.02f, 0.16f));

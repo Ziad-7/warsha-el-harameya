@@ -72,7 +72,7 @@ def build(n,write,only=False):
     return B,H_
 def vest(B,color,hem):
     h,f,W,T=B.topmesh;s=B.s;n=vnorm(h,f);ap=lambda p:np.where(p[:,2]>0,(.030+.042*step(1.15*s,1.42*s,p[:,1]))*s-abs(p[:,0]),-.05);X=np.hstack([h,n,W,T[:,None]])
-    q,X=clip(f,X,X[:,-1]-.16);q,X=clip(q,X,ap(X[:,:3]));q,X=clip(q,X,(hem+.02)*s-X[:,1]);v=X[:,:3]+X[:,3:6]*.006*s;w=X[:,6:6+NB];c=lin(color)*(1+.10*noise(v,20,3))[:,None];V,q,X,ri=rim(v,q,w,.004,.012);B.add(V,q,X,np.vstack([c,np.tile(lin(color)*.5,(len(ri),1))]),COTTON,.92,"vest")
+    q,X=clip(f,X,X[:,-1]-.16);q,X=clip(q,X,ap(X[:,:3]));q,X=clip(q,X,(hem+.02)*s-X[:,1]);v=X[:,:3]+X[:,3:6]*.006*s;w=X[:,6:6+NB];c=lin(color)*(1+.10*noise(v,20,3))[:,None];q0=q;V,q,X,ri=rim(v,q,w,.004,.012);B.add(V,q,X,np.vstack([c,np.tile(lin(color)*.5,(len(ri),1))]),COTTON,.92,"vest");B.parts[-1]["outer"]=len(q)-3*len(boundary(q0))
     for x in(-1,1): patch(B,(x*.105,1.07),.10,.10,lin(color)*.85,COTTON,.92,.011,6,6)
 def uniform(B):
     s=B.s
