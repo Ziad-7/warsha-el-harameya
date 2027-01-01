@@ -51,7 +51,34 @@ Nothing to change. Keep `TargetL/R` at the middle of the grip. For a tool, Cast 
 
 Seated hips are 59 cm above the pivot, which suits a seat about 45 cm high. Move the pivot for other seats. The peer does not move its own transform.
 
+## Measured
+
+Windows 10, RTX 4060 Ti, i5-12400F, 16 GB, D3D11 player. **The GTX 1660 SUPER target was not available.** CPU and GPU times are not reported by this player, so headroom is unknown where vsync holds 60 Hz.
+
+| In the game, 1920 × 1080, vsync on | p50 | p95 | worst | draws | memory |
+|---|---|---|---|---|---|
+| Crossing, old cast | 16.67 ms | 17.13 | 17.51 | 8564 | 415 MB |
+| Crossing, new cast | 16.67 ms | 17.12 | 17.18 | 8641 | 459 MB |
+| Market, old / new | 16.67 / 16.67 | 17.08 / 17.05 | 17.23 / 17.32 | 3412 / 3443 | 416 / 459 MB |
+
+| Test stage, 1280 × 720, no vsync, no district | p50 | p95 | draws | triangles submitted, shadows included |
+|---|---|---|---|---|
+| Empty | 0.49 ms | 0.80 | 14 | 1 k |
+| One peer | 0.60 | 0.90 | 22 | 175 k |
+| Two peers | 0.61 | 0.91 | 31 | 339 k |
+| 24 civilians walking | 1.01 | 1.27 | 173 | 1.10 M |
+
+Bodies: story actor 53–58 k triangles, peer 14 k, civilian 9 k, plus the head (22–31 k scanned, 4.6 k crowd). No managed allocation per frame on the stage. Worst slip of a planted sole at 1.4 m/s: 5 cm.
+
+## Checked
+
+QA build: 199 checks with `-kit -driveWalk -trip -prints`, 160 with `-survey` at 1080p, save then continue in a second launch, 150 at normal speed. 39 checks on a local stage for peers, crowd and handset. All passed. These use scripted input and jumps between places. Nobody has played the mission by hand on this branch.
+
 ## Known limits
+
+- Hands are on the large side: 20–22 cm.
+- No distance LOD for story actors or peers: a peer close to the camera costs the same as one far away.
+- At 24 pictures a second the recorded film has one 0.3 s gap.
 
 - The scans have ragged lower edges. At some angles loose strands show behind the jaw (Gomaa, Fathallah) and under the chin (Ziad, Wageeh). Fixing that means editing the scans, which this branch does not do.
 - Seif and Essmat were scanned smiling, so a faint smile survives in tense shots.

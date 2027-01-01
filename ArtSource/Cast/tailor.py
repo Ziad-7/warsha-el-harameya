@@ -245,7 +245,7 @@ def skin(B,cutT,color,handcol=None):
             b=(nm if nm!="RingPinky" else "Ring")+"3"+S;R,p3,_=B.G[b];q=(g-p3)@R;tipy=q[(W[:,IX[b]]>.6)][:,1].min();w=step(tipy*.45,tipy*.6,-q[:,1]*-1 if False else q[:,1])*(W[:,IX[b]]>.5)*(1-palm)*(abs(q[:,2])<.006);col+=(c*[1.18,1.28,1.3]-col)*(w*.7)[:,None]
     B.add(g,f,W,col,SKIN,.56,"hands")
     h=B.r["head"];hp=B.r["hp"];chin=h["chin"]+hp[1] if h is not None else 1.56*s
-    line=lambda p:p[:,1]-(chin+.013-np.clip((p[:,2]-hp[2]-.075),-.19,.05)*.62);k=(v[:,1]>1.36*s)&(B.T<0)&(line(v)<.05)&(abs(v[:,0])<.16*s)
+    line=lambda p:p[:,1]-(chin+.016-np.clip((p[:,2]-hp[2]-.075),-.125,.05)*.62);k=(v[:,1]>1.36*s)&(B.T<0)&(line(v)<.05)&(abs(v[:,0])<.16*s)
     f,g,n,W,T,L=piece(B,k,[lambda p,t,l:line(p),lambda p,t,l:-.10*s-B.neckplane(p),lambda p,t,l:np.where(p[:,2]>0,abs(p[:,0])-.085*s,np.hypot(p[:,0],p[:,2]+.012*s)-.100*s)]);X,f=subdivide(np.hstack([g,W]),f);g,W=X[:,:3],X[:,3:];nc=np.array(B.spec.get("neckcolor",color));col=np.tile(nc,(len(g),1))*(1+.05*noise(g,45,22))[:,None]
     if h is not None:     # tuck the upper edge inside the scan and continue its own skin or beard colour
         import look
@@ -254,7 +254,10 @@ def skin(B,cutT,color,handcol=None):
         d,j=t.query(g,12);cc=np.median(hc[j],1);cw=step(.030,.006,d[:,0])*.9;col=col*(1-cw)[:,None]+cc*cw[:,None]
     if B.spec.get("beard"): bw=step(-.062,-.020,line(g))*step(hp[2]-.015,hp[2]+.025,g[:,2])*B.spec["beard"][1];col=col*(1-bw)[:,None]+lin(B.spec["beard"][0])*bw[:,None]
     if h is not None:
-        q=hv[(abs(hv[:,0])<.025)&(abs(hv[:,1]-chin)<.014)];zc=q[:,2].max() if len(q) else hp[2]+.08;lim=zc-.011-np.clip(-line(g),0,.06)*.10;up_=line(g)>-.075;g[:,2]=np.where(up_,np.minimum(g[:,2],lim),g[:,2])
+        # Follow the scan's own front surface from just behind, so neither daylight nor a shelf shows under the chin.
+        fr=(hn[:,2]>.15)&(hv[:,2]>hp[2]+.02)&(hv[:,1]<chin+.06);t2=cKDTree(hv[fr][:,:2]);yy=np.maximum(g[:,1],chin+.010);d2,j2=t2.query(np.stack([g[:,0],yy],1),10);front=np.median(hv[fr][j2][:,:,2],1)-.014-np.maximum(chin+.010-g[:,1],0)*.55
+        up_=step(-.085,-.045,line(g))*(d2[:,0]<.02)*(g[:,2]>hp[2]+.015);g[:,2]+=(np.minimum(g[:,2],front)-g[:,2])*up_;rise=step(-.045,-.010,line(g))*up_*step(.030,.012,front-g[:,2])*step(chin+.030,chin+.016,g[:,1]);g[:,2]+=(front-g[:,2])*rise
+        bk=(hn[:,2]<-.15)&(hv[:,2]<hp[2]-.01);t3=cKDTree(hv[bk][:,:2]);d3,j3=t3.query(g[:,:2],8);rear=np.median(hv[bk][j3][:,:,2],1)+.008;m=(g[:,2]<hp[2]-.02)&(d3[:,0]<.02)&(line(g)>-.06);g[m,2]=np.maximum(g[m,2],rear[m])
     w=step(-.070,-.022,line(g))[:,None];W=W*(1-w);W[:,IX["Head"]]+=w[:,0]
     g=smooth(g,f,3,.4);col=smooth(col,f,4);col*=(1-.25*step(-.05,0,line(g))*(g[:,2]>hp[2]-.02))[:,None];B.add(g,f,W,col,SKIN,.6,"neck")
 def shoes(B,o):
