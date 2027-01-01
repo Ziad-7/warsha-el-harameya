@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Mat_ElMarsaWater
+  m_Shader: {fileID: 4800000, guid: 8ac9a43c59b33d9488a5a2a83cc1ed80, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs: []
+    m_Ints: []
+    m_Floats:
+    - _FlowSpeed: 0.35
+    - _RippleScale: 0.22
+    - _WakeAmount: 0.979
+    m_Colors:
+    - _DawnReflectColor: {r: 0.7882353, g: 0.5137255, b: 0.40784314, a: 1}
+    - _DeepColor: {r: 0.050980393, g: 0.09019608, b: 0.11764706, a: 1}
+    - _FerryPos: {r: 229.384, g: 0, b: 72, a: 0}
+    - _FoamColor: {r: 0.62, g: 0.65999997, b: 0.68, a: 1}
+    - _ShallowColor: {r: 0.09411765, g: 0.14509805, b: 0.16078432, a: 1}
+    - _SkyReflectColor: {r: 0.32941177, g: 0.41960785, b: 0.50980395, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

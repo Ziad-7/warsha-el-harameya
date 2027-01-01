@@ -1,0 +1,146 @@
+[
+  {
+    "id": "sign_boulevard",
+    "w": 1024, "h": 256,
+    "bg": "#15385A", "fg": "#F2EDE0", "accent": "#D8A227", "border": "#EAE4D3",
+    "title": "شارع المرسى الرئيسي",
+    "sub": "حي المرسى الصناعي · محافظة القاهرة",
+    "font": "Tahoma", "style": "enamel"
+  },
+  {
+    "id": "sign_crossing",
+    "w": 1024, "h": 384,
+    "bg": "#D8A227", "fg": "#1B1E22", "accent": "#B3261E", "border": "#1B1E22",
+    "title": "خطر · مزلقان سكة حديد",
+    "sub": "احترس القطار · قف عند إغلاق البوابة",
+    "font": "Tahoma", "style": "hazard"
+  },
+  {
+    "id": "sign_mill",
+    "w": 1024, "h": 256,
+    "bg": "#2B464A", "fg": "#ECE2CE", "accent": "#C97E34", "border": "#D8C9AA",
+    "title": "شركة النيل للغزل والنسيج",
+    "sub": "عنبر رقم ٤ · المنطقة الصناعية",
+    "font": "Arial", "style": "painted"
+  },
+  {
+    "id": "sign_market",
+    "w": 1024, "h": 256,
+    "bg": "#5A2922", "fg": "#F3E6C8", "accent": "#D8A227", "border": "#E3CE9E",
+    "title": "سوق المرسى للجملة",
+    "sub": "خضار وفاكهة · بضاعة يومية",
+    "font": "Traditional Arabic", "style": "painted"
+  },
+  {
+    "id": "sign_customs",
+    "w": 1024, "h": 256,
+    "bg": "#1E3247", "fg": "#ECEFF2", "accent": "#C83E32", "border": "#CFD5DC",
+    "title": "الدائرة الجمركية — ساحة الإيداع",
+    "sub": "ممنوع الدخول لغير المصرح لهم",
+    "font": "Tahoma", "style": "enamel"
+  },
+  {
+    "id": "sign_weigh",
+    "w": 1024, "h": 256,
+    "bg": "#2E3A40", "fg": "#F0E5C9", "accent": "#D8A227", "border": "#A89B82",
+    "title": "ميزان البسكول الجمركي",
+    "sub": "الحد الأقصى ٦٠ طن · تسليم الإيصالات بالشباك",
+    "font": "Tahoma", "style": "enamel"
+  },
+  {
+    "id": "sign_freight",
+    "w": 1024, "h": 256,
+    "bg": "#3A3128", "fg": "#EFE4CD", "accent": "#9E5B2D", "border": "#C5B293",
+    "title": "مكتب الشحن والتخليص",
+    "sub": "أوراق البضائع · الدور العلوي",
+    "font": "Arial", "style": "painted"
+  },
+  {
+    "id": "sign_ferry",
+    "w": 1024, "h": 256,
+    "bg": "#173C52", "fg": "#F4EFE2", "accent": "#E09A43", "border": "#E6DEC9",
+    "title": "مرسى المعدية النيلية",
+    "sub": "آخر معدية الساعة ٦:٠٠ صباحاً",
+    "font": "Tahoma", "style": "enamel"
+  },
+  {
+    "id": "sign_grocer",
+    "w": 1024, "h": 256,
+    "bg": "#244D36", "fg": "#F3EEDB", "accent": "#D9A436", "border": "#E5DCB8",
+    "title": "بقالة أبو كريم",
+    "sub": "شاي · سكر · سجاير · مواد غذائية",
+    "font": "Arial", "style": "painted"
+  },
+  {
+    "id": "sign_mechanic",
+    "w": 1024, "h": 256,
+    "bg": "#632721", "fg": "#EFE7D8", "accent": "#D8A227", "border": "#DFD2B8",
+    "title": "ورشة الحاج سيد للميكانيكا",
+    "sub": "سمكرة · دوكو · عفشة · زيوت",
+    "font": "Arial", "style": "painted"
+  },
+  {
+    "id": "sign_pharmacy",
+    "w": 1024, "h": 256,
+    "bg": "#DCE3DF", "fg": "#185C3A", "accent": "#B82B24", "border": "#185C3A",
+    "title": "صيدلية المرسى",
+    "sub": "خدمة ٢٤ ساعة · طوارئ",
+    "font": "Tahoma", "style": "enamel"
+  },
+  {
+    "id": "sign_payphone",
+    "w": 512, "h": 256,
+    "bg": "#194C7A", "fg": "#F2F4F5", "accent": "#E6B422", "border": "#E8ECEF",
+    "title": "ميناتل · تليفون عمومي",
+    "sub": "بطاقات الاتصال متوفرة",
+    "font": "Tahoma", "style": "enamel"
+  },
+  {
+    "id": "sign_calendar",
+    "w": 512, "h": 768,
+    "bg": "#EAE2CF", "fg": "#1E2226", "accent": "#A62B24", "border": "#3A3128",
+    "title": "ديسمبر ٢٠٠٦",
+    "sub": "سبت  أحد  إثن  ثلا  أرب  خمي  جمع",
+    "font": "Tahoma", "style": "calendar"
+  },
+  {
+    "id": "sign_manifest",
+    "w": 512, "h": 768,
+    "bg": "#E4DAC1", "fg": "#24272B", "accent": "#1E3A5C", "border": "#6F6452",
+    "title": "بيان شحن جمركي رقم ٤١٨",
+    "sub": "تاريخ: ١٤ / ١٢ / ٢٠٠٦ — المرسى",
+    "font": "Tahoma", "style": "manifest"
+  },
+  {
+    "id": "sign_ferry_hull",
+    "w": 1024, "h": 256,
+    "bg": "#1B333E", "fg": "#F1EAD6", "accent": "#C94B38", "border": "#D9CBB0",
+    "title": "معدية المرسى ٤",
+    "sub": "هيئة النقل النهري · القاهرة",
+    "font": "Tahoma", "style": "hull"
+  },
+  {
+    "id": "plate_private",
+    "w": 512, "h": 256,
+    "bg": "#EAE6DA", "fg": "#181C20", "accent": "#1F5785", "border": "#22262A",
+    "title": "مصر  ٣٨٤٩٢",
+    "sub": "ملاكي القاهرة",
+    "font": "Tahoma", "style": "plate"
+  },
+  {
+    "id": "plate_taxi",
+    "w": 512, "h": 256,
+    "bg": "#EAE6DA", "fg": "#181C20", "accent": "#D4881F", "border": "#22262A",
+    "title": "مصر  ٧١٢٠٤",
+    "sub": "أجرة القاهرة",
+    "font": "Tahoma", "style": "plate"
+  },
+  {
+    "id": "plate_customs",
+    "w": 512, "h": 256,
+    "bg": "#EAE6DA", "fg": "#181C20", "accent": "#2E4052", "border": "#22262A",
+    "title": "مصر  ٩٠٥١٨",
+    "sub": "جمارك · قطاع عام",
+    "font": "Tahoma", "style": "plate"
+  }
+]
