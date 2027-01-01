@@ -8,10 +8,13 @@ using UnityEngine;
 namespace Harameya.Cast.Editor
 {
     /// <summary>
-    /// Bakes all 7 scanned WSHD heads into native Unity Mesh assets (with 10 BlendShapes),
-    /// creates URP CastCharacterLit materials, builds the NPC AnimatorController (Speed, Alert, Down),
-    /// assembles all 7 rigged full-body actors + FP arms + GuardModel + CivilianModel,
-    /// and saves the self-contained production prefab Assets/CastUnit/Resources/Film/Cast.prefab.
+    /// Phase 2 GUID-safe builder for Assets/CastUnit/Resources/Film/Cast.prefab:
+    /// - Parses WSHD v1/v2 head data (v2: RGBA vertex color with A=earMask + 11 restrained BlendShapes at 1.0x scale)
+    /// - Updates existing Mesh, Material, and AnimatorController assets IN PLACE via CopySerialized (NEVER DeleteAsset)
+    ///   so every committed .meta GUID stays 100% preserved
+    /// - Configures Phase 2 normal & smoothness maps (cloth, denim, skin) and wires CastCharacterLit properties
+    /// - Bakes all 7 real team actors + Ziad FP arms + GuardModel (3 head variants) + CivilianModel
+    ///   (6 modular 2006 Egyptian archetypes: MillWorker, MarketVendor, Commuter, MicrobusDriver, DockLoader, ElderResident)
     /// </summary>
     public static class CastPrefabBuilder
     {
@@ -47,23 +50,35 @@ namespace Harameya.Cast.Editor
             EnsureFolder(AnimDir);
             EnsureFolder(PrefabDir);
 
-            ConfigureFaceTextures();
+            ConfigureTextures();
 
             Shader charShader = Shader.Find("Harameya/CastCharacterLit");
             if (!charShader)
                 throw new InvalidOperationException("Missing shader Harameya/CastCharacterLit!");
 
-            Texture2D detailTex = AssetDatabase.LoadAssetAtPath<Texture2D>(TexDir + "/Tex_Fabric_Detail.png");
-            var npcController = BuildNpcAnimatorController();
+            Texture2D detailTex = LoadTex("Tex_Fabric_Detail.png");
+            Texture2D clothNormal = LoadTex("Tex_Cloth_Normal.png");
+            Texture2D denimNormal = LoadTex("Tex_Denim_Normal.png");
+            Texture2D skinNormal = LoadTex("Tex_Skin_Normal.png");
+            Texture2D clothSmooth = LoadTex("Tex_Cloth_Smoothness.png");
+
+            var npcController = BuildOrUpdateNpcAnimatorController();
 
             // Shared prop & accessory materials
-            Material darkMetalMat = CreateOrUpdateMat("Mat_DarkMetal", charShader, null, detailTex, new Color(0.11f, 0.12f, 0.13f), 0f, 0.45f, 0.65f, 0.0f, 0.10f, 0.08f);
-            Material brushedMetalMat = CreateOrUpdateMat("Mat_BrushedMetal", charShader, null, detailTex, new Color(0.72f, 0.74f, 0.76f), 0f, 0.68f, 0.85f, 0.0f, 0.12f, 0.15f);
-            Material cassetteMat = CreateOrUpdateMat("Mat_Cassette", charShader, LoadTex("Tex_Cassette_2006.png"), detailTex, Color.white, 0f, 0.35f, 0.05f, 0.05f, 0.06f, 0.12f);
-            Material deskWoodMat = CreateOrUpdateMat("Mat_DeskWood", charShader, LoadTex("Tex_Leather_Scuffed.png"), detailTex, new Color(0.45f, 0.33f, 0.22f), 0f, 0.20f, 0.0f, 0.05f, 0.18f, 0.10f);
-            Material captorSleeveMat = CreateOrUpdateMat("Mat_CaptorSleeve", charShader, LoadTex("Tex_Jacket_Charcoal.png"), detailTex, new Color(0.14f, 0.16f, 0.18f), 0f, 0.16f, 0.0f, 0.05f, 0.22f, 0.08f);
-            Material captorSkinMat = CreateOrUpdateMat("Mat_CaptorSkin", charShader, LoadTex("Tex_Skin_Warm.png"), detailTex, new Color(0.74f, 0.56f, 0.44f), 0f, 0.22f, 0.0f, 0.22f, 0.10f, 0.12f);
-            Material payrollCaseMat = CreateOrUpdateMat("Mat_PayrollCase", charShader, null, detailTex, new Color(0.82f, 0.64f, 0.14f), 0f, 0.45f, 0.42f, 0.05f, 0.12f, 0.14f);
+            Material darkMetalMat = CreateOrUpdateMat("Mat_DarkMetal", charShader, null, detailTex, null, null,
+                new Color(0.11f, 0.12f, 0.13f), 0f, 0.45f, 0.65f, 0.0f, 0.08f, 0.06f, 0f, 4f, 0f, 0.10f);
+            Material brushedMetalMat = CreateOrUpdateMat("Mat_BrushedMetal", charShader, null, detailTex, null, null,
+                new Color(0.72f, 0.74f, 0.76f), 0f, 0.68f, 0.85f, 0.0f, 0.10f, 0.12f, 0f, 4f, 0f, 0.12f);
+            Material cassetteMat = CreateOrUpdateMat("Mat_Cassette", charShader, LoadTex("Tex_Cassette_2006.png"), detailTex, null, null,
+                Color.white, 0f, 0.35f, 0.05f, 0.05f, 0.05f, 0.10f, 0f, 4f, 0f, 0f);
+            Material deskWoodMat = CreateOrUpdateMat("Mat_DeskWood", charShader, LoadTex("Tex_Leather_Scuffed.png"), detailTex, clothNormal, clothSmooth,
+                new Color(0.72f, 0.54f, 0.36f), 0f, 0.22f, 0.0f, 0.06f, 0.16f, 0.12f, 0.25f, 3f, 0f, 0f);
+            Material captorSleeveMat = CreateOrUpdateMat("Mat_CaptorSleeve", charShader, LoadTex("Tex_Jacket_Charcoal.png"), detailTex, clothNormal, clothSmooth,
+                new Color(0.14f, 0.16f, 0.18f), 0f, 0.16f, 0.0f, 0.05f, 0.20f, 0.06f, 0.50f, 5f, 0f, 0.08f);
+            Material captorSkinMat = CreateOrUpdateMat("Mat_CaptorSkin", charShader, LoadTex("Tex_Skin_Warm.png"), detailTex, skinNormal, null,
+                new Color(0.74f, 0.56f, 0.44f), 0f, 0.22f, 0.0f, 0.24f, 0.06f, 0.10f, 0.20f, 6f, 0f, 0.04f);
+            Material payrollCaseMat = CreateOrUpdateMat("Mat_PayrollCase", charShader, null, detailTex, null, clothSmooth,
+                new Color(0.82f, 0.64f, 0.14f), 0f, 0.48f, 0.42f, 0.05f, 0.10f, 0.12f, 0f, 4f, 0f, 0.12f);
 
             // Build root GameObject for Cast.prefab
             var root = new GameObject("Cast");
@@ -89,31 +104,31 @@ namespace Harameya.Cast.Editor
             director.Foley = foley;
 
             // Build all 7 real team cast actors (Mission 01 lead 4 + extended 3 preserved for later missions)
-            director.Ziad = BuildTeamActor(root.transform, "Ziad", WardrobeStyle.ZiadRedJacket, "Tex_Jacket_WeatheredRed.png", charShader, detailTex, brushedMetalMat, darkMetalMat, 3.6f, 0.4f, 1.1f);
-            director.Seif = BuildTeamActor(root.transform, "Seif", WardrobeStyle.SeifSandJacket, "Tex_Jacket_Sand.png", charShader, detailTex, brushedMetalMat, darkMetalMat, 3.1f, 1.5f, 2.3f, attachWatch: true);
-            director.Gomaa = BuildTeamActor(root.transform, "Gomaa", WardrobeStyle.GomaaBlueWorkShirt, "Tex_Shirt_WorkBlue.png", charShader, detailTex, brushedMetalMat, darkMetalMat, 4.3f, 2.2f, 3.7f);
-            director.Hesham = BuildTeamActor(root.transform, "Hesham", WardrobeStyle.HeshamDetaineeShirt, "Tex_Shirt_DetaineeGrey.png", charShader, detailTex, brushedMetalMat, darkMetalMat, 3.4f, 0.9f, 4.5f, attachHandcuffs: true);
+            director.Ziad = BuildTeamActor(root.transform, "Ziad", WardrobeStyle.ZiadRedJacket, charShader, detailTex, clothNormal, skinNormal, clothSmooth, brushedMetalMat, darkMetalMat, 3.6f, 0.4f, 1.1f);
+            director.Seif = BuildTeamActor(root.transform, "Seif", WardrobeStyle.SeifSandJacket, charShader, detailTex, clothNormal, skinNormal, clothSmooth, brushedMetalMat, darkMetalMat, 3.1f, 1.5f, 2.3f, attachWatch: true);
+            director.Gomaa = BuildTeamActor(root.transform, "Gomaa", WardrobeStyle.GomaaBlueWorkShirt, charShader, detailTex, denimNormal, skinNormal, clothSmooth, brushedMetalMat, darkMetalMat, 4.3f, 2.2f, 3.7f);
+            director.Hesham = BuildTeamActor(root.transform, "Hesham", WardrobeStyle.HeshamDetaineeShirt, charShader, detailTex, clothNormal, skinNormal, clothSmooth, brushedMetalMat, darkMetalMat, 3.4f, 0.9f, 4.5f, attachHandcuffs: true);
 
-            director.Essmat = BuildTeamActor(root.transform, "Essmat", WardrobeStyle.EssmatCharcoalHoodie, "Tex_Jacket_Charcoal.png", charShader, detailTex, brushedMetalMat, darkMetalMat, 3.8f, 1.1f, 5.2f);
-            director.Fathallah = BuildTeamActor(root.transform, "Fathallah", WardrobeStyle.FathallahTealJacket, "Tex_Jacket_Teal.png", charShader, detailTex, brushedMetalMat, darkMetalMat, 4.1f, 2.7f, 6.1f);
-            director.Wageeh = BuildTeamActor(root.transform, "Wageeh", WardrobeStyle.WageehCreamJacket, "Tex_Jacket_Cream.png", charShader, detailTex, brushedMetalMat, darkMetalMat, 3.5f, 0.2f, 7.4f);
+            director.Essmat = BuildTeamActor(root.transform, "Essmat", WardrobeStyle.EssmatCharcoalHoodie, charShader, detailTex, clothNormal, skinNormal, clothSmooth, brushedMetalMat, darkMetalMat, 3.8f, 1.1f, 5.2f);
+            director.Fathallah = BuildTeamActor(root.transform, "Fathallah", WardrobeStyle.FathallahTealJacket, charShader, detailTex, clothNormal, skinNormal, clothSmooth, brushedMetalMat, darkMetalMat, 4.1f, 2.7f, 6.1f);
+            director.Wageeh = BuildTeamActor(root.transform, "Wageeh", WardrobeStyle.WageehCreamJacket, charShader, detailTex, clothNormal, skinNormal, clothSmooth, brushedMetalMat, darkMetalMat, 3.5f, 0.2f, 7.4f);
 
-            // Park extended cast off-stage & inactive in Mission 01 prefab
             director.Essmat.gameObject.SetActive(false);
             director.Fathallah.gameObject.SetActive(false);
             director.Wageeh.gameObject.SetActive(false);
 
-            // Build First-Person Jacketed Arms (Ziad)
-            Material fpArmsMat = CreateOrUpdateMat("Mat_FP_Arms", charShader, LoadTex("Tex_Fabric_Detail.png"), detailTex, Color.white, 1f, 0.20f, 0.0f, 0.16f, 0.22f, 0.12f);
+            // Build First-Person Jacketed Arms (Ziad) — baseMap=null so vertex-colored skin & red jacket match 3P Ziad!
+            Material fpArmsMat = CreateOrUpdateMat("Mat_FP_Arms", charShader, null, detailTex, clothNormal, clothSmooth,
+                Color.white, 1f, 0.22f, 0.0f, 0.18f, 0.22f, 0.14f, 0.52f, 6f, 0f, 0.10f);
             var fpArms = FirstPersonArmsController.Create(root.transform, fpArmsMat, brushedMetalMat, darkMetalMat);
-            SaveMeshAsset(fpArms.ArmsRenderer.sharedMesh, BodyMeshDir + "/Ziad_FP_Arms.asset");
-            fpArms.ArmsRenderer.sharedMesh = AssetDatabase.LoadAssetAtPath<Mesh>(BodyMeshDir + "/Ziad_FP_Arms.asset");
+            Mesh savedFpMesh = SaveMeshAssetInPlace(fpArms.ArmsRenderer.sharedMesh, BodyMeshDir + "/Ziad_FP_Arms.asset");
+            fpArms.ArmsRenderer.sharedMesh = savedFpMesh;
             fpArms.SetVisible(false);
             director.FirstPersonArms = fpArms;
 
-            // Build Inactive GuardModel & CivilianModel Templates (original fictional faces + Animator Speed/Alert/Down)
-            director.GuardTemplate = BuildNpcTemplate(root.transform, "GuardModel", true, WardrobeStyle.GuardUniform, "Tex_Uniform_Guard.png", charShader, detailTex, npcController);
-            director.CivilianTemplate = BuildNpcTemplate(root.transform, "CivilianModel", false, WardrobeStyle.CivilianCasual, "Tex_Civilian_Olive.png", charShader, detailTex, npcController);
+            // Build Inactive GuardModel (3 distinct head variants) & CivilianModel (6 modular 2006 Egyptian archetypes)
+            director.GuardTemplate = BuildNpcTemplate(root.transform, "GuardModel", true, WardrobeStyle.GuardUniform, charShader, detailTex, denimNormal, skinNormal, clothSmooth, npcController);
+            director.CivilianTemplate = BuildNpcTemplate(root.transform, "CivilianModel", false, WardrobeStyle.CivilianMillWorker, charShader, detailTex, clothNormal, skinNormal, clothSmooth, npcController);
 
             // Validate zero cameras or AudioListeners inside Cast.prefab
             if (root.GetComponentsInChildren<Camera>(true).Length > 0)
@@ -121,18 +136,19 @@ namespace Harameya.Cast.Editor
             if (root.GetComponentsInChildren<AudioListener>(true).Length > 0)
                 throw new InvalidOperationException("Cast.prefab must NOT contain any AudioListener!");
 
-            // Save self-contained Cast.prefab (active root!)
+            // Save self-contained Cast.prefab IN PLACE (preserves Cast.prefab GUID!)
             PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
             UnityEngine.Object.DestroyImmediate(root);
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
-            Debug.Log("[CastPrefabBuilder] Successfully baked all 7 team heads, bodies, FP arms, NPC templates, and saved " + PrefabPath);
+            Debug.Log("[CastPrefabBuilder] Phase 2 build complete: 7 WSHD v2 heads, rebuilt bodies, cloth/skin normals, FP arms, 6 modular civilian archetypes -> " + PrefabPath);
         }
 
         private static CastActor BuildTeamActor(
-            Transform parent, string name, WardrobeStyle style, string fabricTexName,
-            Shader shader, Texture2D detailTex, Material metalMat, Material darkMat,
+            Transform parent, string name, WardrobeStyle style,
+            Shader shader, Texture2D detailTex, Texture2D bodyNormal, Texture2D skinNormal, Texture2D smoothMap,
+            Material metalMat, Material darkMat,
             float blinkPeriod, float blinkPhase, float speechSeed,
             bool attachWatch = false, bool attachHandcuffs = false)
         {
@@ -147,18 +163,16 @@ namespace Harameya.Cast.Editor
             actor.EyeLocalOffset = meta.EyeLocalPos;
 
             var sk = actorGo.AddComponent<CastSkeleton>();
-            // Place EyesAnchor slightly proud (+0.032m) of facial surface so camera match at ZiadEyes never near-clips nose/glasses!
             sk.BuildHierarchy(spec.HeightScale, meta.EyeLocalPos.y, meta.EyeLocalPos.z + 0.032f);
             actor.Skeleton = sk;
 
-            // 1. Skinned Full Body Mesh
+            // 1. Rebuilt Full Body Mesh (GUID-safe in-place update)
             Mesh bodyMesh = CastBodyMeshBuilder.BuildBodyMesh(name + "_Body", sk, spec);
             string bodyPath = $"{BodyMeshDir}/{name}_Body.asset";
-            SaveMeshAsset(bodyMesh, bodyPath);
-            Mesh savedBody = AssetDatabase.LoadAssetAtPath<Mesh>(bodyPath);
+            Mesh savedBody = SaveMeshAssetInPlace(bodyMesh, bodyPath);
 
-            // Note: body uses vertex colors for garment zones modulated by fabric detail texture
-            Material bodyMat = CreateOrUpdateMat($"Mat_Body_{name}", shader, null, detailTex, Color.white, 1f, 0.20f, 0.0f, 0.10f, 0.30f, 0.12f);
+            Material bodyMat = CreateOrUpdateMat($"Mat_Body_{name}", shader, null, detailTex, bodyNormal, smoothMap,
+                Color.white, 1f, 0.22f, 0.0f, 0.10f, 0.26f, 0.10f, 0.58f, 6f, 0f, 0.12f);
 
             var bodyGo = new GameObject("BodyMesh");
             bodyGo.transform.SetParent(actorGo.transform, false);
@@ -170,11 +184,11 @@ namespace Harameya.Cast.Editor
             bodySmr.updateWhenOffscreen = true;
             actor.BodyRenderer = bodySmr;
 
-            // 2. Scanned Head Mesh (SkinnedMeshRenderer bound to HeadSocket 1-bone rig so GPU/CPU BlendShapes ALWAYS update!)
+            // 2. Scanned WSHD v2 Head Mesh (skin wrap + restrained thin-ear transmission from real scene lights!)
             Texture2D faceTex = meta.HasUV ? LoadTex($"Face_{name}.png") : null;
             Material headMat = CreateOrUpdateMat(
-                $"Mat_Head_{name}", shader, faceTex, detailTex,
-                Color.white, 1f, 0.18f, 0.0f, 0.24f, 0.06f, 0.16f);
+                $"Mat_Head_{name}", shader, faceTex, detailTex, skinNormal, null,
+                Color.white, 1f, 0.22f, 0.0f, 0.28f, 0.05f, 0.12f, 0.22f, 7f, 0.36f, 0.05f);
 
             var headGo = new GameObject("HeadMesh");
             headGo.transform.SetParent(sk.HeadSocket, false);
@@ -187,8 +201,9 @@ namespace Harameya.Cast.Editor
             headSmr.forceMatrixRecalculationPerRender = true;
             actor.HeadRenderer = headSmr;
 
-            // 3. Facial Performance & 3D Eyelid Overlays
-            Material lidMat = CreateOrUpdateMat($"Mat_Eyelid_{name}", shader, null, detailTex, skinSrgb * 0.92f, 0f, 0.14f, 0.0f, 0.24f, 0.04f, 0.16f);
+            // 3. Facial Performance & flush Eyelid Overlays
+            Material lidMat = CreateOrUpdateMat($"Mat_Eyelid_{name}", shader, null, detailTex, skinNormal, null,
+                skinSrgb * 0.92f, 0f, 0.16f, 0.0f, 0.26f, 0.04f, 0.12f, 0.15f, 5f, 0f, 0f);
             var facial = actorGo.AddComponent<CastFacialPerformance>();
             facial.Initialize(headSmr, meta.EyeLocalPos.y, meta.EyeLocalPos.z, meta.EyeHalfSep, skinSrgb, lidMat, blinkPeriod, blinkPhase, speechSeed);
             actor.Facial = facial;
@@ -208,12 +223,13 @@ namespace Harameya.Cast.Editor
         }
 
         private static GameObject BuildNpcTemplate(
-            Transform parent, string name, bool isGuard, WardrobeStyle style, string fabricTex,
-            Shader shader, Texture2D detailTex, AnimatorController controller)
+            Transform parent, string name, bool isGuard, WardrobeStyle defaultStyle,
+            Shader shader, Texture2D detailTex, Texture2D bodyNormal, Texture2D skinNormal, Texture2D smoothMap,
+            AnimatorController controller)
         {
             Color skin = isGuard ? new Color(0.74f, 0.56f, 0.43f) : new Color(0.77f, 0.58f, 0.45f);
             Color hair = new Color(0.10f, 0.09f, 0.08f);
-            var spec = WardrobeSpec.ForStyle(style, skin);
+            var spec = WardrobeSpec.ForStyle(defaultStyle, skin);
 
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
@@ -225,22 +241,25 @@ namespace Harameya.Cast.Editor
             var sk = go.AddComponent<CastSkeleton>();
             sk.BuildHierarchy(spec.HeightScale, 0.064f, 0.095f);
 
-            Mesh bodyMesh = CastBodyMeshBuilder.BuildBodyMesh(name + "_Body", sk, spec);
-            string bodyPath = $"{BodyMeshDir}/{name}_Body.asset";
-            SaveMeshAsset(bodyMesh, bodyPath);
+            Mesh defaultBody = SaveMeshAssetInPlace(
+                CastBodyMeshBuilder.BuildBodyMesh(name + "_Body", sk, spec),
+                $"{BodyMeshDir}/{name}_Body.asset");
 
-            Mesh headMesh = CastBodyMeshBuilder.BuildFictionalHeadMesh(name + "_Head", skin, hair, isGuard, hasMustache: isGuard, seed: isGuard ? 101 : 202);
-            string headPath = $"{HeadMeshDir}/{name}_Head.asset";
-            SaveMeshAsset(headMesh, headPath);
+            Mesh defaultHead = SaveMeshAssetInPlace(
+                CastBodyMeshBuilder.BuildFictionalHeadMesh(name + "_Head", skin, hair, isGuard, hasMustache: isGuard, seed: isGuard ? 101 : 202),
+                $"{HeadMeshDir}/{name}_Head.asset");
 
-            Material bodyMat = CreateOrUpdateMat($"Mat_Body_{name}", shader, null, detailTex, Color.white, 1f, 0.20f, 0.0f, 0.08f, 0.28f, 0.12f);
-            Material headMat = CreateOrUpdateMat($"Mat_Head_{name}", shader, null, detailTex, Color.white, 1f, 0.18f, 0.0f, 0.22f, 0.08f, 0.14f);
-            Material lidMat = CreateOrUpdateMat($"Mat_Eyelid_{name}", shader, null, detailTex, skin * 0.92f, 0f, 0.15f, 0.0f, 0.22f, 0.04f, 0.14f);
+            Material bodyMat = CreateOrUpdateMat($"Mat_Body_{name}", shader, null, detailTex, bodyNormal, smoothMap,
+                Color.white, 1f, 0.20f, 0.0f, 0.08f, 0.26f, 0.10f, 0.52f, 6f, 0f, 0.10f);
+            Material headMat = CreateOrUpdateMat($"Mat_Head_{name}", shader, null, detailTex, skinNormal, null,
+                Color.white, 1f, 0.20f, 0.0f, 0.24f, 0.06f, 0.12f, 0.20f, 6f, 0.30f, 0.04f);
+            Material lidMat = CreateOrUpdateMat($"Mat_Eyelid_{name}", shader, null, detailTex, skinNormal, null,
+                skin * 0.92f, 0f, 0.15f, 0.0f, 0.22f, 0.04f, 0.12f, 0.12f, 5f, 0f, 0f);
 
             var bodyGo = new GameObject("BodyMesh");
             bodyGo.transform.SetParent(go.transform, false);
             var bodySmr = bodyGo.AddComponent<SkinnedMeshRenderer>();
-            bodySmr.sharedMesh = AssetDatabase.LoadAssetAtPath<Mesh>(bodyPath);
+            bodySmr.sharedMesh = defaultBody;
             bodySmr.bones = sk.GetBoneArray();
             bodySmr.rootBone = sk.Hips;
             bodySmr.sharedMaterial = bodyMat;
@@ -249,7 +268,7 @@ namespace Harameya.Cast.Editor
             var headGo = new GameObject("HeadMesh");
             headGo.transform.SetParent(sk.HeadSocket, false);
             var headSmr = headGo.AddComponent<SkinnedMeshRenderer>();
-            headSmr.sharedMesh = AssetDatabase.LoadAssetAtPath<Mesh>(headPath);
+            headSmr.sharedMesh = defaultHead;
             headSmr.bones = new[] { sk.HeadSocket };
             headSmr.rootBone = sk.HeadSocket;
             headSmr.sharedMaterial = headMat;
@@ -265,6 +284,78 @@ namespace Harameya.Cast.Editor
             driver.Facial = facial;
             driver.BodyRenderer = bodySmr;
             driver.HeadRenderer = headSmr;
+
+            if (!isGuard)
+            {
+                // Bake 6 genuinely distinct modular 2006 Egyptian civilian body & head meshes!
+                WardrobeStyle[] civStyles =
+                {
+                    WardrobeStyle.CivilianMillWorker,
+                    WardrobeStyle.CivilianMarketVendor,
+                    WardrobeStyle.CivilianCommuter,
+                    WardrobeStyle.CivilianDriver,
+                    WardrobeStyle.CivilianDockLoader,
+                    WardrobeStyle.CivilianElderResident
+                };
+                string[] civIds = { "MillWorker", "MarketVendor", "Commuter", "MicrobusDriver", "DockLoader", "ElderResident" };
+                Color[] civSkins =
+                {
+                    new Color(0.75f, 0.56f, 0.42f),
+                    new Color(0.70f, 0.51f, 0.37f),
+                    new Color(0.79f, 0.61f, 0.48f),
+                    new Color(0.72f, 0.53f, 0.39f),
+                    new Color(0.67f, 0.48f, 0.35f),
+                    new Color(0.74f, 0.57f, 0.45f)
+                };
+                Color[] civHairs =
+                {
+                    new Color(0.09f, 0.08f, 0.07f),
+                    new Color(0.11f, 0.10f, 0.09f),
+                    new Color(0.13f, 0.11f, 0.09f),
+                    new Color(0.08f, 0.08f, 0.08f),
+                    new Color(0.12f, 0.11f, 0.10f),
+                    new Color(0.56f, 0.55f, 0.54f) // Silver-grey hair for elder resident!
+                };
+                bool[] civStache = { true, true, false, true, false, true };
+
+                var bodyVars = new Mesh[civStyles.Length];
+                var headVars = new Mesh[civStyles.Length];
+                for (int i = 0; i < civStyles.Length; i++)
+                {
+                    var cSpec = WardrobeSpec.ForStyle(civStyles[i], civSkins[i]);
+                    cSpec.HeightScale = spec.HeightScale; // Keep consistent bindpose with shared CivilianModel skeleton!
+                    bodyVars[i] = SaveMeshAssetInPlace(
+                        CastBodyMeshBuilder.BuildBodyMesh($"Civilian_{civIds[i]}_Body", sk, cSpec),
+                        $"{BodyMeshDir}/Civilian_{civIds[i]}_Body.asset");
+
+                    headVars[i] = SaveMeshAssetInPlace(
+                        CastBodyMeshBuilder.BuildFictionalHeadMesh($"Civilian_{civIds[i]}_Head", civSkins[i], civHairs[i], isGuardCap: false, hasMustache: civStache[i], seed: 300 + i * 37),
+                        $"{HeadMeshDir}/Civilian_{civIds[i]}_Head.asset");
+                }
+                driver.BodyVariants = bodyVars;
+                driver.HeadVariants = headVars;
+                bodySmr.sharedMesh = bodyVars[0];
+                headSmr.sharedMesh = headVars[0];
+            }
+            else
+            {
+                // 3 distinct fictional guard heads so patrol pairs don't look like clones
+                Color[] gSkins =
+                {
+                    new Color(0.74f, 0.56f, 0.43f),
+                    new Color(0.68f, 0.50f, 0.37f),
+                    new Color(0.78f, 0.60f, 0.47f)
+                };
+                var gHeads = new Mesh[3];
+                gHeads[0] = defaultHead;
+                for (int i = 1; i < 3; i++)
+                {
+                    gHeads[i] = SaveMeshAssetInPlace(
+                        CastBodyMeshBuilder.BuildFictionalHeadMesh($"Guard_Var{i}_Head", gSkins[i], new Color(0.10f, 0.09f, 0.08f), isGuardCap: true, hasMustache: i != 2, seed: 101 + i * 41),
+                        $"{HeadMeshDir}/Guard_Var{i}_Head.asset");
+                }
+                driver.HeadVariants = gHeads;
+            }
 
             go.SetActive(false); // Binding contract: GuardModel and CivilianModel templates start inactive!
             return go;
@@ -304,7 +395,11 @@ namespace Harameya.Cast.Editor
             {
                 verts[i] = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
                 norms[i] = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
-                cols[i] = new Color(r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), 1f);
+                float cr = r.ReadSingle();
+                float cg = r.ReadSingle();
+                float cb = r.ReadSingle();
+                float ca = version >= 2 ? r.ReadSingle() : 0f; // v2 stores ear transmission mask in alpha!
+                cols[i] = new Color(cr, cg, cb, ca);
                 uvs[i] = new Vector2(r.ReadSingle(), r.ReadSingle());
             }
 
@@ -322,12 +417,14 @@ namespace Harameya.Cast.Editor
             mesh.SetUVs(0, uvs);
             mesh.SetTriangles(tris, 0);
 
-            // Bind 1-bone skinning to HeadSocket so Unity 6 URP ALWAYS evaluates BlendShapes in EditMode & PlayMode!
+            // Bind 1-bone skinning to HeadSocket so Unity 6 URP ALWAYS evaluates BlendShapes in EditMode & PlayMode
             var bw = new BoneWeight[vc];
             for (int i = 0; i < vc; i++) bw[i] = new BoneWeight { boneIndex0 = 0, weight0 = 1f };
             mesh.boneWeights = bw;
             mesh.bindposes = new[] { Matrix4x4.identity };
 
+            // Phase 2: exact 1.0x natural BlendShape scale (eliminates Phase 1 1.45x mouth tunnel distortion!)
+            float bsScale = version >= 2 ? 1.0f : 1.05f;
             var zeroVecs = new Vector3[vc];
             for (int b = 0; b < bsCount; b++)
             {
@@ -336,18 +433,19 @@ namespace Harameya.Cast.Editor
                 var deltas = new Vector3[vc];
                 for (int i = 0; i < vc; i++)
                 {
-                    deltas[i] = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle()) * 1.45f;
+                    deltas[i] = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle()) * bsScale;
                 }
                 mesh.AddBlendShapeFrame(bsName, 100f, deltas, zeroVecs, zeroVecs);
             }
 
+            mesh.RecalculateTangents();
             mesh.RecalculateBounds();
             string assetPath = $"{HeadMeshDir}/{name}_Head.asset";
-            SaveMeshAsset(mesh, assetPath);
+            Mesh saved = SaveMeshAssetInPlace(mesh, assetPath);
 
             return new HeadMeta
             {
-                Mesh = AssetDatabase.LoadAssetAtPath<Mesh>(assetPath),
+                Mesh = saved,
                 EyeLocalPos = eyePos,
                 EyeHalfSep = eyeHalfSep,
                 ChinY = chinY,
@@ -358,11 +456,26 @@ namespace Harameya.Cast.Editor
             };
         }
 
-        private static AnimatorController BuildNpcAnimatorController()
+        private static AnimatorController BuildOrUpdateNpcAnimatorController()
         {
             string ctrlPath = AnimDir + "/CastNpc.controller";
-            if (AssetDatabase.LoadAssetAtPath<AnimatorController>(ctrlPath))
-                AssetDatabase.DeleteAsset(ctrlPath);
+            var existing = AssetDatabase.LoadAssetAtPath<AnimatorController>(ctrlPath);
+            if (existing)
+            {
+                // Preserve existing GUID & ensure required parameters exist
+                bool hasSpeed = false, hasAlert = false, hasDown = false;
+                foreach (var p in existing.parameters)
+                {
+                    if (p.name == "Speed") hasSpeed = true;
+                    else if (p.name == "Alert") hasAlert = true;
+                    else if (p.name == "Down") hasDown = true;
+                }
+                if (!hasSpeed) existing.AddParameter("Speed", AnimatorControllerParameterType.Float);
+                if (!hasAlert) existing.AddParameter("Alert", AnimatorControllerParameterType.Bool);
+                if (!hasDown) existing.AddParameter("Down", AnimatorControllerParameterType.Bool);
+                EditorUtility.SetDirty(existing);
+                return existing;
+            }
 
             var ctrl = AnimatorController.CreateAnimatorControllerAtPath(ctrlPath);
             ctrl.AddParameter("Speed", AnimatorControllerParameterType.Float);
@@ -397,7 +510,7 @@ namespace Harameya.Cast.Editor
             return ctrl;
         }
 
-        private static void ConfigureFaceTextures()
+        private static void ConfigureTextures()
         {
             foreach (string fname in new[] { "Face_Gomaa.png", "Face_Seif.png" })
             {
@@ -412,12 +525,35 @@ namespace Harameya.Cast.Editor
                     if (changed) ti.SaveAndReimport();
                 }
             }
+
+            foreach (string nName in new[] { "Tex_Cloth_Normal.png", "Tex_Denim_Normal.png", "Tex_Skin_Normal.png" })
+            {
+                string path = TexDir + "/" + nName;
+                if (AssetImporter.GetAtPath(path) is TextureImporter ti)
+                {
+                    bool changed = false;
+                    if (ti.textureType != TextureImporterType.NormalMap) { ti.textureType = TextureImporterType.NormalMap; changed = true; }
+                    if (ti.wrapMode != TextureWrapMode.Repeat) { ti.wrapMode = TextureWrapMode.Repeat; changed = true; }
+                    if (changed) ti.SaveAndReimport();
+                }
+            }
+
+            string smoothPath = TexDir + "/Tex_Cloth_Smoothness.png";
+            if (AssetImporter.GetAtPath(smoothPath) is TextureImporter sti)
+            {
+                bool changed = false;
+                if (sti.sRGBTexture) { sti.sRGBTexture = false; changed = true; }
+                if (sti.wrapMode != TextureWrapMode.Repeat) { sti.wrapMode = TextureWrapMode.Repeat; changed = true; }
+                if (changed) sti.SaveAndReimport();
+            }
         }
 
         private static Material CreateOrUpdateMat(
             string matName, Shader shader, Texture2D baseMap, Texture2D detailMap,
+            Texture2D bumpMap, Texture2D smoothMap,
             Color baseColor, float useVertColor, float smoothness, float metallic,
-            float wrapDiffuse, float detailStrength, float ambientBoost)
+            float wrapDiffuse, float detailStrength, float ambientBoost,
+            float bumpScale, float bumpTiling, float earTransmission, float rainWetness)
         {
             string path = $"{MatDir}/{matName}.mat";
             Material mat = AssetDatabase.LoadAssetAtPath<Material>(path);
@@ -433,6 +569,8 @@ namespace Harameya.Cast.Editor
 
             mat.SetTexture("_BaseMap", baseMap);
             mat.SetTexture("_DetailMap", detailMap);
+            mat.SetTexture("_BumpMap", bumpMap);
+            mat.SetTexture("_SmoothnessMap", smoothMap);
             mat.SetColor("_BaseColor", baseColor);
             mat.SetFloat("_UseVertexColor", useVertColor);
             mat.SetFloat("_Smoothness", smoothness);
@@ -440,15 +578,68 @@ namespace Harameya.Cast.Editor
             mat.SetFloat("_WrapDiffuse", wrapDiffuse);
             mat.SetFloat("_DetailStrength", detailStrength);
             mat.SetFloat("_AmbientBoost", ambientBoost);
+            mat.SetFloat("_BumpScale", bumpMap ? bumpScale : 0f);
+            mat.SetFloat("_BumpTiling", bumpTiling);
+            mat.SetFloat("_EarTransmission", earTransmission);
+            mat.SetFloat("_RainWetness", rainWetness);
             EditorUtility.SetDirty(mat);
             return mat;
         }
 
-        private static void SaveMeshAsset(Mesh mesh, string assetPath)
+        /// <summary>
+        /// Updates an existing Mesh asset in place using Mesh.Clear() + public buffer copy so its .meta GUID
+        /// is 100% preserved WITHOUT EditorUtility.CopySerialized binary vertex-stream corruption!
+        /// </summary>
+        private static Mesh SaveMeshAssetInPlace(Mesh newMesh, string assetPath)
         {
-            if (AssetDatabase.LoadAssetAtPath<Mesh>(assetPath))
-                AssetDatabase.DeleteAsset(assetPath);
-            AssetDatabase.CreateAsset(mesh, assetPath);
+            var existing = AssetDatabase.LoadAssetAtPath<Mesh>(assetPath);
+            if (existing)
+            {
+                string origName = newMesh.name;
+                existing.Clear(false);
+                existing.name = origName;
+                existing.indexFormat = newMesh.indexFormat;
+                existing.vertices = newMesh.vertices;
+                existing.normals = newMesh.normals;
+                if (newMesh.tangents != null && newMesh.tangents.Length == newMesh.vertexCount)
+                    existing.tangents = newMesh.tangents;
+                if (newMesh.uv != null && newMesh.uv.Length == newMesh.vertexCount)
+                    existing.uv = newMesh.uv;
+                if (newMesh.colors != null && newMesh.colors.Length == newMesh.vertexCount)
+                    existing.colors = newMesh.colors;
+                existing.triangles = newMesh.triangles;
+                if (newMesh.boneWeights != null && newMesh.boneWeights.Length == newMesh.vertexCount)
+                    existing.boneWeights = newMesh.boneWeights;
+                if (newMesh.bindposes != null && newMesh.bindposes.Length > 0)
+                    existing.bindposes = newMesh.bindposes;
+
+                int bsCount = newMesh.blendShapeCount;
+                if (bsCount > 0)
+                {
+                    int vc = newMesh.vertexCount;
+                    var dv = new Vector3[vc];
+                    var dn = new Vector3[vc];
+                    var dt = new Vector3[vc];
+                    for (int b = 0; b < bsCount; b++)
+                    {
+                        string bsName = newMesh.GetBlendShapeName(b);
+                        int frames = newMesh.GetBlendShapeFrameCount(b);
+                        for (int f = 0; f < frames; f++)
+                        {
+                            float w = newMesh.GetBlendShapeFrameWeight(b, f);
+                            newMesh.GetBlendShapeFrameVertices(b, f, dv, dn, dt);
+                            existing.AddBlendShapeFrame(bsName, w, dv, dn, dt);
+                        }
+                    }
+                }
+
+                existing.RecalculateBounds();
+                EditorUtility.SetDirty(existing);
+                UnityEngine.Object.DestroyImmediate(newMesh);
+                return existing;
+            }
+            AssetDatabase.CreateAsset(newMesh, assetPath);
+            return AssetDatabase.LoadAssetAtPath<Mesh>(assetPath);
         }
 
         private static Texture2D LoadTex(string filename) => AssetDatabase.LoadAssetAtPath<Texture2D>(TexDir + "/" + filename);
@@ -468,4 +659,3 @@ namespace Harameya.Cast.Editor
         }
     }
 }
-
