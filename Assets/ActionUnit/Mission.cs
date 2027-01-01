@@ -14,6 +14,7 @@ namespace Harameya.Gameplay
         public bool CompanionAboard => boarded;
         Transform pay;
         Vector3 VanDoor => Point("VanDoor", 42, 12);
+
         partial void PrepareWorld()
         {
             Arm();
@@ -27,8 +28,8 @@ namespace Harameya.Gameplay
             var t = Node(supply[kind], transform);
             t.position = p + up * .24f;
             Color metal = new(.14f, .2f, .21f);
-            Piece(t, "Box", zero, kind == 5 ? new(.56f, .36f, .28f) : new(.61f, .32f, .36f), kind == 5 ? new(.93f, .61f, .12f) : metal);
-            Piece(t, "Latch", up * .08f, new(.1f, .092f, .37f), kind == 3 ? Color.red : Color.white);
+            Piece(t, "Box", zero, kind == 5 ? new(.56f, .36f, .28f) : new(.61f, .32f, .36f), kind == 5 ? new(.93f, .61f, .12f) : metal, .4f, .35f);
+            Piece(t, "Latch", up * .08f, new(.1f, .092f, .37f), kind == 3 ? Color.red : Color.white, .3f, .4f);
             if (kind < 2)
             {
                 var display = Instantiate(models[kind + 1], t);
@@ -51,6 +52,8 @@ namespace Harameya.Gameplay
             Supply(5, Point("Payroll", -20, 73));
             pay.gameObject.SetActive(!secured);
             SpawnPeople();
+            ResolveMarketLife();
+            ResetCrewAndPickup();
             if (!hero || !van) Debug.LogWarning("Action Play missing HeroCar or PrisonVan. Using district anchors.");
         }
 
@@ -58,6 +61,7 @@ namespace Harameya.Gameplay
 
         partial void Interact()
         {
+            if (handsetActive || binocularsOpen) return;
             var p = player.position;
             bool press = Press(KeyCode.E);
             if (!rescued && Distance(p, VanDoor) < 2.6f && !Physics.Linecast(p + up, VanDoor + up, Mask, Solid))
@@ -67,6 +71,7 @@ namespace Harameya.Gameplay
                 if (hold >= 1)
                 {
                     rescued = true;
+                    crewWaitOrder = crewBoardOrder = false;
                     escort.position = Safe(VanDoor + left);
                     lastTrail = p;
                     var door = Socket(van, "RearDoor");
@@ -78,6 +83,10 @@ namespace Harameya.Gameplay
                 return;
             }
             hold = 0;
+
+            // Phase 3 Market interactions: Workshop Key, Service Gate, Unwelcome Witness
+            if (TryMarketInteract(p, press)) return;
+
             float best = 2.25f;
             int index = -1;
             for (int i = 0; i < loot.Count; i++)
@@ -119,7 +128,7 @@ namespace Harameya.Gameplay
             }
             if (nearest != null)
             {
-                prompt = "E   Drive";
+                prompt = nearest.isPickupCar ? "E   Drive getaway car" : "E   Drive";
                 if (press) Enter(nearest);
             }
             else if (carrying) prompt = "X   Stow payroll";
@@ -130,32 +139,57 @@ namespace Harameya.Gameplay
             if (!rescued) return;
             Vector3 p = player.position;
             float gap = Flat(p - escort.position).magnitude;
-            if (current != null && !boarded && Mathf.Abs(current.speed) < .25f)
+
+            // Player entered a vehicle -> override Wait order so Hesham comes to board the reserved passenger seat!
+            if (current != null)
             {
-                prompt = "Waiting for Hesham   " + Mathf.CeilToInt(gap) + " m";
-                waitForBoarding += dt;
-                if (waitForBoarding > (gap > 35 ? 6 : 3) && gap > 3.4f)
+                crewWaitOrder = false;
+                if (!boarded && Mathf.Abs(current.speed) < .25f)
                 {
-                    // Recover behind a stopped vehicle when local steering cannot clear a parked row.
-                    escort.position = Safe(seat.TransformPoint(1.65f, 0, -1.6f));
+                    prompt = "Waiting for Hesham   " + Mathf.CeilToInt(gap) + " m";
+                    waitForBoarding += dt;
+                    if (waitForBoarding > (gap > 35 ? 6 : 3) && gap > 3.4f)
+                    {
+                        escort.position = Safe(seat.TransformPoint(1.65f, 0, -1.6f));
+                        breadcrumbs.Clear();
+                        waitForBoarding = 0;
+                        return;
+                    }
+                }
+                else waitForBoarding = 0;
+
+                if (boarded || (gap < 3.4f && Mathf.Abs(current.speed) < 3))
+                {
+                    if (!boarded)
+                    {
+                        current.guestOpen = .85f;
+                        prompt = "Hesham aboard";
+                        Sound(Cue.Door, seat.position, .32f, "Hesham aboard");
+                    }
+                    boarded = true;
+                    crewBoardOrder = false;
+                    escort.position = current.guest ? current.guest.position : seat.TransformPoint(.4f, .54f, .32f);
+                    escort.rotation = seat.rotation;
                     breadcrumbs.Clear();
-                    waitForBoarding = 0;
-                    return;
+                }
+                else
+                {
+                    Vector3 passengerSide = seat.TransformPoint(1.45f, 0, .25f);
+                    Travel(escort, passengerSide, 6.2f);
                 }
             }
-            else waitForBoarding = 0;
-            if (current != null && (boarded || gap < 3.4f && Mathf.Abs(current.speed) < 3))
+            else if (crewBoardOrder && crewTargetCar != null && crewTargetCar.root)
             {
-                if (!boarded)
-                {
-                    current.guestOpen = .85f;
-                    prompt = "Hesham aboard";
-                    Sound(Cue.Door, seat.position, .32f, "Hesham aboard");
-                }
-                boarded = true;
-                escort.position = current.guest ? current.guest.position : seat.TransformPoint(.4f, .54f, .32f);
-                escort.rotation = seat.rotation;
-                breadcrumbs.Clear();
+                // Tab command: Hesham walks to the reserved passenger door of the targeted parked car
+                Vector3 doorPos = crewTargetCar.root.TransformPoint(1.55f, 0, .25f);
+                if (Flat(doorPos - escort.position).magnitude > .85f)
+                    Travel(escort, doorPos, 5.2f);
+            }
+            else if (crewWaitOrder)
+            {
+                // Tab command: Hesham holds safe cover spot until recalled
+                if (Flat(crewHoldPoint - escort.position).magnitude > .65f)
+                    Travel(escort, crewHoldPoint, 3.6f);
             }
             else if (gap > 1.55f)
             {
@@ -176,6 +210,7 @@ namespace Harameya.Gameplay
                     stuck = 0;
                 }
             }
+
             Vector3 dock = Point("Ferry", 208, 72);
             if (!seat && Distance(p, dock) < 6 && gap >= 3) prompt = "Wait for Hesham on deck";
             if (Distance(p, dock) < (seat ? 4 : 5) && (seat ? boarded : Distance(escort.position, dock) < 5 && gap < 3))
@@ -188,8 +223,12 @@ namespace Harameya.Gameplay
         partial void Simulate()
         {
             if (!live) return;
+            decisionsThisFrame = 0;
             FleetTick();
+            UpdatePickupVehicle();
+            UpdateMarketEvents();
             PeopleTick();
+            UpdatePursuitLifecycle();
             if (!finished) Follow();
         }
 
@@ -205,6 +244,7 @@ namespace Harameya.Gameplay
         readonly List<Person> people = new();
         Transform patrol, cover;
         int reinforcements;
+
         void SpawnPeople()
         {
             patrol = FilmLink.Find("Patrol");
@@ -264,32 +304,47 @@ namespace Harameya.Gameplay
             return 0;
         }
 
-        void Investigate(Person a, Vector3 at)
-        {
-            if (a.civilian) { React(a, at, true, false); return; }
-            if (a.aware) return;
-            a.last = at;
-            a.focus = clock + 6;
-            a.goal = at;
-        }
-
         partial void OnSignal(string key, Vector3 position)
         {
             if (!live) return;
-            if (key == "Alarm") { alarm = true; return; }
-            if (key == "CheckpointRestore")
+            switch (key)
             {
-                ClearDriver(true); Stow();
-                rescued = FilmLink.Rescued;
-                alarm = FilmLink.Alarm;
-                secured = FilmLink.CaseTaken;
-                pay.gameObject.SetActive(!secured);
-                vitality = 100;
-                SpawnOnFoot();
-                return;
+                case "Alarm":
+                    alarm = true;
+                    return;
+                case "CheckpointRestore":
+                    ClearDriver(true);
+                    ExitBinoculars();
+                    Stow();
+                    handsetActive = false;
+                    pursuitActive = false;
+                    crewWaitOrder = crewBoardOrder = false;
+                    rescued = FilmLink.Rescued;
+                    alarm = FilmLink.Alarm;
+                    secured = FilmLink.CaseTaken;
+                    if (pay) pay.gameObject.SetActive(!secured);
+                    vitality = 100;
+                    SpawnOnFoot();
+                    return;
+                case "HandsetOpen":
+                    ExitBinoculars();
+                    handsetActive = true;
+                    aim = loading = 0;
+                    if (torch) torch.enabled = false;
+                    return;
+                case "HandsetClosed":
+                    handsetActive = false;
+                    return;
+                case "CallPickup":
+                    RequestPickup(position.sqrMagnitude > .01f ? position : player.position);
+                    return;
+                case "Noise":
+                    Disturb(position, 18f, shot: false, horn: false);
+                    return;
+                case "Shot":
+                    Disturb(position, 58f, shot: true, horn: false);
+                    return;
             }
-            if (key != "Noise" && key != "Shot") return;
-            Disturb(position, key == "Shot" ? 58 : 18, key == "Shot", false);
         }
 
         partial void Hit(RaycastHit hit, int damage)
@@ -297,8 +352,12 @@ namespace Harameya.Gameplay
             foreach (var a in people) if (a.hp > 0 && hit.collider.transform.IsChildOf(a.root))
             {
                 a.hp -= damage;
-                if (a.hp <= 0) Vacate(a);
-                Investigate(a, player.position);
+                if (a.hp <= 0)
+                {
+                    Vacate(a);
+                    if (a.handProp) a.handProp.gameObject.SetActive(false);
+                }
+                InvestigateGuard(a, player.position, "Officer under fire!", 1.0f);
                 if (a.hp <= 0)
                 {
                     if (a.anim) a.anim.SetBool("Down", true);
@@ -316,86 +375,26 @@ namespace Harameya.Gameplay
             {
                 var a = people[i];
                 if (a.hp <= 0) continue;
-                var t = a.root;
                 if (a.civilian) { Routine(a); continue; }
-                if (clock >= a.think)
+                UpdateGuardAI(a);
+            }
+            // Finite reinforcement dispatch ONLY while an officer actively sees/pursues Ziad,
+            // dispatched to lastKnownPlayerPos (NEVER magic knowledge of current player position!)
+            if (alarm && pursuitActive && ActiveGuardCount > 0 && patrol && reinforcements < 2 && clock >= threatTime)
+            {
+                threatTime = clock + 11f;
+                foreach (Transform at in patrol)
                 {
-                    a.think = clock + .13f;
-                    Detect(a);
-                    if (a.focus < clock)
+                    if (Hidden(at.position) && Clear(at.position) && Distance(at.position, player.position) > 26f)
                     {
-                        a.aware = false;
-                        if (Distance(t.position, a.goal) < 1.35f || a.goal == a.last)
-                        {
-                            a.index = (a.index + 1) % a.path.childCount;
-                            a.goal = a.path.GetChild(a.index).position;
-                        }
+                        reinforcements++;
+                        Spawn(patrol, at.GetSiblingIndex(), false);
+                        if (people.Count > 0)
+                            InvestigateGuard(people[people.Count - 1], lastKnownPlayerPos, "Backup unit arriving", 0.80f);
+                        break;
                     }
-                    else if (!a.aware && Distance(t.position, a.goal) < 1.3f)
-                        a.goal = a.last + Flat(Random.insideUnitSphere) * 4;
                 }
-                float speed = Travel(t, a.goal, a.focus > clock ? 3.65f : 1.27f) / dt;
-                if (a.anim) { a.anim.SetFloat("Speed", speed); a.anim.SetBool("Alert", a.focus > clock); }
             }
-            if (alarm && patrol && reinforcements < 2 && clock >= threatTime)
-            {
-                threatTime = clock + 9;
-                reinforcements++;
-                foreach (Transform at in patrol) if (Hidden(at.position) && Clear(at.position))
-                { Spawn(patrol, at.GetSiblingIndex(), false); break; }
-            }
-        }
-
-        void Detect(Person a)
-        {
-            var t = a.root;
-            Vector3 eye = t.position + up * 1.53f, delta = (seat ? driverPose.position + up * .62f : cam.transform.position) - eye;
-            float range = delta.magnitude;
-            bool seen = range < (body.height < 1.4f && !seat ? 16 : 30) &&
-                (range < 4 || Dot(t.forward, delta.normalized) > (a.aware ? -.26f : .45f));
-            if (seen && Physics.Raycast(eye, delta, out var h, range, Mask, Solid))
-                seen = h.transform == player || (seat && h.transform.IsChildOf(seat));
-            a.suspicion = Mathf.Clamp01(a.suspicion + (seen ? (range < 8 ? .48f : .16f) : -.1f));
-            if (!seen)
-            {
-                if (a.aware && clock > a.duck) { a.aware = false; a.goal = a.last; }
-                return;
-            }
-            if (a.suspicion < 1 && !a.aware) return;
-            if (!a.aware)
-            {
-                a.shoot = clock + Random.Range(.68f, 1.34f);
-                Sound(Cue.Gear, eye, .35f, "Guard alerted");
-            }
-            a.aware = true;
-            a.focus = clock + 7;
-            a.last = player.position;
-            if (!alarm)
-            {
-                alarm = true;
-                threatTime = clock + 4;
-                FilmLink.Send("Alarm", t.position);
-                foreach (var ally in people) if (ally != a && Distance(ally.root.position, t.position) < 32) Investigate(ally, a.last);
-            }
-            if (clock > a.duck)
-            {
-                a.goal = range > 11 ? a.last : t.position;
-                if (cover) foreach (Transform point in cover)
-                    if (Distance(point.position, t.position) < 7 && Distance(point.position, a.last) > 4)
-                    { a.goal = point.position; break; }
-                a.duck = clock + 1.6f;
-            }
-            if (clock < a.shoot) return;
-            a.shoot = clock + Random.Range(1.05f, 1.95f);
-            Disturb(eye, 45, true, false);
-            Sound(Cue.Carbine, eye, .79f, "Gunfire");
-            var crossing = ProjectOnPlane(velocity, delta.normalized).magnitude;
-            float accuracy = Mathf.Lerp(.78f, .21f, range / 30) * Mathf.Lerp(1, .46f, crossing / 6);
-            if (Random.value > accuracy) return;
-            if (current != null) current.integrity -= 9;
-            else vitality = Mathf.Max(0, vitality - 10);
-            hurt = clock + .52f;
-            if (vitality <= 0) { ClearDriver(true); Stow(); finished = true; FilmLink.Send("PlayerDown", player.position); }
         }
     }
 }

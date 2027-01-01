@@ -17,11 +17,15 @@ namespace Harameya.Gameplay
             public Task task;
             public Stop stop;
             public Circuit track;
-            public int job, number;
+            public int job, number, queueSlot, routinePhase;
             public float until, nextStop, pace, updated, stall;
-            public Vector3 mark;
+            public Vector3 mark, homePos, homeFace, altPos;
+            public RoutineKind routine;
+            public Transform handProp;
+            public bool isMarketLookout, reportingWitness;
         }
         readonly List<Stop> stops = new();
+        int decisionsThisFrame;
 
         void AddWalk(List<Circuit> tracks, string id, Vector3 start, Vector3 finish, Vector3 offset)
         {
@@ -50,12 +54,18 @@ namespace Harameya.Gameplay
             if (anchors) foreach (Transform s in anchors)
             {
                 int job = s.name.StartsWith("Vendor_") ? 0 : s.name.StartsWith("Queue_") ? 1 : s.name.StartsWith("Workshop_") ? 2 : s.name.StartsWith("Wait_") ? 3 : -1;
-                if (job >= 0 && Standing(s.position, out var p)) stops.Add(new Stop { at = p, face = s.forward, job = job });
+                if (job >= 0 && Standing(s.position, out var p))
+                {
+                    // Verify facing does not stare straight into a blank wall within 0.65m
+                    Vector3 face = Flat(s.forward).normalized;
+                    if (face.sqrMagnitude < .01f) face = forward;
+                    if (Physics.Raycast(p + up * 1.35f, face, .65f, Mask, Solid)) face = -face;
+                    stops.Add(new Stop { at = p, face = face, job = job });
+                }
             }
             float total = 0;
             foreach (var c in tracks) total += Mathf.Sqrt(c.length);
             int budget = Mathf.Clamp(civilianBudget, 0, 28), count = 0;
-            // Give every neighborhood a turn before filling long commuter routes.
             for (int round = 0; round < budget && count < budget; round++) foreach (var c in tracks)
             {
                 int slots = Mathf.Clamp(Mathf.RoundToInt(budget * Mathf.Sqrt(c.length) / total), 2, 10);
@@ -63,7 +73,6 @@ namespace Harameya.Gameplay
                 if (count >= budget || round >= slots + 1) continue;
                 float start = (round + .29f) * c.length / slots;
                 if (round == slots) start = c.length * .86f;
-                // Couples on shift share an approach and split to opposite sides.
                 bool shift = c.path.name == "Mill shift";
                 bool talk = c.path.name == "Morning shift";
                 bool pair = (shift || talk) && round < 2;
@@ -79,7 +88,7 @@ namespace Harameya.Gameplay
                     var walker = people[prior];
                     walker.root.rotation = Quaternion.LookRotation(dir);
                     walker.track = c; walker.goal = c.points[next]; walker.mark = at;
-                    walker.number = count++; walker.updated = clock; walker.think = clock + count * .012f;
+                    walker.number = count++; walker.updated = clock; walker.think = clock + count * .014f;
                     walker.job = round % 4; walker.pace = 1.03f + (count * 7 % 9) * .055f;
                     if (pair)
                     {
@@ -96,7 +105,8 @@ namespace Harameya.Gameplay
                     walker.nextStop = clock + 1 + (count % 3 == 0 ? 0 : 7 + round * 1.5f);
                     var toSide = Cross(dir, up);
                     var dest = at + dir * 3 + toSide * .65f;
-                    if (Standing(dest, out var stop)) stops.Add(new Stop { at = stop, face = toSide, job = walker.job });
+                    if (Standing(dest, out var stop) && !Physics.Raycast(stop + up * 1.35f, toSide, .7f, Mask, Solid))
+                        stops.Add(new Stop { at = stop, face = toSide, job = walker.job });
                     break;
                 }
             }
@@ -110,13 +120,51 @@ namespace Harameya.Gameplay
         {
             if (a.task == Task.Flee || a.task == Task.Shelter && !danger) return;
             Vacate(a);
-            var away = Flat(a.root.position - source).normalized;
+            var away = Flat(a.root.position - source);
+            away = away.sqrMagnitude > .01f ? away.normalized : forward;
             if (horn) away = Cross(up, away);
+
+            // Prevent fleeing straight into a fast-moving vehicle's path!
+            Vector3 fleeGoal = a.root.position + away * (danger ? 13 : horn ? 2.4f : 0);
+            if (danger)
+            {
+                foreach (var v in fleet)
+                {
+                    if (!v.root || Mathf.Abs(v.speed) < 3.5f) continue;
+                    var loc = v.root.InverseTransformPoint(fleeGoal);
+                    if (loc.z > -1f && loc.z < 14f && Mathf.Abs(loc.x) < 2.6f)
+                    {
+                        away = Cross(up, away);
+                        fleeGoal = a.root.position + away * 10f;
+                        break;
+                    }
+                }
+            }
+
             a.task = Task.Startle; a.until = clock + .23f;
             a.last = source;
-            a.goal = a.root.position + away * (danger ? 13 : horn ? 2 : 0);
-            a.focus = clock + (danger ? 4.4f : horn ? 1.45f : .7f);
+            a.goal = fleeGoal;
+            a.focus = clock + (danger ? 4.8f : horn ? 1.45f : .9f);
             a.think = clock;
+
+            // Credible witness: if a civilian sees danger nearby, they may run to alert the nearest guard!
+            if (danger && !horn && !a.reportingWitness)
+            {
+                Person nearestGuard = null;
+                float bestD = 34f;
+                foreach (var g in people)
+                {
+                    if (g.civilian || g.hp <= 0) continue;
+                    float gd = Distance(a.root.position, g.root.position);
+                    if (gd < bestD) { bestD = gd; nearestGuard = g; }
+                }
+                if (nearestGuard != null && (a == marketWitness || a.number % 3 == 0))
+                {
+                    a.reportingWitness = true;
+                    a.goal = nearestGuard.root.position;
+                    a.focus = clock + 7.5f;
+                }
+            }
         }
         void Disturb(Vector3 source, float radius, bool shot, bool horn)
         {
@@ -127,18 +175,23 @@ namespace Harameya.Gameplay
                 bool hidden = Physics.Linecast(source + up * .6f, a.root.position + up * 1.4f, Mask, Solid);
                 if (hidden && d > radius * .59f) continue;
                 if (a.civilian) React(a, source, shot && d < (hidden ? 12 : 26), horn);
-                else if (!horn && (!shot || d < 36)) Investigate(a, source);
+                else if (!horn && (!shot || d < 42))
+                    InvestigateGuard(a, source, shot ? "Guard heard gunfire" : "Guard heard noise", shot ? 0.85f : 0.48f);
             }
         }
         void Resume(Person a)
         {
-            Vacate(a); a.task = Task.Return;
-            a.goal = a.track.points[a.index];
+            Vacate(a);
+            a.reportingWitness = false;
+            a.task = Task.Return;
+            a.goal = a.track != null ? a.track.points[a.index] : a.homePos;
             a.nextStop = clock + 6 + a.number % 7;
         }
         void SeekStop(Person a)
         {
-            a.nextStop = clock + 2;
+            if (decisionsThisFrame >= 4) return;
+            decisionsThisFrame++;
+            a.nextStop = clock + 2.2f;
             foreach (var s in stops)
             {
                 if (s.job != a.job || s.user != null || Distance(s.at, a.root.position) > 6 || !Clear(s.at)) continue;
@@ -150,9 +203,30 @@ namespace Harameya.Gameplay
         {
             var t = a.root;
             float elapsed = clock - a.updated;
-            float distance = (player.position - t.position).sqrMagnitude;
-            if (distance > 4200 && elapsed < (distance > 20000 ? .24f : .105f)) return;
+            float distSq = (player.position - t.position).sqrMagnitude;
+            // Tiered update rate: near (< 45m) every frame, medium (45..95m) ~10 Hz, far (> 95m) ~4 Hz
+            if (distSq > 2025f && elapsed < (distSq > 9025f ? .24f : .105f)) return;
             a.updated = clock;
+
+            // Witness reporting to patrol guard
+            if (a.reportingWitness && a.task == Task.Flee)
+            {
+                foreach (var g in people)
+                {
+                    if (g.civilian || g.hp <= 0) continue;
+                    if (Distance(t.position, g.root.position) < 3.4f)
+                    {
+                        a.reportingWitness = false;
+                        InvestigateGuard(g, a.last, "Witness alerted patrol!", 0.90f);
+                        a.task = Task.Shelter; a.until = clock + 4f;
+                        break;
+                    }
+                }
+            }
+
+            // Market-scheduled routines take priority when not fleeing/startled
+            if (RunMarketRoutine(a, elapsed)) return;
+
             if (clock >= a.think)
             {
                 a.think = clock + .14f + .011f * (a.number % 6);
@@ -163,18 +237,18 @@ namespace Harameya.Gameplay
                         if (clock >= a.until) a.task = Task.Flee;
                         break;
                     case Task.Flee:
-                        if (clock > a.focus || gap < .35f) { a.task = Task.Shelter; a.until = clock + 1.3f; }
+                        if (clock > a.focus || gap < .45f) { a.reportingWitness = false; a.task = Task.Shelter; a.until = clock + 1.5f; }
                         break;
                     case Task.Shelter:
                     case Task.Wait:
                         if (clock >= a.until) Resume(a);
                         break;
                     case Task.Approach:
-                        if (gap < .45f) { a.task = Task.Wait; a.until = clock + (a.job == 0 ? 14 : a.job == 1 ? 7 : 3.5f); }
+                        if (gap < .45f) { a.task = Task.Wait; a.until = clock + (a.job == 0 ? 14 : a.job == 1 ? 7 : 3.5f); TelemetryCompletedRoutines++; }
                         else if (clock > a.until) Resume(a);
                         break;
                     default:
-                        if (gap < .72f) { a.index = (a.index + 1) % a.track.points.Length; a.goal = a.track.points[a.index]; }
+                        if (a.track != null && gap < .72f) { a.index = (a.index + 1) % a.track.points.Length; a.goal = a.track.points[a.index]; }
                         a.task = Task.Walk;
                         if (clock >= a.nextStop) SeekStop(a);
                         break;
@@ -199,7 +273,8 @@ namespace Harameya.Gameplay
             if (still || Distance(t.position, a.mark) > .62f) { a.mark = t.position; a.stall = 0; }
             else if ((a.stall += elapsed) > 3)
             {
-                a.index = (a.index + 1) % a.track.points.Length; Resume(a); a.stall = 0;
+                if (a.track != null) a.index = (a.index + 1) % a.track.points.Length;
+                Resume(a); a.stall = 0;
             }
             if (a.anim) { a.anim.SetFloat("Speed", speed); a.anim.SetBool("Alert", clock < a.focus); }
         }

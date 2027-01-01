@@ -9,9 +9,9 @@ namespace Harameya.Gameplay
         sealed class Vehicle
         {
             public Transform root, door, passengerDoor, wheel, eye, wiperL, wiperR, guest, hip;
-            public float length, width, height, weight;
+            public float length, width, height, weight, brakePower, turnRate;
             public Renderer[] brakes;
-            public bool braking;
+            public bool braking, isDeliveryTruck, isPickupCar;
             public Transform[] tires;
             public Light[] lamps;
             public Transform route;
@@ -70,11 +70,14 @@ namespace Harameya.Gameplay
                 hull.center = up * .72f;
                 hull.size = new(1.8f, 1.38f, 4.45f);
             }
-            bool bus = t.name.Contains("Coach"), truck = t.name.Contains("Pickup"), wagon = t.name.Contains("Van");
+            bool bus = t.name.Contains("Coach"), truck = t.name.Contains("Pickup"), wagon = t.name.Contains("Van"), taxi = t.name.Contains("Taxi");
             v.length = bus ? 6.8f : wagon ? 5.4f : truck ? 4.8f : 4.5f;
-            v.width = bus ? 2.25f : wagon ? 2 : truck ? 1.85f : 1.8f;
+            v.width = bus ? 2.25f : wagon ? 2.0f : truck ? 1.85f : 1.8f;
             v.height = bus ? 2.75f : wagon ? 2.45f : truck ? 1.72f : 1.48f;
-            v.weight = bus ? 1.65f : wagon ? 1.41f : truck ? 1.2f : 1;
+            // Distinct 2006 vehicle mass, natural braking & steering character per class
+            v.weight = bus ? 1.85f : wagon ? 1.48f : truck ? 1.24f : taxi ? 0.94f : 1.0f;
+            v.brakePower = bus ? 9.5f : wagon ? 11.2f : truck ? 12.2f : taxi ? 14.4f : 13.4f;
+            v.turnRate = bus ? 6.4f : wagon ? 7.2f : truck ? 7.8f : taxi ? 8.9f : 8.2f;
             v.brakes = new[] { Socket(t, "BrakeL")?.GetComponentInChildren<Renderer>(), Socket(t, "BrakeR")?.GetComponentInChildren<Renderer>() };
             fleet.Add(v);
             return v;
@@ -82,7 +85,9 @@ namespace Harameya.Gameplay
 
         void Enter(Vehicle v)
         {
-            Stow(); exitBlend = 0;
+            Stow();
+            handsetActive = false;
+            exitBlend = 0;
             current = v;
             seat = v.root;
             v.route = null;
@@ -131,11 +136,12 @@ namespace Harameya.Gameplay
             bool slide = Held(KeyCode.Space);
             float speed = Mathf.Abs(v.speed);
             SetBrakes(v, slide || input.z * v.speed < 0);
-            float accel = input.z * v.speed < 0 ? 13 : input.z == 0 ? 2.7f : 7.2f / (1 + speed * .035f);
-            v.speed = Mathf.MoveTowards(v.speed, slide ? 0 : input.z * (input.z < 0 ? 7 : 24), dt * (slide ? 10 : accel) / Mathf.Sqrt(v.weight));
-            v.steer = Mathf.MoveTowards(v.steer, input.x, dt * (input.x == 0 ? 4 : 2.45f));
-            float turn = v.steer * v.speed * dt * 8 / Mathf.Sqrt(v.weight) / (1 + speed * .067f) * (slide ? 1.36f : 1);
-            v.drift = Mathf.Lerp(v.drift, -v.steer * speed * (slide ? .53f : .093f), dt * (slide ? 3 : 7));
+            float topFwd = v.weight > 1.6f ? 18.5f : v.weight > 1.3f ? 21f : 24f;
+            float accel = input.z * v.speed < 0 ? v.brakePower : input.z == 0 ? 2.8f : 7.4f / (1 + speed * .035f);
+            v.speed = Mathf.MoveTowards(v.speed, slide ? 0 : input.z * (input.z < 0 ? 7 : topFwd), dt * (slide ? v.brakePower * .82f : accel) / Mathf.Sqrt(v.weight));
+            v.steer = Mathf.MoveTowards(v.steer, input.x, dt * (input.x == 0 ? 4.2f : 2.55f));
+            float turn = v.steer * v.speed * dt * v.turnRate / Mathf.Sqrt(v.weight) / (1 + speed * .067f) * (slide ? 1.34f : 1);
+            v.drift = Mathf.Lerp(v.drift, -v.steer * speed * (slide ? .50f : .085f), dt * (slide ? 3.2f : 7.5f));
             float oldYaw = seat.eulerAngles.y;
             Advance(v, turn);
             string hint = Mathf.Abs(v.speed) < 4 ? "E  Exit" : "V  View";
@@ -168,23 +174,33 @@ namespace Harameya.Gameplay
             var rotation = Quaternion.AngleAxis(turn, up) * t.rotation;
             var delta = rotation * new Vector3(v.drift, 0, v.speed) * dt;
             if (delta.sqrMagnitude < .000001f) return;
-            var pos = t.position + delta;
-            var center = pos + up * (v.height * .5f + .08f);
-            int count = Physics.OverlapBoxNonAlloc(center, new(v.width * .49f, v.height * .5f - .15f, v.length * .48f), obstacles, rotation, Mask, Solid);
-            for (int i = 0; i < count; i++)
+
+            // Substep high-speed checks to prevent tunneling through thin movable gates (GateLeaf)!
+            int steps = delta.magnitude > 0.45f ? 2 : 1;
+            Vector3 stepDelta = delta / steps;
+            Vector3 pos = t.position;
+            for (int s = 0; s < steps; s++)
             {
-                var c = obstacles[i].transform;
-                if (c.IsChildOf(t) || (v == current && c == player)) continue;
-                if (v == current && clock > crashTime)
+                Vector3 nextPos = pos + stepDelta;
+                var center = nextPos + up * (v.height * .5f + .08f);
+                int count = Physics.OverlapBoxNonAlloc(center, new(v.width * .49f, v.height * .5f - .15f, v.length * .48f), obstacles, rotation, Mask, Solid);
+                for (int i = 0; i < count; i++)
                 {
-                    v.integrity -= Mathf.Abs(v.speed) * 1.6f;
-                    Sound(Cue.Steel, pos, .62f, "Impact");
-                    FilmLink.Send("Noise", pos);
-                    crashTime = clock + .6f;
+                    var c = obstacles[i].transform;
+                    if (c.IsChildOf(t) || (v == current && c == player)) continue;
+                    TelemetryCollisions++;
+                    if (v == current && clock > crashTime)
+                    {
+                        v.integrity -= Mathf.Abs(v.speed) * 1.6f;
+                        Sound(Cue.Steel, nextPos, .62f, "Impact");
+                        FilmLink.Send("Noise", nextPos);
+                        crashTime = clock + .6f;
+                    }
+                    v.speed *= v == current ? -.14f : 0;
+                    v.drift = 0;
+                    return;
                 }
-                v.speed *= v == current ? -.14f : 0;
-                v.drift = 0;
-                return;
+                pos = nextPos;
             }
             if (Physics.Raycast(pos + up * .55f, down, out var h, 1.6f, Mask, Solid) && !h.transform.IsChildOf(t))
                 pos.y = Mathf.Lerp(pos.y, h.point.y, dt * 16);
