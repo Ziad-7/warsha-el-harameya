@@ -50,9 +50,10 @@ namespace Harameya.District.Editor
                 new Vector2(3.38f, 0.34f)
             }, 2.22f, 0.06f));
 
-            // Chamfered sculpted wheel tire (local X = axle)
+            // Chamfered sculpted wheel tire (local X = axle) + hollow steering wheel torus (axis along Z)
             map["WheelTire"] = SaveMesh("WheelTire", BuildWheelMesh(0.32f, 0.21f, 16));
             map["WheelRim"] = SaveMesh("WheelRim", BuildWheelMesh(0.19f, 0.225f, 12));
+            map["SteeringRing"] = SaveMesh("SteeringRing", BuildTorusMesh(0.175f, 0.017f, 18, 8));
 
             // Concrete Jersey barrier (authentic trapezoidal highway barrier)
             map["JerseyBarrier"] = SaveMesh("JerseyBarrier", ExtrudeSideProfile(new[]
@@ -233,6 +234,51 @@ namespace Harameya.District.Editor
             EnsureOutwardNormals(mesh);
             mesh.RecalculateBounds();
             return mesh;
+        }
+
+        static Mesh BuildTorusMesh(float majorR, float minorR, int majSegs, int minSegs)
+        {
+            var verts = new List<Vector3>();
+            var norms = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var tris = new List<int>();
+            for (int i = 0; i <= majSegs; i++)
+            {
+                float u = i / (float)majSegs;
+                float a = u * Mathf.PI * 2f;
+                float ca = Mathf.Cos(a), sa = Mathf.Sin(a);
+                Vector3 ringCenter = new(ca * majorR, sa * majorR, 0f);
+                for (int j = 0; j <= minSegs; j++)
+                {
+                    float v = j / (float)minSegs;
+                    float b = v * Mathf.PI * 2f;
+                    float cb = Mathf.Cos(b), sb = Mathf.Sin(b);
+                    Vector3 n = new(ca * cb, sa * cb, sb);
+                    verts.Add(ringCenter + n * minorR);
+                    norms.Add(n);
+                    uvs.Add(new Vector2(u * 4f, v));
+                }
+            }
+            int stride = minSegs + 1;
+            for (int i = 0; i < majSegs; i++)
+            {
+                for (int j = 0; j < minSegs; j++)
+                {
+                    int i0 = i * stride + j;
+                    int i1 = (i + 1) * stride + j;
+                    int i2 = (i + 1) * stride + (j + 1);
+                    int i3 = i * stride + (j + 1);
+                    tris.Add(i0); tris.Add(i1); tris.Add(i2);
+                    tris.Add(i0); tris.Add(i2); tris.Add(i3);
+                }
+            }
+            var m = new Mesh();
+            m.SetVertices(verts);
+            m.SetNormals(norms);
+            m.SetUVs(0, uvs);
+            m.SetTriangles(tris, 0);
+            m.RecalculateBounds();
+            return m;
         }
 
         static Mesh BuildWheelMesh(float radius, float width, int segs)

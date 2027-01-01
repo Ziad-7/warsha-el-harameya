@@ -97,8 +97,8 @@ Shader "Harameya/ElMarsaWater"
 
                 // Reflections of sky, eastern dawn, and main directional light
                 float3 refl = reflect(-viewDir, n);
-                float eastGlow = saturate(refl.x * 0.7 + 0.35);
-                half3 envRefl = lerp(_SkyReflectColor.rgb, _DawnReflectColor.rgb, eastGlow * 0.65);
+                float eastGlow = saturate(refl.x * 0.65 + 0.15);
+                half3 envRefl = lerp(_SkyReflectColor.rgb * 0.85, _DawnReflectColor.rgb * 0.80, pow(eastGlow, 2.8) * 0.42);
 
                 Light mainLight = GetMainLight();
                 float3 halfVec = normalize(mainLight.direction + viewDir);

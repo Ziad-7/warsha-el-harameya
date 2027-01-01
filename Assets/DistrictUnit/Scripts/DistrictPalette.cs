@@ -15,14 +15,14 @@ namespace Harameya.District
         }
 
         // Atmosphere & Sky (Linear-calibrated for readable December 2006 predawn cinema)
-        public static readonly Color SkyZenith = Hex("#243447");
-        public static readonly Color SkyHorizon = Hex("#546B82");
-        public static readonly Color SkyGround = Hex("#202832");
-        public static readonly Color DawnBlush = Hex("#C98368");
-        public static readonly Color FogPredawn = Hex("#3A4D61");
-        public static readonly Color AmbientSky = Hex("#6D86A3");
-        public static readonly Color AmbientEquator = Hex("#526273");
-        public static readonly Color AmbientGround = Hex("#342E28");
+        public static readonly Color SkyZenith = Hex("#243952");
+        public static readonly Color SkyHorizon = Hex("#5D7791");
+        public static readonly Color SkyGround = Hex("#26313D");
+        public static readonly Color DawnBlush = Hex("#D69172");
+        public static readonly Color FogPredawn = Hex("#41566C");
+        public static readonly Color AmbientSky = Hex("#7E9BBA");
+        public static readonly Color AmbientEquator = Hex("#627588");
+        public static readonly Color AmbientGround = Hex("#423A32");
 
         // Lights
         public static readonly Color KeyMoonDawn = Hex("#B8CEE3");

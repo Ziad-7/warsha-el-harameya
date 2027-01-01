@@ -1,0 +1,74 @@
+[
+  {
+    "id": "sign_bakery",
+    "w": 1024, "h": 256,
+    "bg": "#6B4121", "fg": "#F5ECD6", "accent": "#E0A43E", "border": "#E6D2A8",
+    "title": "فرن العيش البلدي · المرسى",
+    "sub": "مخبز بلدي مدعم · فتح الساعة ٥:٠٠ صباحاً",
+    "font": "Arial", "style": "painted"
+  },
+  {
+    "id": "sign_microbus",
+    "w": 1024, "h": 256,
+    "bg": "#1B4666", "fg": "#F3EFE4", "accent": "#E6B335", "border": "#E4DECE",
+    "title": "موقف ميكروباص المرسى",
+    "sub": "رمسيس · التحرير · الجيزة · الأجرة ٧٥ قرش",
+    "font": "Tahoma", "style": "enamel"
+  },
+  {
+    "id": "sign_repair",
+    "w": 1024, "h": 256,
+    "bg": "#2B3D37", "fg": "#EFE7D2", "accent": "#C97E34", "border": "#D9CAA6",
+    "title": "ورشة أبو طارق للإلكترونيات",
+    "sub": "تصليح راديو · كاسيت · تليفزيون · ت: ٠١٠٥٥٢٣١٤٨",
+    "font": "Arial", "style": "painted"
+  },
+  {
+    "id": "sign_mill_shift",
+    "w": 1024, "h": 256,
+    "bg": "#23373B", "fg": "#ECE4CF", "accent": "#B83A2D", "border": "#C8BCA0",
+    "title": "بوابة الوردية · دخول العمال",
+    "sub": "ختم كارت الحضور إلزامي · الوردية الأولى ٦:٠٠ ص",
+    "font": "Tahoma", "style": "enamel"
+  },
+  {
+    "id": "sign_timetable",
+    "w": 512, "h": 768,
+    "bg": "#E8E0CB", "fg": "#1B2834", "accent": "#173C52", "border": "#2E3A42",
+    "title": "مواعيد المعدية النيلية",
+    "sub": "الشتاء ٢٠٠٦ · مرسى المرسى",
+    "font": "Tahoma", "style": "timetable"
+  },
+  {
+    "id": "sign_tea_ad",
+    "w": 512, "h": 768,
+    "bg": "#73231D", "fg": "#F5E5B8", "accent": "#E0A83C", "border": "#E6D2A2",
+    "title": "شاي التاج الذهبي",
+    "sub": "طعم الأصالة المصرية · منذ ١٩٥٨",
+    "font": "Traditional Arabic", "style": "poster"
+  },
+  {
+    "id": "sign_soap_ad",
+    "w": 512, "h": 768,
+    "bg": "#1F4F61", "fg": "#F0F3F2", "accent": "#E6B84A", "border": "#DDE5E2",
+    "title": "صابون النيل الفاخر",
+    "sub": "نظافة تدوم · إنتاج مصانع القاهرة",
+    "font": "Arial", "style": "poster"
+  },
+  {
+    "id": "sign_coach_route",
+    "w": 1024, "h": 256,
+    "bg": "#EAE2CE", "fg": "#1D242B", "accent": "#94322B", "border": "#2B2F34",
+    "title": "المرسى  ←  رمسيس  ←  العتبة",
+    "sub": "خط رقم ٤١٢ · هيئة النقل العام",
+    "font": "Tahoma", "style": "enamel"
+  },
+  {
+    "id": "sign_container_a",
+    "w": 1024, "h": 256,
+    "bg": "#2B4659", "fg": "#DFE3E6", "accent": "#C86F2E", "border": "#3A5468",
+    "title": "ملاحة البحر الأحمر · ٤٨٢٠٩",
+    "sub": "RED SEA CARGO  ·  MAX GROSS 30.4 T",
+    "font": "Tahoma", "style": "stencil"
+  }
+]

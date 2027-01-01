@@ -28,6 +28,9 @@ namespace Harameya.District
         public Transform patrolPoints;
         public Transform pedestrianPaths;
         public Transform parkingBays;
+        public Transform streetStops;
+        public Transform mapStreets;
+        public Transform mapBlocks;
 
         [Header("Inactive Vehicle Templates")]
         public Transform sedanModel;
@@ -76,6 +79,9 @@ namespace Harameya.District
             RegisterIfSet("Patrol", patrolPoints);
             RegisterIfSet("Pedestrians", pedestrianPaths);
             RegisterIfSet("Parking", parkingBays);
+            RegisterIfSet("StreetStops", streetStops);
+            RegisterIfSet("MapStreets", mapStreets);
+            RegisterIfSet("MapBlocks", mapBlocks);
 
             RegisterIfSet("SedanModel", sedanModel);
             RegisterIfSet("VanModel", vanModel);
