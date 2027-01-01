@@ -1,63 +1,75 @@
-# Action unit · The Last Ferry, Phase 2
+# Action unit · The Last Ferry — Phase 3 ("The Market")
 
-## Play
+## Branch & Ownership
+- **Branch**: `phase3/action` (branched from `ae7bcf52b12f6ab20122f5d5d2f7e02b6dec8e77`, tree `253f9d375dc55b0330fb7b58e25ebfc0907979ee`)
+- **Owned Root**: `Assets/ActionUnit` (exclusive; `Assets/FilmLink.cs`, `Assets/Director`, `Assets/CastUnit`, `Assets/DistrictUnit`, and `ProjectSettings` untouched)
+- **Production Prefab**: `Assets/ActionUnit/Resources/Film/Action.prefab` (existing GUID preserved; serialized budgets preserved: `parkedBudget = 16`, `trafficBudget = 10`, `civilianBudget = 24`)
+- **Local Verification Harness (gitignored)**: `Assets/LocalTest/Editor/Phase3AcceptanceTests.cs`
+- **Evidence (gitignored)**: `Logs/Phase3/` (`Baseline/`, `Pass1/`, `Pass2_720p/`, `Pass2_1080p/`, `Pass2_Save/`, `Acceptance/`)
 
-Use Unity 6000.7.1f1 and the integrated Assets/Director/LastFerry.unity scene. Press Play, start a new game and watch the opening or hold Space to skip. Press E at the passenger door. Look across the road for the morning shift. Try the taxi beside the pavement, then the coach to compare braking. Do not regenerate the prefab with the old local course launcher.
+## Controls
+- **Movement**: `WASD` move, `Shift` sprint, `Left Ctrl` crouch (auto-stays crouched under low beams), `Space` jump/vault, `Mouse` look.
+- **Interaction**: `E` open passenger door, pick up supplies/Workshop Key, talk to the Market Witness, unlock the market service gate (with Workshop Key), hold 1 s at `VanDoor` to free Hesham, enter/exit stopped vehicles. `X` stows payroll case.
+- **Firearms**: `Left Mouse` fire, `Right Mouse` aim, `R` reload, `1–3` select `Nile 9` / `Kite C` / `Port 12` (suppressed while holding `Tab`).
+- **Tools**: `Q` draws and cycles `Torch → Radio → Bandage → Crowbar` in exact order; `F` uses active tool; `G` stows and returns to firearm.
+- **Binoculars**: `K` toggles 2006 twin-lens binoculars on foot (`Right Mouse` or `F` toggles `2.8x` / `4.8x` zoom; `K` or `G` stows with smooth FOV restoration; auto-exits on vehicle entry, damage, handset open, pause, or stage change). Does not interfere with `M` (map), `L` (map focus), or `P` (handset).
+- **Crew Commands (Held `Tab`)**: Hold `Tab` after exiting the opening sedan to show available crew commands (`1` Hesham Wait, `2` Hesham Follow, `3` Gomaa Call Pickup at curb bay, `4` Hesham Board nearest usable car). Never drags Seif or Gomaa out of the opening prematurely and never spawns duplicate leads.
+- **Driving**: `W/S` throttle/brake/reverse, `A/D` steer, `Space` handbrake, `H` headlights, `B` wipers, `V` toggle cabin / exterior chase camera (`DriverViewCabin` / `DriverViewExternal`).
 
-- Mouse looks. WASD moves, Shift sprints, left Ctrl crouches and Space jumps or vaults.
-- E takes supplies and enters or leaves a stopped car. Hold E for one second beside the rear doors at (42,12). The payroll near (-20,73) is optional. X stows it. Taking a car stows it too.
-- Left mouse fires, right mouse aims, R reloads. Use 1–3 for the pistol, mill carbine or market shotgun once collected.
-- Q draws the torch, then cycles radio, dressing and pry bar. F uses the selected tool. Aim the radio at open ground. Wait for the dressing to finish. Face a Pry_ or Crowbar_ collider within reach to lever it open. G returns to the previous gun. Switching during the dressing cancels the heal and preserves stock.
-- W and S accelerate, brake and reverse. A and D steer, Space applies the handbrake, H switches headlights and B switches wipers. V toggles the seated driver view. Mouse look recenters while moving. Stop to let Hesham board before leaving. Head east along the corniche to the ferry near (208,72). On foot wait on deck for Hesham. Director owns pause and map input.
+## Phase 3 Systems Added / Upgraded
+1. **One Market Morning, Many Small Events (`MarketEvents.cs`, `StreetLife.cs`)**:
+   - Deterministic scheduler (`marketSeed = 517`) with tiered sensing (`< 45 m` full rate, `45–95 m` ~10 Hz, `> 95 m` ~4 Hz) and per-frame expensive decision cap (`4/frame`).
+   - **6+ distinct street routines with visible hand props**: two Porters unloading & pushing the swept-volume-checked wooden `DeliveryTrolley` (`UnloadStart → UnloadEnd`), Market Vendor carrying produce crates, 3-person Bread Queue facing the bakery/stall (never a blank wall) advancing as warm bread trays are served, Mechanic inspecting an engine with steel wrench, Hurrying Commuter with canvas satchel, Elder Resident with walking cane watching the road, plus the Unwelcome Witness holding a ledger.
+   - **First Market Delivery sequence**: Delivery pickup arrives at `UnloadStart`, porters unload crates, impatient waiting driver honks, trolley crosses along swept-volume-checked path (pausing cleanly for Ziad/cars), porter waves, and the lane clears.
+   - **Unwelcome Witness**: 2 contextual responses (quiet vs. armed/alarmed), accessible captions, `6 s` finite cooldown, publishes `FilmLink.Send("MarketMet", pos)` **once**.
+   - **Workshop Key & Service Gate**: Visually discoverable brass key on wooden tag at `FuseBox` opens `GateLeaf` / `Pry_MarketAlleyDoor` quietly (`+90°` local Y, blocking collider disabled, zero alarm); Crowbar (`F`) pries it open noisily. Both publish `FilmLink.Send("MarketGateOpen", pos)` **once**. Locked gate without key explains why (`Locked gate — find Workshop Key or pry with Crowbar [Q]`).
+   - **Radio Diversion**: Throwing a radio near the market lookout/witness lures them away without triggering global Alarm and publishes `FilmLink.Send("MarketDistracted", pos)` **once**.
 
-## Integration
+2. **Localized Police & Witness AI (`PoliceAI.cs`, `Mission.cs`, `StreetLife.cs`)**:
+   - 5-state awareness (`Calm → Suspicious → Investigating → Pursuit → Searching → Calm`) weighted by raised weapon, crouch, distance, view cone, occlusion, sprinting footsteps, radio noise, and visible downed allies.
+   - Credible witnesses panic, flee away from fast traffic, or run to report to the nearest patrol within `34 m` (interruptible). Unobserved actions do not turn the neighborhood hostile.
+   - Confirmed alert publishes `FilmLink.Send("PursuitStarted", pos)` + preserves `FilmLink.Alarm`, dispatches finite backup (max 2) from hidden legal entries strictly to `lastKnownPlayerPos` (no magic player tracking), searches around last seen spot with blocked-officer fallback & clue expiry, and returns to `Calm` publishing `FilmLink.Send("PursuitLost", pos)`.
 
-Director instantiates Resources/Film/Action after District and Cast with FilmLink.View already assigned. One shared camera and listener. Leave ActionRig.Controls null for ordinary input. Use legacy axes Horizontal, Vertical, Mouse X and Mouse Y with Both input enabled. Apply sensitivity, fieldOfView, reducedMotion, reducedFlashes and captions through ActionRig. Ready prepares equipment, Play binds the street once, and pause freezes simulation. Recreate modules for each new game or Continue. Set Rescued, CaseTaken and Alarm before Play and send CheckpointRestore. Director owns timers, save keys, phase changes and outcomes.
+3. **Equipment Feel, Binoculars & Handset Agreement (`FieldKit.cs`, `Equipment.cs`, `Effects.cs`, `ActionRig.cs`)**:
+   - Procedural hand-painted micro-wear textures (`GetWeatheredMat`) and real cylindrical/beveled props: cylindrical olive flashlight with sliding red switch, ochre pocket radio with open 4-bar bezel / animated thumb dial / cloth strap / aerial, cylindrical gauze bandage roll with animated unroll tail, forged gooseneck crowbar with taped grip, cylindrical firearm barrels, and twin-barrel binoculars with masked lens overlay.
+   - Fixed 720p HUD text clipping (`fontSize = 13` help line) and removed crosshair clutter during tools, optics, handset, and driving.
+   - **Handset Agreement**: listens to `HandsetOpen` and `HandsetClosed`, suppresses visible equipment/combat/competing interactions while keeping walking and world awareness active, mirrors `PhoneGripL`/`PhoneGripR` into `TargetL`/`TargetR` if registered, and restores equipment cleanly on close/exit without double-consuming items.
 
-OnEnable registers Player, EscortTarget, HandsRoot and DriverPose. TargetL and TargetR are wrist targets. Preserve HeroCar and ZiadEyes through the handoff. Cast owns all bodies. Sample DriverPose at SeatFL after Action Update. VehicleEnter precedes DriverViewCabin or DriverViewExternal. On exit the external mode clears before VehicleExit. Cast should use SeatFR and CompanionAboard for Hesham. Stop for three seconds if the passenger route is blocked, six if separated by more than 35 m. Both participants are required on the ferry. ToolTorch, ToolRadio, ToolBandage and ToolCrowbar signal selection. ToolUse signals success. ToolStowed clears the pose.
+4. **Crew Commands, `CallPickup` & Vehicles (`CrewAndPickup.cs`, `Fleet.cs`, `DriverView.cs`)**:
+   - Responds to `FilmLink.Send("CallPickup", pos)` or held `Tab → [3]`: selects reachable `MarketLife/PickupStop` or nearest clear bay, drives a waiting getaway sedan in obeying obstacles, tries an alternate bay if blocked, and publishes `FilmLink.Send("PickupReady", pos)` **only once stopped and usable**.
+   - Distinct mass, braking, and turning feel across Sedan, Taxi, Pickup, Van, and Coach; sub-stepped collision preventing gate tunneling; cabin door audio low-pass attenuation (`1650 Hz` inside cabin).
 
-Supply ground-pivot inactive templates facing +Z with socket names from Briefs/04-Action.md. Patrol, Cover and Parking use direct children. LaneNodes and Pedestrians contain ordered route groups. Optional StreetStops uses Vendor_, Queue_, Workshop_ and Wait_ children. Baseline fallback walks cover the boulevard and mill. Roads.cs adjusts the shared x=76 routes and south stop only in the cached circuit, leaving District transforms intact. Unity also warns that Cylinder12, FerryHull and JerseyBarrier rely on automatic collider baking. Review those offsets when replacing LoopEast and LoopWest. The serialized caps are 24 civilians, 10 traffic and 16 parked. One usable bay near the van takes priority, even with a zero parking budget. Reduce civilianBudget and trafficBudget on the prefab for slower machines. Guard reinforcement is capped at two. Actors and cars are reused within each session. The simulation uses local steering and does not require a baked navmesh.
+## Cross-Branch Integration & Read-Only Notes for Online
+- **Optional District `MarketLife` anchor**: Reads direct children `BreadQueue`, `UnloadStart`, `UnloadEnd`, `Witness`, `Lookout`, `FuseBox`, `GateLeaf`, `GateUse`, `PickupStop`, `RoofWatch`, `StairDoor` with full walkable fallbacks when absent. Rotates `GateLeaf` by exact `+90°` local Y relative to closed orientation.
+- **Published `FilmLink.Send` story beats (exact case)**: `MarketMet`, `MarketDistracted`, `MarketGateOpen`, `PickupReady`, `PursuitStarted`, `PursuitLost` (plus existing `ExitCar`, `VehicleEnter`, `VehicleExit`, `DriverViewExternal`, `DriverViewCabin`, `ToolTorch`, `ToolRadio`, `ToolBandage`, `ToolCrowbar`, `ToolUse`, `ToolStowed`, `Shot`, `Noise`, `CaseTaken`, `Rescue`, `Alarm`, `PlayerDown`, `FerryReached`).
+- **Consumed `FilmLink.Send` signals**: `CallPickup`, `HandsetOpen`, `HandsetClosed`, `CheckpointRestore`, `Alarm`, `Noise`, `Shot`.
+- **Read-only notes for `Online` (`NetworkUnit`)**:
+  - Solo executable critical path (`Film/Action` and `Builds/Review/Ferry.exe`) has **zero** voice or network dependencies.
+  - Useful existing read-only hooks/anchors for future co-op observation without editing `ActionUnit`: `ActionRig.Controls` (`IControls` interface for local input injection/blocking), `FilmLink.Find("Player")`, `FilmLink.Find("EscortTarget")`, `FilmLink.Find("HandsRoot")` (`TargetL`/`TargetR`), `FilmLink.Find("DriverPose")`, `ActionRig.Health`, `ActionRig.Seated`, `ActionRig.CompanionAboard`, `ActionRig.HasWorkshopKey`, `ActionRig.PursuitActive`, and the `FilmLink.Signal` stream above.
 
-## Local verification
+## Hardware Measurements & Verification Evidence
+- **Hardware**: NVIDIA GeForce GTX 1660 SUPER (6 GB), AMD Ryzen 5 3600 6-Core (12 threads), Windows x64, Unity `6000.7.1f1`, URP `17.7.0`, D3D11.
+- **Real Standalone Windows Player (`Builds/Review/Ferry.exe -ferryCheck`, VSync 60 Hz)**:
 
-All paths below are relative to Logs/Phase2 on the development machine. Captures, test code and binaries stay local. Seed 517, 20 Hz capture clock, real integrated District and Cast. Scripted IControls input with staged positions at landmarks. No complete manual playthrough or uninterrupted city traversal is claimed.
+| Run / Area | Resolution | p50 ms | p95 ms | Max ms | Draws | Memory | Result |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | --- |
+| Baseline Crossing | 1280×720 | 16.67 | 17.11 | 25.44 | 8564 | 424 MB | PASS |
+| Baseline Market | 1280×720 | 16.67 | 17.09 | 161.99 | 3412 | 425 MB | PASS |
+| Phase 3 Pass 2 Crossing | 1280×720 | 16.67 | 17.09 | 17.56 | 7908 | 421 MB | PASS |
+| Phase 3 Pass 2 Market | 1280×720 | 16.67 | 17.22 | 162.97* | 3581 | 422 MB | PASS |
+| Phase 3 Pass 2 Mill / Ferry / Customs | 1280×720 | 16.67 | 17.09–17.25 | 17.15–25.45 | 236–3007 | 422–424 MB | PASS |
+| **Phase 3 Pass 2 Crossing** | **1920×1080** | **16.67** | **17.15** | **17.20** | **8631** | **423 MB** | **PASS** |
+| **Phase 3 Pass 2 Market** | **1920×1080** | **16.67** | **17.12** | **17.19** | **3469** | **424 MB** | **PASS** |
+| **Phase 3 Pass 2 Mill** | **1920×1080** | **16.67** | **17.13** | **24.07** | **2994** | **424 MB** | **PASS** |
+| **Phase 3 Pass 2 Ferry** | **1920×1080** | **16.67** | **17.13** | **17.35** | **236** | **424 MB** | **PASS** |
+| **Phase 3 Pass 2 Customs** | **1920×1080** | **16.67** | **17.12** | **17.20** | **2081** | **425 MB** | **PASS** |
 
-| Check | Expected | Observation | Evidence |
-| --- | --- | --- | --- |
-| Passenger exit | See pedestrians and moving traffic | Baseline had 3 civilians and 5 traffic. First density run had 24 and 10. At 0.9 s the visible count rose from 1 to 4 using a viewport and line test. Traffic in the frustum was 1 in both. | reference.log, city.log, city-street.jpg |
-| Street endurance | No persistent jam | First pass ended with all 10 stopped. Separated opposing lanes and cleared the hero stop. All 120 follow-up samples had zero cars stalled over 5 s. | city2.log, city2-market.jpg, city2-mill.jpg |
-| Driving | View toggle, reverse, wall clearance | Sedan, taxi, pickup, coach and van reached 9.42–11.70 m/s under the same input. Test wall reduced boom to 3.62 m. | ride2.log, ride2-*Cabin.jpg, ride2-*Rear.jpg, ride2-*Reverse.jpg |
-| A opening | Train and recognition before handoff | Full opening sampled at 31 and 39 seconds. Quiet one-second release with payroll left behind. | quiet-crossing.jpg, quiet-recognition.jpg, quiet-rescue.jpg |
-| B recovery | Restore case, alarm and rescue | Entered the sedan at (34,28) with E and confirmed boarding. Paused at 32 km/h, V ignored, position unchanged. | loud.log, loud-aboard.jpg |
-| B ferry | Both aboard, replay clears flags | Staged car on corniche at x=162 then drove continuously onto ferry. Results with case and alarm, replay returned to passenger with all three flags clear. | loud-drive.jpg, loud-outcome.jpg, loud.log |
-| A ferry | No case or alarm, both on foot | Initially overshot the deck trigger. Improved close following. Repeated full opening, crouched approach and release, staged Ziad near the ramp and let escort recovery catch up and sprinted from x=174. Finale began at x=205.30 with Hesham at x=203.15, then Results. | finalA.log, finalA-ramp.jpg, finalA-results.jpg |
-| B player | Alarm without forcing detection, checkpoint and replay | Shot after pickup. A guard raised Alarm on approach. Simulated PlayerDown, restored all three flags, drove onto the ferry and started a clean game. | finalB.log, finalB-results.jpg |
-| Impacts | Stop, damage, escape and swap | Staged 3 and 12 m/s hits reduced integrity to 96.28 then 77.51. Blocked side exit found standing space. Forced zero integrity dismounted. Entering a taxi recovered the chase preference. Optional Wait_ stop registered. | impact.log |
+*\*Note: Single first-visit shader/collider warm spike at 720p Market; steady-state 1080p Market max was `17.19 ms` (solid 60 FPS). `cpuFrameTime`/`gpuFrameTime` and `GC Allocated In Frame` returned `0.00`/`-1` in non-development release `FerryBuild.Verify` (`FERRY_QA`), recorded transparently as unavailable in that build profile.*
 
-The earlier loud editor run injected an alarm and a defeat. Use finalB.log for the guard-generated alarm. Both story tests use Director.Load and pause via the local harness. The checkpoint uses a separate review key. The initial approach, checkpoint car, and ferry starts were staged. The stress loop advances street systems in batches of 50 steps at 0.05 seconds with rendering between batches. This is a logic stress test. Do not use its tick rate as a frame rate.
-
-### Windows player measurements
-
-Windows x64 development build, D3D11, 1920×1080, RTX 3060 Laptop GPU, Ryzen 7 5800H. Each stationary sample uses 75 warmup frames and 360 timed frames with the capture clock disabled, VSync off and profiler active. See render.log and render-boulevard.jpg or render-market.jpg. These are short whole-scene measurements. Hidden-window tests returned black frames and no draw calls, so their timings were discarded.
-
-| Area | FPS | Main thread ms | GPU ms | p95 ms | Worst ms | Draw calls/frame | GC bytes/frame | Unity allocated MiB |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Boulevard | 167.6 | 5.92 | 2.57 | 11.13 | 13.78 | 5424 | 2324 | 259 |
-| Market | 235.4 | 4.21 | 1.55 | 7.50 | 11.58 | 2019 | 2128 | 259 |
-
-The boulevard draw count warrants a batching review with District. No equivalent baseline player trace or GTX 1660 SUPER measurement was taken. The editor density comparison covers initial visibility only. No claim of a whole-route performance improvement.
-
-### Additional checks
-
-- kit720.log and kit720-prop0.jpg through kit720-prop3.jpg cover the torch obstruction fixture and clear beam, two radio placements followed by empty inventory, full-health refusal, interrupted treatment at 41 HP with one dressing retained, successful treatment to 87 HP, invalid pry target and ToolUse at (27.88,1.77,-24) on the mill gate. Tool prompts were moved below the subtitle strip in the final layout pass. See hud-tool.jpg and hud-drive.jpg for the 720p layout and speed display.
-- kit720.log samples 5 visible civilians at 0.9 seconds and 4 at 30.6. The 27 one-second samples after the initial interval ranged from 1 to 7 with a mean of 4.81. Visibility is a ray to the upper body through the camera frustum within 95 m. The vehicle count uses frustum only.
-- endurance.log and endurance-convoy*.jpg cover 6,000 synthetic 50 ms driving steps with pedestrians and traffic running, 30 reverse cycles and 1,263.7 m accumulated on a short straight near the opening. All 12 samples showed zero vehicles stalled over five seconds. This tests repeated direction changes and view switches, with no measure of continuous cross-city navigation or stuck pedestrians.
-- impact.log used temporary walls, forced integrity and an injected Wait_ anchor. Compare its 25 stops with 24 on the unmodified street. Stock Cast still leaves the external driver body absent. Check the seated silhouette and grips when Cast implements the new signals. Recheck traffic clearance when the new District roads and railway arrive. Handbrake turns under roofs, uninterrupted stealth from the very start, long-term pedestrian deadlocks and every redirected route remain manual integration checks.
-
-### Reproduction on this computer
-
-Local development only. Assets/LocalTest/Editor/PhaseTest.cs builds the integrated scene via FerryLab.PhaseTest.Build. Assets/LocalTest/PhaseLab.cs is gated to editor or development builds and requires an explicit -phaseLab argument. Open Builds/Phase2/Street.exe without flags for ordinary play. For scripts, use a visible window, -force-d3d11 -screen-fullscreen 0 -screen-width 1280 -screen-height 720 -phaseLab NAME -logFile "ABSOLUTE_PATH_TO_LOGS/Phase2/NAME.log" and one of the following sets of switches. Supply a fresh NAME each time.
-
-- A uses -story -full. B uses -story. The harness sets the skip flag on B, calls Director's checkpoint load and simulates PlayerDown.
-- Use -stress for the static street test, -convoy for the driving stress, -ride for all five classes, -stops -crash for fixture tests, -count -kit for the tool and visibility pass, or -perf at 1920×1080 for the frame samples.
-- For the editor camera-only captures use -executeMethod FerryLab.PhaseTest.Play with the same test switches and log path in batch mode with graphics. Avoid concurrent instances of the same project. Only ActionUnit belongs in the branch history.
+- **Two-Process Save Persistence (`Builds/Review/Ferry.exe -saveCheck` → `-continueCheck`)**: `PASS saved` → `PASS saved across process` → `PASS continue flags` → `PASS continue complete`.
+- **Dual-Seed 5-Minute Continuous Market Acceptance (`Logs/Phase3/Acceptance/phase3_acceptance_report.md`)**:
+  - Seed `517` (300 s, 6,000 steps): 35 active people, 10 queued jobs, **42 completed routines**, 0 blocked, 0 collisions, 0 despawns, avg step `0.154 ms`.
+  - Seed `804` (300 s, 6,000 steps): 35 active people, 10 queued jobs, **47 completed routines**, 0 blocked, 0 collisions, 0 despawns, avg step `0.120 ms`.
+  - Feature contracts verified via scripted `IControls` & `FilmLink` signals: `MarketMet` (once), Binoculars `K` + `4.8x` zoom + exact `70.0°` FOV restoration, `HandsetOpen`/`HandsetClosed`, `MarketDistracted` (unobserved, `Alarm = False`), Workshop Key + quiet `MarketGateOpen`, `CallPickup` → `PickupReady`, `PursuitStarted` → `PursuitLost`, held `Tab` Hesham `Wait`/`Follow`, and solo Voice/Network absence.
+- **Honest scope / post-merge checks remaining**:
+  - Live interactive human mouse/keyboard playtest with Agent 01's final Phase 3 physical phone (`P` prop + `PhoneGripL`/`R`), Agent 03's final `MarketLife` District anchor group (`GateLeaf` hinge mesh, `RoofWatch`, `BreadQueue`), and Agent 05's Phase 3 Cast hand poses remains a post-merge integration check.
