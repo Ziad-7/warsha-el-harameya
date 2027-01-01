@@ -122,7 +122,7 @@ public partial class Director {
     GUI.matrix=old;
  }
  void DrawMenu(){
-    if(crewError!=null)Text(635,536,600,44,crewError,17,gold);
+
     bool home=Stage==Phase.Menu&&!Paused;
     if(!home)Box(-Left,-Top,1280+2*Left,720+2*Top,new Color(0,.026f,.04f,.73f));
     for(int i=0;i<100;i++){
@@ -132,6 +132,12 @@ public partial class Director {
     Box(96,55,24,4,gold);
     Text(132,44,660,26,"EL  MARSA     /     DECEMBER  2006                                      05 : 17",13,paper);
     if(panel==0&&home){
+        if(crewError!=null)Text(635,536,610,44,crewError,17,gold);
+        else if(Rows()[row]=="SAFEHOUSE"){
+            Box(678,497,512,105,ink);Box(678,497,3,105,gold);
+            Text(701,508,465,32,"05 : 09      /      THE LAST DELIVERY",16,gold);
+            Text(701,545,469,37,"Check the desk upstairs before the job.",21,paper);
+        }
         float h=SmoothStep(0,1,Time.unscaledTime*1.6f);
         Logo("Title",90,84,448,100,new Color(1,.947f,.808f,h));
         Logo("Latin",97,186,439,62,new Color(1,.69f,.24f,h));
@@ -217,7 +223,7 @@ public partial class Director {
     if(Stage==Phase.Play){
         if(phoning)Text(301,654,636,37,"↑ ↓   Browse    ENTER   OK    BACKSPACE   Back    L   Size    P   Stow",15,paper,true);
         else if(ringLeft>0)Text(448,182,390,38,"P     INCOMING    /    SEIF",18,gold,true);
-        if(messageLeft>0&&line==0&&warning<=0)MessageBox(message,phoning?116:570);
+        if(messageLeft>0&&line==0&&warning<=0)MessageBox(message,phoning?102:542);
     }
     if(line>0&&subtitles!=2){
         if(Stage==Phase.Play){

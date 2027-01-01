@@ -103,6 +103,7 @@ public partial class Director {
     for(int i=0;i<4;i++)Part(flat,iron,new(0,3+i*.23f,8),new(33,.021f,.019f),0,"Cube",new(0,7,3));
     for(int i=0;i<7;i++)B("8D795E",-1.82f,-.09f-i*.165f,-3.15f-i*.31f,1.31f,.18f,.32f);
     B("75614D",-1.82f,-1.08f,-5.82f,1.31f,.18f,1.44f);
+    B("726756",-1.82f,2.04f,-6.51f,1.49f,1.69f,.15f);
     B("807461",-1.82f,.57f,-6.51f,1.49f,3.2f,.15f);
     B("3B443A",-1.82f,.08f,-6.39f,1.13f,2.15f,.09f);
     for(int i=0;i<16;i++)B("647065",-1.82f,-.82f+.12f*i,-6.32f,1.04f,.065f,.04f);
@@ -159,10 +160,8 @@ public partial class Director {
     {
         var leg=Node(flat,"Chair",new(-2.68f,0,.72f),-38);
         Part(leg,"58412C",new(0,.5f,0),new(.5f,.067f,.48f),4);
-        {
-            for(int j=0;j<4;j++)Part(leg,"503828",new(j%2*.42f-.21f,j<2?.52f:.25f,j<2?-.21f:.195f),new(.045f,j<2?1.04f:.5f,.045f));
-            for(int j=0;j<3;j++)Part(leg,"735139",new(0,.76f+.097f*j,-.21f),new(.42f,.068f,.047f));
-        }
+        for(int j=0;j<4;j++)Part(leg,"503828",new(j%2*.42f-.21f,j<2?.52f:.25f,j<2?-.21f:.195f),new(.045f,j<2?1.04f:.5f,.045f));
+        for(int j=0;j<3;j++)Part(leg,"735139",new(0,.76f+.097f*j,-.21f),new(.42f,.068f,.047f));
 
     }
     tablePhone=Node(flat,"Nile 4",new(-.63f,.846f,2.04f),-17);
@@ -221,18 +220,51 @@ public partial class Director {
         peer.SendMessage("SetPeerPose",id=="Gomaa"?"Seated":"Idle",SendMessageOptions.DontRequireReceiver);
     }
     hinge=Local("Motor",.63f,103,1.86f,.82f);
-    machine=Emitter(flat,new(-1.8f,-.45f,-6.1f),Local("Belt",2,49,0,.5f),true,1.65f);
-    street=Emitter(flat,new(1.2f,.16f,4.64f),Local("Axle",3,89,0,1.15f),true,1.24f);
-    fanNoise=Emitter(flat,fan.position,Local("Fan",2,53,0,.21f),true);
+    machine=Emitter(flat,new(-1.8f,-.45f,-6.1f),Workshop("Belt",0,8),true,1.65f);
+    street=Emitter(flat,new(1.2f,.16f,4.64f),Workshop("Axle",1,11),true,1.24f);
+    fanNoise=Emitter(flat,fan.position,Workshop("Fan",2,4),true);
     roomFx=Emitter(flat,new(0,2.5f,0),latch);
-    deck=Emitter(stereo,default,Local("Tape hiss",7,209,0,2.4f));
+    deck=Emitter(stereo,default,Workshop("Tape hiss",3,7));
+    needle=Part(flat,"E33910",new(-2.838f,1.157f,-.93f),new(.02f,.069f,.019f),1);
+    B("E3BF6D",-2.865f,1.155f,-.72f,.014f,.081f,.51f);
+    for(int i=0;i<11;i++)B("251B19",-2.851f,1.173f,-.93f+i*.042f,.012f,.028f,.007f);
+    dial=0;walked=0;
+    receiver=Emitter(flat,new(-2.87f,1.2f,-.74f),deck.clip,true);
+    sole=Local("Shoe",.168f,93,38,2.4f);steps=Emitter(flat,default,sole,false,1.34f);
+    // Brass service bell, marked fuse carrier and enameled landing sign.
+    B(iron,-1.82f,.55f,-6.256f,.89f,.41f,.06f);
+    Print(flat,"GateNote",new(-1.82f,.55f,-6.216f),.77f,.345f,new(0,180,0));
+    B(iron,-1.42f,.054f,-6.216f,.14f,.17f,.04f);
+    Part(flat,brass,new(-1.42f,.054f,-6.183f),new(.081f,.077f,.039f),1,"Sphere");
+    B("53504B",-.68f,1.89f,-2.86f,.53f,.62f,.21f);
+    B(iron,-.68f,1.89f,-2.74f,.48f,.55f,.06f);
+    for(int i=0;i<3;i++){
+        B("D5BA89",-.83f+i*.147f,1.87f,-2.696f,.111f,.27f,.09f);
+        B(i==1?"A53817":"2F322D",-.83f+i*.147f,1.86f,-2.643f,.078f,.092f,.064f);
+    }
+    for(int i=0;i<3;i++){
+        B("2C3024",-.78f+i*.098f,2.66f,-2.897f,.018f,.99f,.02f);
+        B("2C3024",-1.25f,2.5f+i*.062f,-2.901f,1.29f,.017f,.017f);
+    }
+    // The opposite rooftops are silhouettes, with laundry pinned above the lane.
+    for(int j=-5;j<6;j++){
+        float h=2.7f+(j*7+44)%5;
+        B("53453A",j*5.24f,h-6,25,5.1f,15,4,5);
+        B("604D3D",j*5.24f,h+1.7f,25,5.24f,.17f,4.18f);
+        for(int n=0;n<3;n++)B("383934",j*5.24f-1.55f+1.47f*n,h+.75f,22.94f,.85f,1.17f,.13f);
+        Part(flat,"595546",new(j*5.24f+1,h+2.4f,24),new(1.4f,.86f,.11f),0,"Sphere",new(-18,35,12));
+    }
+    for(int j=0;j<7;j++){
+        float x=-4.7f+j*.99f;
+        Part(flat,j%3==0?"D7CAAE":j%3==1?"465459":"8E5646",new(x,2.99f+j*.068f,8.09f-x*.12f),new(.83f,.79f+(j%3)*.14f,.039f),5,"Cube",new(4,7,3));
+    }
     AddPoint("Weigh slip",new(-1.49f,.87f,2.18f),new(-1.52f,1.54f,1.84f));
     AddPoint("Freight board",new(-1.16f,1.83f,2.8f),new(-1.16f,1.77f,1.17f));
     AddPoint("Play cassette",new(-2.61f,1.01f,1.94f),new(-2.33f,1.22f,1.23f));
     AddPoint("Pick up mobile",new(-.63f,.87f,2.04f),new(-.64f,1.33f,1.53f));
     AddPoint("Local news",display.position,new(1.96f,1.18f,.48f));
     AddPoint("Stair light",new(-1.03f,1.28f,-2.89f),new(-.87f,1.37f,-2));
-    AddPoint("Leave for the crossing",new(-1.82f,.29f,-6.27f),new(-1.82f,.66f,-5.2f));
+    AddPoint("Leave for the crossing",new(-1.82f,.53f,-6.27f),new(-1.82f,.66f,-5.2f));
     AddPoint("Open radio",new(-2.88f,1,-.73f),new(-2.21f,1.15f,-.74f));
     AddPoint("Key tin",new(-.6f,1,-2.64f),new(-.58f,1.29f,-2));
  }
@@ -281,25 +313,25 @@ public partial class Director {
     switch(i){
       case 0:Mark(Lead.Slip);Say(14);break;
       case 1:Mark(Lead.Board);Say(1);break;
-      case 2:Mark(Lead.Tape);deck.volume=.19f*weatherGain;deck.Play();Say(2,3);break;
+      case 2:Mark(Lead.Tape);deck.volume=.35f*weatherGain;deck.Play();Say(2,3);break;
       case 3:Raise();return;
       case 4:ShowNews();break;
       case 5:stairTime=29;return;
-      case 7:roomFx.transform.position=points[i].target;roomFx.PlayOneShot(hinge,.47f);break;
+      case 7:Tune(0);roomFx.transform.position=points[i].target;roomFx.PlayOneShot(hinge,.47f);break;
       case 8:roomFx.transform.position=points[i].target;roomFx.PlayOneShot(bell,.25f);break;
     }
     inspect=i;
  }
- void Dismiss(){deck.Stop();inspect=-1;messageLeft=0;Click();}
+ void Dismiss(){receiver.volume=0;deck.Stop();inspect=-1;messageLeft=0;Click();}
  AudioClip hinge;
  void FlatUpdate(bool cancel){
     float dt=Time.deltaTime;float age=houseTime;houseTime+=dt;
     fan.Rotate(0,dt*76,0);
-    stairTime-=dt;Shader.SetGlobalFloat("_Landing",stairTime>0?1:.08f);
+    stairTime-=dt;Shader.SetGlobalFloat("_Landing",stairTime>0?1:.04f);
     landingLight.gameObject.SetActive(stairTime>0);
     if(messageLeft>0)messageLeft-=dt;
     machine.volume=weatherGain*Lerp(.23f,.79f,InverseLerp(0,-4,foot.z))*(.88f+.09f*Sin(houseTime*2));
-    fanNoise.volume=weatherGain*.113f;
+    fanNoise.volume=weatherGain*.23f;
     street.volume=weatherGain*Lerp(.061f,.43f,InverseLerp(.6f,3.85f,foot.z));
     roomFx.volume=weatherGain;
     if(houseTime>drama){
@@ -327,6 +359,10 @@ public partial class Director {
     if(phoning){PhoneInput(cancel);return;}
     if(inspect>=0){
         if(cancel){Dismiss();return;}
+        if(inspect==7){
+            if(Input.GetKeyDown(KeyCode.RightArrow)||pad?.dpad.right.wasPressedThisFrame==true)Tune(1);
+            if(Input.GetKeyDown(KeyCode.LeftArrow)||pad?.dpad.left.wasPressedThisFrame==true)Tune(-1);
+        }
         if(accept&&inspectAge>.32f){
             if(inspect==6){LeaveFlat(true);return;}
             if(inspect==4){news=(news+1)%3;ShowNews();Click();}
@@ -335,7 +371,7 @@ public partial class Director {
         return;
     }
     if(cancel){LeaveFlat(false);return;}
-    if(Input.GetKeyDown(KeyCode.P)){Raise();return;}
+    if(Input.GetKeyDown(KeyCode.P)||pad?.rightStickButton.wasPressedThisFrame==true){Raise();return;}
     if(accept&&focus>=0){Observe(focus);return;}
     Vector2 aim=pad?.rightStick.ReadValue()??Vector2.zero;
     flatYaw+=Input.GetAxisRaw("Mouse X")*1.75f+aim.x*130*dt;
@@ -354,9 +390,10 @@ public partial class Director {
         if(x< -2.58f&&z> -1.92f&&z<.59f||x> -1.27f&&x<.37f&&z< -2.19f)return false;
         return true;
     }
+    Vector3 before=foot;
     if(Can(foot.x+v.x,foot.z))foot.x+=v.x;
     if(Can(foot.x,foot.z+v.z))foot.z+=v.z;
-    foot.y=-.99f*InverseLerp(-3.14f,-5.03f,foot.z);
+    foot.y=-.99f*InverseLerp(-3.14f,-5.03f,foot.z);FootSound(Vector3.Distance(foot,before));
  }
  void FlatView(){
     var c=cam.transform;
@@ -374,7 +411,7 @@ public partial class Director {
     PhonePose();FlatHands();
  }
  void FlatHud(){
-    if(houseTime<6){
+    if(houseTime<6&&!phoning&&inspect<0){
         Box(44,49,338,68,ink);Box(44,49,3,68,gold);
         Text(63,55,313,26,"THE LAST DELIVERY     /     05 : 09",15,gold);
         Text(63,80,311,30,"Above the garage     •     El Marsa",17,paper);
@@ -387,10 +424,12 @@ public partial class Director {
     }
     if(messageLeft>0)MessageBox(message,phoning?79:554);
     string h=phoning?"↑ ↓   Browse      ENTER   OK      BACKSPACE   Back      L   Size      P   Stow":
+        inspect==7?"LEFT / RIGHT    Tune    "+(91+1.3f*dial).ToString("F1")+" MHz       /       ESC    Back":
+        inspect==8?"Workshop keys     /     A freight tag is missing.        E    Put down":
         inspect==6?"E    Start a new mission     /     ESC    Stay upstairs":
         inspect==4?"E    Change channel     /     ESC    Back":
         inspect>=0?"E    Put down     /     ESC    Back":
-        foot.z< -3?"Go down to the workshop door   /   E    Leave":"WASD    Walk     E    Inspect     P    Phone     ESC    Menu         /         Leave via the stairs";
+        foot.z< -3?"Workshop door     /     E    Leave":"WASD    Walk     E    Inspect     P    Phone     ESC    Menu         /         Leave via the stairs";
     Box(267,650,746,37,ink);Text(267,650,746,37,h,15,paper,true);
  }
 }

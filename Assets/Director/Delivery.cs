@@ -6,7 +6,7 @@ using static UnityEngine.Mathf;
 namespace Harameya.Film {
 public partial class Director {
  // Lives alongside the checkpoint. Pending requests never survive a restore.
- [Flags] enum Lead { Slip=1, Board=2, Tape=4, Witness=8, Called=16, Confirmed=32, Log=64, Text=128, Answered=256, Missed=512, Alarmed=1024, Queued=2048, Relay=4096 }
+ [Flags] enum Lead { Slip=1, Board=2, Tape=4, Witness=8, Called=16, Confirmed=32, Log=64, Text=128, Answered=256, Missed=512, Alarmed=1024, Queued=2048, Relay=4096, Booked=8192, Tuned=16384 }
  Lead lead;
  string DeliveryKey=>saveKey+".Delivery.v1";
  bool Has(Lead f)=>(lead&f)==f;

@@ -44,7 +44,7 @@ public partial class Director {
  }
  void BuildPhone(){
     phone=Node(cam.transform,"Nile / 4");
-    gripL=Node(phone,"PhoneGripL",new(-.038f,-.069f,.008f));gripR=Node(phone,"PhoneGripR",new(.053f,-.071f,.013f));
+    gripL=Node(phone,"PhoneGripL",new(-.04f,-.058f,.002f));gripR=Node(phone,"PhoneGripR",new(.047f,-.059f,.002f));
     if(!flat){Register("PhoneGripL",gripL);Register("PhoneGripR",gripR);}
     const string rubber="242C30",cover="536669",bone="D0CBB3";
     Transform Piece(string c,float x,float y,float z,float w,float h,float d,string shape="Cube",int k=8)
@@ -119,7 +119,7 @@ public partial class Director {
     if(slide<=0&&!phoning){phone.gameObject.SetActive(false);return;}
     float t=SmoothStep(0,1,slide),wave=motion*Sin(Time.time*3);
     float depth=(big?.126f:.153f)/Tan(cam.fieldOfView*.5f*Deg2Rad);
-    phone.localPosition=new Vector3(.031f+wave*.0014f+(buttonAge>0?.0009f*Sin(Time.time*137):0),-.014f-(1-t)*.236f+wave*.0014f,depth);
+    phone.localPosition=new Vector3(.055f+wave*.0014f+(buttonAge>0?.0009f*Sin(Time.time*137):0),-.012f-(1-t)*.236f+wave*.0014f,depth);
     phone.localRotation=Quaternion.Euler(9+32*(1-t),7,3+wave*.48f);
     for(int i=0;i<keyCaps.Count;i++){
         var k=keyCaps[i];var pos=k.localPosition;pos.z=(i==14?-.016f:-.015f)+(pressed==i&&buttonAge>0?.002f:0);k.localPosition=pos;
@@ -140,11 +140,12 @@ public partial class Director {
         if(holdOff<=0&&!Input.GetMouseButton(0)&&!Input.GetMouseButton(1)&&!Input.GetKey(KeyCode.E)&&!Input.GetKey(KeyCode.F)&&!Input.GetKey(KeyCode.Q)&&!Input.GetKey(KeyCode.Space)&&!Input.GetKey(KeyCode.Return))RestoreInput();
         return false;
     }
-    if(!phoning){if(key(KeyCode.P))Raise();return false;}
+    if(!phoning){if(key(KeyCode.P)||(!review&&Pad.current?.rightStickButton.wasPressedThisFrame==true))Raise();return false;}
     if(!flat&&(action.Seated||action.Health<healthAtRaise||warning>0||key(KeyCode.E)||key(KeyCode.F)||key(KeyCode.Q)||key(KeyCode.G)||key(KeyCode.Space)||key(KeyCode.Mouse0)||key(KeyCode.Mouse1))){Stow(true);return true;}
-    if(cancel||key(KeyCode.P)){Stow();return true;}
+    if(cancel||key(KeyCode.P)||(!review&&Pad.current?.rightStickButton.wasPressedThisFrame==true)){Stow();return true;}
     float dt=Time.deltaTime;buttonAge-=dt;
     if(page==Page.Game&&(pulse-=dt)<=0){pointsWon=0;NextTile();}
+    if(ringLeft>0&&page==Page.Home){page=Page.Incoming;LCD();}
     if(page==Page.Incoming&&ringLeft<=0){page=Page.Missed;LCD();}
     if(page==Page.Talk){
         float prev=callTime;callTime+=dt;
@@ -169,10 +170,10 @@ public partial class Director {
     answered=caller!=2;
     if(caller==3){Say(8);Mark(Lead.Log);}
     if(caller==1){
-        if(flat){Mark(Lead.Called);Say(6);}
+        if(flat){Mark(Lead.Called|Lead.Booked);Say(6);}
         else CallRide();
     }
-    if(caller==0){Say(13);Mark(Lead.Answered);}
+    if(caller==0){Say(13);ringLeft=0;Mark(Lead.Answered);}
     LCD();
  }
  void PressPhone(int key){
@@ -196,7 +197,7 @@ public partial class Director {
             caller=page==Page.Contacts?choice:0;
             if(page==Page.Incoming){ringLeft=0;Mark(Lead.Answered);}
             callTime=0;answered=false;page=Page.Talk;break;
-          case Page.Read:if(choice==0){Mark(Lead.Text);page=Page.Sent;}break;
+          case Page.Read:if(choice==0){Mark(Lead.Text);page=Page.Sent;}else{choice=0;page=Page.Home;}break;
           default:page=Page.Home;choice=0;break;
         }
     }
@@ -248,10 +249,10 @@ public partial class Director {
             if(id==9)Note("Office 417","Did Seif mention","the empty van?");
             else if(id==16)Note("Office 417","Gomaa's call","was logged.");
             else Note("Office 417","Who was with","Seif at 23:17?");
-        }else Note("Office 417",Has(Lead.Log)?"Caller: Seif":"Log locked",Has(Lead.Witness)?"Rear gate":"Ext. 417");break;
+        }else Note("Office 417",Has(Lead.Log)?"Caller: Seif":"Log locked",(Has(Lead.Witness)||Has(Lead.Tuned))?"Rear gate":"Ext. 417");break;
       case Page.Sent:Note("Sent",Has(Lead.Text)?"To Gomaa":"No messages",Has(Lead.Text)?"On my way":"");break;
       case Page.Missed:Note("Missed calls",Has(Lead.Missed)?"Seif   05:17":"None");left=Has(Lead.Missed)?"Call":"Back";break;
-      case Page.Photo:if(!photo.gameObject.activeSelf)Note("No evidence","Check the desk.");break;
+      case Page.Photo:if(!photo.gameObject.activeSelf)Note("No evidence","Check the desk.");else Label("VAN 02   23:17",157);break;
       case Page.Game:
         for(int j=0;j<9;j++){
             int x=22+51*(j%3),y=43+j/3*48;

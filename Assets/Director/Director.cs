@@ -42,6 +42,9 @@ public partial class Director : MonoBehaviour {
  bool seekEnd;
  bool busy,failed,exited,handoff,firstFrame;
  bool review=false;
+#if FERRY_QA
+ bool forceFault;
+#endif
  string loadNote="";float loaded;
  float timer,elapsed,skip,warning,noticeAge,fade;
  string notice="";
@@ -123,6 +126,7 @@ public partial class Director : MonoBehaviour {
     FilmLink.Reset();FilmLink.View=cam;FilmLink.Signal+=OnSignal;
     hint=0;bearing=0;seekEnd=false;failed=exited=handoff=false;elapsed=timer=skip=warning=noticeAge=fade=0;panel=row=0;
 
+    bool requestedWorld=!home;
     if(!home){
         world=Node(null,"01 / The Last Ferry");
         if(rehearsal){
@@ -137,6 +141,9 @@ public partial class Director : MonoBehaviour {
                 var request=Resources.LoadAsync<GameObject>("Film/"+name);
                 yield return request;
                 loaded+=.30f;
+#if FERRY_QA
+                if(forceFault){home=true;break;}
+#endif
                 if(!request.asset){Debug.LogError("Missing Film/"+name);home=true;break;}
                 Instantiate((GameObject)request.asset,world);
             }
@@ -158,6 +165,7 @@ public partial class Director : MonoBehaviour {
         if(FindObjectsByType<Camera>().Length!=1||FindObjectsByType<AudioListener>().Length!=1){Debug.LogError("Expected one camera and listener");home=true;}
     }
     if(home){
+        if(requestedWorld)crewError="LOAD INTERRUPTED   /   CHECKPOINT KEPT";
         if(world){world.gameObject.SetActive(false);Destroy(world.gameObject);}
         SetWorldLook(false);menu.gameObject.SetActive(true);rainGlass.SetActive(true);TitleCamera();
         FilmLink.Reset();FilmLink.View=cam;SetStage(Phase.Menu);prepared=false;
@@ -203,7 +211,7 @@ public partial class Director : MonoBehaviour {
  void OnSignal(string key,Vector3 pos){
     if(Stage!=Phase.Play||failed||Paused||busy)return;
     StorySignal(key);switch(key){
-      case "ExitCar":if(!exited){exited=true;hint=8;if(Has(Lead.Board))Say(4);else Speak(8,5);if(Has(Lead.Called)&&!Has(Lead.Confirmed))CallRide();}break;
+      case "ExitCar":if(!exited){exited=true;hint=8;if(Has(Lead.Board))Say(4);else Speak(8,5);if(Has(Lead.Booked)&&!Has(Lead.Confirmed)){lead&=~Lead.Booked;CallRide();StoreLead();}}break;
       case "Alarm":if(!Alarm){Alarm=true;if(warning<=0)Speak(11,3);}break;
       case "CaseTaken":if(!CaseTaken){CaseTaken=true;if(warning<=0)Speak(10,4);Toast("PAYROLL SECURED");}break;
       case "Rescue":if(!Rescued){Rescued=true;Checkpoint();Warning();Toast("HESHAM FREE   /   CHECKPOINT");}break;

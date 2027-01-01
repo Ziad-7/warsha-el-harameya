@@ -28,8 +28,11 @@ namespace Harameya.Film.Editor {
             if(!Resources.Load<Texture2D>("Ferry/"+id))errors.Add("Missing lettering "+id);
         foreach(var id in new[]{"Score","Rain"})if(!Resources.Load<AudioClip>("Ferry/"+id))errors.Add("Missing audio "+id);
         foreach(var id in new[]{"Mirror","Print","Glass","Apartment"})if(!Resources.Load<Shader>("Ferry/"+id))errors.Add("Missing shader "+id);
+        foreach(var id in Enumerable.Range(0,12).Select(i=>"Key"+i))
+            if(!Resources.Load<Texture2D>("Ferry/"+id))errors.Add("Missing keypad "+id);
         foreach(var id in new[]{"Delivery","Glyphs"})
             if(!Resources.Load<TextAsset>("Ferry/"+id))errors.Add("Missing data "+id);
+        if(Resources.Load<TextAsset>("Ferry/Glyphs")?.bytes.Length!=320*168)errors.Add("Invalid handset atlas");
         foreach(var id in new[]{"December","Scarf","Kilim","Docket","GateNote","LoadNote","Tiles","LocalTV0","LocalTV1","LocalTV2"}.Concat(Enumerable.Range(1,16).Select(i=>"Delivery"+i.ToString("00"))))
             if(!Resources.Load<Texture2D>("Ferry/"+id))errors.Add("Missing prop "+id);
         foreach(var key in Director.Modules){

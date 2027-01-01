@@ -79,7 +79,7 @@ public partial class Director {
     if(Stage==Phase.Finale){
         var deck=P("FerryDeck");
         if(t<5)Shot(deck+new Vector3(2.5f-2*U(0,5),1.59f,-4.7f),deck+Vector3.up*1.08f,35);
-        else if(t<7)Shot(P("SeifEyes")+new Vector3(.62f,-.19f,-2.35f),P("SeifEyes")+Vector3.right*.61f-Vector3.up*(CaseTaken?.53f:.42f),44,-1);
+        else if(t<7)Shot(P("SeifEyes")+new Vector3(.62f,-.19f,-2.35f),P("SeifEyes")+Vector3.right*.61f-Vector3.up*(CaseTaken?.408f:.385f),48,-1);
         else if(t<11)Shot(P("HeshamEyes")+new Vector3(.115f,.04f,-.79f+.124f*U(7,11)),P("HeshamEyes")-Vector3.up*.046f,39);
         else if(t<11.96f)Shot(P("GomaaEyes")+new Vector3(-.16f,.04f,-.58f),P("GomaaEyes"),36);
         else {

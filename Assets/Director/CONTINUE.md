@@ -1,3 +1,67 @@
+# Phase 3 | Director | The Last Delivery
+
+Use the build from **01-Director-Phase3**. The older integrated executable still plays Phase 2. Open `Builds/Warsha El Harameya/Warsha El Harameya.exe` or play `Assets/Director/LastFerry.unity` in Unity 6000.7.1f1. Keep the executable with its data and runtime folders. All changes stay in the Director module. Leave FilmLink and the other four units on their own branches.
+
+## First two minutes
+
+1. Pick Safehouse. The room above the garage is eight minutes before the crossing in the story. Explore at your own pace. The desk sits under a green lamp. Aim with the mouse, walk with WASD and press E close to what you want to inspect. E puts most things down. Escape leaves an inspection, then returns to the title from the room. Entering the room never deletes a checkpoint.
+2. Read both the weigh slip and the noticeboard. Compare the handwritten list with the empty vehicle. Try the cassette and watch the Arabic or English captions. The desk phone and P both raise the Nile handset. In Contacts, try Freight 417 after finding the slip. A call to Gomaa books a request that goes out after leaving the car. Ignore the phone to keep the approach quiet.
+3. Try the open radio on the shelf opposite the sofa. Turn the dial with the arrow keys. The frequency to look for is 100.1 MHz. Inspect the TV and press E to cycle the bulletins. On returning after a completed run, the first bulletin remembers the payroll. The second inbox message remembers the last choice.
+4. Walk through the opening beside the key tin. Use the wall switch when the light times out. Walk down the stairs and use the workshop door twice to confirm a fresh mission. The usual New Game and Continue options remain on the main menu. Hold Space to skip the intro and press E to leave the passenger seat.
+5. Use P on foot or click the right stick. Up and down select, Enter confirms, Backspace backs out, P or Escape stows. Number keys 1–9 select visible lists by number or play Night Shift. Match the dark tile before the next cycle. L changes viewing size. Reply to Gomaa through Inbox. No real phone calls are made. Walking and looking remain available while time runs. The street map on M, warning, damage, focus loss, vehicle transitions and conflicting actions take priority. The smaller handset mode leaves more of the street visible.
+
+## Narrative, camera and sound
+
+The story uses `Lead` flags under `LastFerry.1.checkpoint.Delivery.v1` plus a last-ending key. New Game clears active clues on successful load. A successful safehouse launch carries inspected evidence. Continue restores only its checkpoint. Alarm and evidence persist independently. A pending pickup never replays after a restore. Only an outstanding CallPickup can receive PickupReady. Requests expire after 24 seconds. The phone still works with nobody listening. The legacy market position supplies an optional text if MarketLife is absent. A missing witness never gates rescue. The finale always clears active flags. Independent QA keys live under LastFerry.QA.Director3 and are never read as the user's campaign.
+
+Shaped Egyptian Arabic cards and the LCD atlas use `Press.py`, the existing local Windows type workflow with Pillow, arabic-reshaper and python-bidi. All designed print assets and mechanical sounds for this unit are original. No font binaries ship. English, Arabic, speaker, direction and cue timing are in `Resources/Ferry/Delivery.txt`. Keep tabs when editing. Rerun `python Assets/Director/Press.py` to rebuild the surface graphics. The photos on the desk are existing game frames. The shader uses fixed pools of light in the apartment coordinates, with contact under the workbench and furniture. The phone uses a CPU-drawn, event-updated 320 × 224 screen on a quad. The sole camera is never reparented. The room borrows only Cast’s existing first-person arm component. No story actor root is loaded there.
+
+The room uses spatial mono fan, compressor, street motor, cassette, radio, keypad, shoe and handset sources. The desk and balcony lines are timed subtitles with practical sounds, with no new recorded speech. Use the atmosphere control for physical sound levels. Existing authored music, rain, Cast’s timed glass strikes and attribution in CREDITS.md stay intact. The rehearsal fallback now uses the same three times. The camera reframes Seif’s wrist, the mirror and both ferry takes. Test these again with Claude’s new poses.
+
+## Interfaces to test after merging
+
+- Director listens for MarketMet, MarketGateOpen, MarketDistracted and PickupReady. Action alone dispatches vehicles, handles pursuit and moves the gate. Send CallPickup at the player's location and check the real arrival on either route. Make sure the marker is usable before acknowledging it. Check the call from behind the bakery, an occupied bay and a request that expires. The simulator used for proof only acknowledged a staged event.
+- PhoneGripL and PhoneGripR exist before HandsetOpen. HandsetClosed releases the current tool. The baseline fallback filters competing Action inputs, masks item renderers and positions the two existing wrist targets. Verify with Action's real tool stow and Cast hand solver, then remove redundant fallback work in integration if appropriate. Test with the case, headlights, map, vault and weapon changes. The optional Film/Peers/Gomaa and Film/Peers/Seif stay within the apartment.
+- The optional Resources key Film/CrewSession enables Crew only on a clean title. Public OpenCrew(Camera) receives the existing view. The session must release its resources and destroy its root. The Director then resets FilmLink and restores the title, cursor, listener and audio. Check this with a real disconnect after merging NetworkUnit. These local checks used a disposable receiver. No network or microphone is required for solo.
+
+## Verification and integration
+
+Use the following commands in the worktree root. Build one editor project at a time. This export also produces the release player.
+
+```powershell
+& X:/Unity/CLI/bin/unity.exe run "$PWD" -e X:/Unity/Editors/6000.7.1f1/Editor/Unity.exe --log-file "$PWD/Logs/DirectorCheck.log" --no-tail -- -executeMethod Harameya.Film.Editor.FerryBuild.ReviewAndRelease -buildTarget Win64 -nographics
+```
+
+The QA flags only work in the Review build with -ferryCheck. Run in a new evidence directory, one player at a time. A visible D3D11 swapchain is needed for screenshots. Use -kit -trip -driveWalk -meter -survey -prints for the regression pass. Add -fault for an interrupted resource load and -handset for simulated handset, damage, focus and callback checks on the isolated Director build. A -saveCheck -handset run must precede a -continueCheck -handset run. Use -low for reduced settings and -rolling for a movement sequence. The optional local -flat and -flatFilm walkthroughs use the ignored Assets/LocalTest driver on the development machine. They do not ship. Checkpoints, timed skips, driving and map samples use controlled input. Ferry tests stage positions. They do not establish continuous stealth or path clearance.
+
+After District merges, this one PowerShell command exports a new aerial from the actual scene into its own fresh directory. Review it before replacing the existing PNG in Resources/Ferry and keep its .meta.
+
+```powershell
+& { $exe = "$PWD/Builds/Review/Ferry.exe"; $dir = (New-Item -Type Directory -Path ("Logs/Atlas-" + [guid]::NewGuid())).FullName; Push-Location $dir; try { & $exe -ferryCheck -atlas -force-d3d11 -screen-fullscreen 0 -screen-width 1280 -screen-height 720 -logFile "$dir/atlas.log" | Out-Null } finally { Pop-Location } }
+```
+
+Only refresh Contact16, Contact33 and Contact36 in Resources/Ferry from normal Review captures once the new district and characters are actually present. Preserve GUIDs. Rebuild, verify the crossing and river at both zoom levels and test the optional room actors, on-foot equipment, witness, crew session, checkpoints, regular-speed drive and both ferry endings on the merged content.
+
+### Director verification on this branch
+
+The two full Windows QA passes recorded 238 passing assertions at 720p and 229 at 1080p including repeated map checks. The 720p run forced an interrupted load and countdown expiry. The 1080p run used reduced settings, large English captions and a walking capture. The skip tests at 2, 28 and 52 seconds met tolerance. The sampled handoff logged 0 m, 0° and 65° FOV. The later apartment and relaunch runs verified the staged pickup response and continued story flags. Video and logs stay outside Git in Logs/Phase3.
+
+Measured on a Ryzen 5 3600, NVIDIA GTX 1660 SUPER, 5966 MB reported graphics memory, driver 32.0.16.2101, Windows D3D11, 60 fps cap. Each station sampled 90 frames after 12 settle frames. The 1080p survey was recorded during the visual review, before the final room and settings adjustments. The 720p survey used the final Review build. Median frame time was 16.67 ms in each sample. The scene samples do not include initial loading or a complete mission. CPU and GPU breakdowns and per-frame GC allocations were unavailable on this player.
+
+| Location | 720p p95 / max ms | 1080p p95 / max ms | 720p / 1080p Unity allocated MB | 720p / 1080p draw calls |
+|---|---|---|---|---|
+| Crossing | 17.07 / 18.26 | 17.07 / 17.15 | 416 / 422 | 7847 / 7849 |
+| Market | 17.10 / 17.18 | 17.10 / 17.16 | 419 / 426 | 3513 / 3513 |
+| Mill | 17.12 / 17.18 | 17.13 / 17.17 | 419 / 426 | 3012 / 3011 |
+| Ferry | 17.11 / 17.39 | 17.04 / 17.14 | 419 / 426 | 237 / 237 |
+| Customs | 17.14 / 17.28 | 17.09 / 17.23 | 420 / 428 | 2098 / 2580 |
+
+Sampled listener output in dBFS, peak / RMS. The deck reached −16.3 / −34.7, balcony −22.8 / −37.2, stairs −16.7 / −35.6, handset section −17.6 / −41.1, and recognition at 40–45 seconds −18.1 / −31.4. These are scene mixes. The captured 77-second rehearsal was a separate fixed-step sequence. Hearing the route unaided, physical controller feel and natural crowd timing still need a human playthrough on the combined game.
+
+The local test record in Logs/Phase3/Review.html links the comparisons. Initial review found the mirror and deck framing tight, a caption over the blue handwriting, a missing tile plate and an unmoving call clock in the scripted apartment path. Repeat captures check the revised composition, tile material, arm targets, active handset, both aftermaths and the stair light. The first hidden-window run produced black frames. All measurements and picture checks above use rendered game windows.
+
+---
+
 # The Last Ferry | Integrated Windows build
 
 Use `Builds/Warsha El Harameya/Warsha El Harameya.exe` in the 01-Director worktree. Keep its data and runtime folders together. In Unity 6000.7.1f1 open `Assets/Director/LastFerry.unity`. The rehearsal executable and Assets/LocalTest scene are older stand-in tests.
