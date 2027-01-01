@@ -92,6 +92,7 @@ namespace Harameya.Gameplay.Impound
             SetupCamera(options.ExternalCamera);
             currentLighting = options.Lighting;
             BuildImpoundYard();
+            InitYardAudio();
             SetupPlayerAndPartner();
             SpawnYardPeople();
             Physics.SyncTransforms();
@@ -351,6 +352,7 @@ namespace Harameya.Gameplay.Impound
             UpdateCameraTransform();
             UpdateStaffAI();
             AnimateYardProps();
+            UpdateTaxiEngineAudio();
             CheckExitZones();
         }
 
@@ -370,8 +372,20 @@ namespace Harameya.Gameplay.Impound
                 verticalVel -= 16f * dt;
                 playerBody.height = Mathf.MoveTowards(playerBody.height, crouched ? 1.15f : 1.76f, dt * 5f);
                 playerBody.center = up * (playerBody.height * .5f);
+                Vector3 before = playerRoot.position;
                 playerBody.Move((worldVel + up * verticalVel) * dt);
                 playerPos = playerRoot.position;
+                float moved = ProjectOnPlane(playerPos - before, up).magnitude;
+                if (playerBody.isGrounded && moved > .001f)
+                {
+                    footstepAccum += moved;
+                    float strideLen = crouched ? 1.25f : sprint ? 2.1f : 1.65f;
+                    if (footstepAccum >= strideLen)
+                    {
+                        footstepAccum = 0f;
+                        PlayYardSfx(YardSound.Step, playerPos, crouched ? .12f : sprint ? .36f : .22f);
+                    }
+                }
             }
             else
             {
@@ -456,6 +470,7 @@ namespace Harameya.Gameplay.Impound
                 {
                     mainGateOpen = true;
                     AddSuspicion(18f, GateSwitchPos);
+                    PlayYardSfx(YardSound.GateMotor, MainGatePos, .62f);
                     ShowCaption("البوابة الرئيسية بتتفتح ببطء!", "Main Rolling Gate motor engages—sliding open!");
                 }
                 return;
@@ -476,6 +491,7 @@ namespace Harameya.Gameplay.Impound
                     hasWrench = true;
                     mechanicJobStage = 2;
                     if (wrenchObj) wrenchObj.gameObject.SetActive(false);
+                    PlayYardSfx(YardSound.WrenchClank, WrenchPos, .44f);
                     ShowCaption("أخدت مفتاح ١٤ — روح اربط السير عند العربية فوق الحفرة.", "Picked up 14mm wrench—tighten the belt on the pit car.");
                 }
                 return;
@@ -496,6 +512,7 @@ namespace Harameya.Gameplay.Impound
                     if (interact)
                     {
                         rearGateOpen = true;
+                        PlayYardSfx(YardSound.RearLatch, RearGatePos, .45f);
                         ShowCaption("باب الممر الخلفي اتفتح بهدوء.", "Rear service alley gate unlatched quietly.");
                     }
                 }
@@ -547,18 +564,21 @@ namespace Harameya.Gameplay.Impound
         public void InspectLedger()
         {
             AddEvidence(ImpoundEvidenceFlags.IntakeLedgerRead);
+            PlayYardSfx(YardSound.PaperRustle, LedgerPos, .36f);
             ShowCaption("دفتر الحجز: ٣ تاكسيات دخلوا الفجر — اضغط TAB لمقارنة النمر واللون.", "Intake Ledger logged—press [TAB] anytime to compare the 3 dawn taxis on your Evidence Board.");
         }
 
         public void InspectTowPhoto()
         {
             AddEvidence(ImpoundEvidenceFlags.TowPhotoInspected);
+            PlayYardSfx(YardSound.PaperRustle, TowPhotoPos, .36f);
             ShowCaption($"صورة الونش بتوضح علامة مميزة: {activeCase.TowPhotoVisualClue}", $"Tow Photograph logged: {activeCase.TowPhotoVisualClue} (Press [TAB] to compare).");
         }
 
         public void InspectMechanicNote()
         {
             AddEvidence(ImpoundEvidenceFlags.MechanicNoteRead);
+            PlayYardSfx(YardSound.PaperRustle, MechanicNotePos, .36f);
             ShowCaption(activeCase.MechanicClueArabic, "Mechanic's Note: " + activeCase.MechanicClueEnglish);
         }
 
@@ -567,6 +587,7 @@ namespace Harameya.Gameplay.Impound
             if (mechanicJobStage == 2)
             {
                 mechanicJobStage = 3;
+                PlayYardSfx(YardSound.WrenchClank, PitCarPos, .52f);
                 ShowCaption("المسمار اتربط.. دور الموتور عشان تتأكد!", "Alternator belt tightened—crank the starter to verify!");
             }
             else if (mechanicJobStage == 3)
@@ -596,6 +617,7 @@ namespace Harameya.Gameplay.Impound
             if (bc.Data.IsTarget && spot == activeCase.TargetCompartment)
             {
                 AddEvidence(ImpoundEvidenceFlags.TapeRecovered);
+                PlayYardSfx(YardSound.TapeFound, bc.SpotWorld[si], .58f);
                 ShowCaption($"لقيت الشريط المخبي (قضية {activeCase.CaseCode})! تقدر تخرج بهدوء أو ترجع العربية أو تاخد الاتنين.",
                             $"Case {activeCase.CaseCode} cassette recovered! Slip out Rear Alley, return car to Abu Kareem, or drive it out [F]!");
                 return true;
@@ -605,6 +627,7 @@ namespace Harameya.Gameplay.Impound
             wrongGuesses++;
             if (!bc.Data.IsTarget) bc.Data.Jammed[si] = true;
             AddSuspicion(26f, bc.SpotWorld[si]);
+            PlayYardSfx(YardSound.WrongBuzz, bc.SpotWorld[si], .54f);
             ShowCaption(bc.Data.IsTarget
                 ? $"العربية صح (رقم {ImpoundArabic.ToArabicDigits(bc.Data.ChalkNumber)}) بس المكان ده فاضي — شوف ورقة الأسطى رجب!"
                 : $"تخمين غلط! العربية رقم {ImpoundArabic.ToArabicDigits(bc.Data.ChalkNumber)} مش التاكسي المطلوب — عم حسنين سمع الصوت!",
@@ -750,6 +773,7 @@ namespace Harameya.Gameplay.Impound
             running = false;
             CloseDialogue();
             evidenceBoardOpen = false;
+            DisposeYardAudio();
             if (!keepWorld) ClearYardGeometry();
             if (!keepOwnedCamera && ownedCam) { DestroyImmediate(ownedCam.gameObject); ownedCam = null; }
         }

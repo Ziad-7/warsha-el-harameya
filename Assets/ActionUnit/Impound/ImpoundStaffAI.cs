@@ -12,11 +12,12 @@ namespace Harameya.Gameplay.Impound
         {
             public NpcRole Role;
             public string NameAr, NameEn;
-            public Transform Root;
+            public Transform Root, LegL, LegR, ArmL, ArmR, HeldProp;
+            public Animator CastAnim;
             public Vector3[] Waypoints;
             public float[] Durations;
             public int WaypointIdx;
-            public float DwellTimer, AlertTimer;
+            public float DwellTimer, AlertTimer, WalkPhase;
             public bool Distracted, Investigating;
             public Vector3 InvestigatePos;
             public int TalkCount;
@@ -84,31 +85,85 @@ namespace Harameya.Gameplay.Impound
 
         YardNpc CreateNpc(NpcRole role, string nameAr, string nameEn, Color shirt, Color trousers, Color skin, bool hasCap, Vector3[] waypoints, float[] durations)
         {
+            // Optional 05-Cast Film/People/* integration when merged; falls back cleanly to articulated 2006 figure!
+            string castArchetype = role switch
+            {
+                NpcRole.Mechanic => "Film/People/Mechanic",
+                NpcRole.Owner => "Film/People/Driver",
+                NpcRole.Clerk => "Film/People/Dispatcher",
+                _ => "Film/People/Resident"
+            };
+            var castPrefab = Resources.Load<GameObject>(castArchetype);
+            if (castPrefab)
+            {
+                var inst = Instantiate(castPrefab, waypoints[0], Quaternion.identity, yardRoot).transform;
+                inst.name = "NPC_" + role;
+                foreach (var c in inst.GetComponentsInChildren<Camera>(true)) DestroyImmediate(c);
+                foreach (var al in inst.GetComponentsInChildren<AudioListener>(true)) DestroyImmediate(al);
+                if (!inst.GetComponentInChildren<Collider>())
+                {
+                    var cc = inst.gameObject.AddComponent<CapsuleCollider>();
+                    cc.center = up * .9f; cc.height = 1.8f; cc.radius = .34f;
+                }
+                var anim = inst.GetComponentInChildren<Animator>();
+                return new YardNpc
+                {
+                    Role = role, NameAr = nameAr, NameEn = nameEn, Root = inst,
+                    CastAnim = anim && anim.runtimeAnimatorController ? anim : null,
+                    Waypoints = waypoints, Durations = durations, DwellTimer = durations[0]
+                };
+            }
+
             var root = new GameObject("NPC_" + role).transform;
             root.SetParent(yardRoot, false);
             root.position = waypoints[0];
 
-            // Build readable late-2000s articulated figure (self-contained, works offline without Cast!)
+            // Articulated late-2000s figure with swinging limbs, belt, collar & role-specific held hand prop!
             var mShirt = Mat("NpcShirt_" + role, shirt, .02f, .18f);
             var mPants = Mat("NpcPants_" + role, trousers, .02f, .16f);
             var mSkin = Mat("NpcSkin_" + role, skin, .02f, .24f);
             var mHair = Mat("NpcHair_" + role, new(.12f, .10f, .09f), .04f, .20f);
             var mCap = Mat("NpcCap_" + role, new(.14f, .20f, .28f), .06f, .25f);
+            var mShoe = Mat("NpcShoe", new(.10f, .09f, .09f), .10f, .25f);
 
-            Box(root, "LegL", new(-.11f, .44f, 0), new(.17f, .88f, .19f), mPants, false);
-            Box(root, "LegR", new(.11f, .44f, 0), new(.17f, .88f, .19f), mPants, false);
-            Box(root, "Torso", new(0, 1.15f, 0), new(.44f, .58f, .24f), mShirt, false);
-            Box(root, "ArmL", new(-.29f, 1.12f, 0), new(.13f, .54f, .14f), mShirt, false);
-            Box(root, "ArmR", new(.29f, 1.12f, 0), new(.13f, .54f, .14f), mShirt, false);
-            Box(root, "Head", new(0, 1.58f, 0), new(.22f, .25f, .23f), mSkin, false);
+            Transform Pivot(string n, Vector3 at) { var p = new GameObject(n).transform; p.SetParent(root, false); p.localPosition = at; return p; }
+            var legL = Pivot("LegLPivot", new(-.11f, .86f, 0));
+            Box(legL, "LegL", new(0, -.42f, 0), new(.16f, .80f, .18f), mPants, false);
+            Box(legL, "ShoeL", new(0, -.82f, .04f), new(.17f, .10f, .25f), mShoe, false);
+            var legR = Pivot("LegRPivot", new(.11f, .86f, 0));
+            Box(legR, "LegR", new(0, -.42f, 0), new(.16f, .80f, .18f), mPants, false);
+            Box(legR, "ShoeR", new(0, -.82f, .04f), new(.17f, .10f, .25f), mShoe, false);
+
+            Box(root, "Torso", new(0, 1.16f, 0), new(.44f, .58f, .24f), mShirt, false);
+            Box(root, "Belt", new(0, .88f, 0), new(.45f, .06f, .25f), mShoe, false);
+            var armL = Pivot("ArmLPivot", new(-.28f, 1.38f, 0));
+            Box(armL, "ArmL", new(0, -.25f, 0), new(.12f, .50f, .13f), mShirt, false);
+            Box(armL, "HandL", new(0, -.52f, 0), new(.10f, .11f, .10f), mSkin, false);
+            var armR = Pivot("ArmRPivot", new(.28f, 1.38f, 0));
+            Box(armR, "ArmR", new(0, -.25f, 0), new(.12f, .50f, .13f), mShirt, false);
+            Box(armR, "HandR", new(0, -.52f, 0), new(.10f, .11f, .10f), mSkin, false);
+
+            // Role-specific held props so each character is instantly readable at 25 m!
+            Transform held = null;
+            if (role == NpcRole.Clerk)
+                held = Box(armR, "ClerkClipboard", new(0, -.54f, .12f), new(.22f, .03f, .28f), Mat("ClipWood", new(.52f, .34f, .18f)), false, new(35f, 0, 0));
+            else if (role == NpcRole.Mechanic)
+                held = Box(armR, "RagabWrench", new(0, -.56f, .10f), new(.05f, .05f, .34f), Mat("WrenchSteel", new(.46f, .48f, .50f), .65f, .45f), false);
+            else if (role == NpcRole.Watchman)
+                held = Cyl(armR, "WatchmanTorch", new(0, -.55f, .12f), new(.055f, .14f, .055f), Mat("GuardTorch", new(.16f, .20f, .16f), .45f, .4f), new(82f, 0, 0));
+            else if (role == NpcRole.Owner)
+                held = Box(armR, "OwnerKeys", new(0, -.55f, .06f), new(.08f, .12f, .03f), Mat("KeyBrass", new(.88f, .66f, .20f), .75f, .55f), false);
+
+            Box(root, "Neck", new(0, 1.47f, 0), new(.11f, .10f, .11f), mSkin, false);
+            Box(root, "Head", new(0, 1.60f, 0), new(.22f, .24f, .23f), mSkin, false);
             if (hasCap)
             {
-                Box(root, "CapCrown", new(0, 1.72f, 0), new(.24f, .09f, .25f), mCap, false);
-                Box(root, "CapBrim", new(0, 1.69f, .14f), new(.22f, .03f, .12f), mCap, false);
+                Box(root, "CapCrown", new(0, 1.73f, 0), new(.24f, .09f, .25f), mCap, false);
+                Box(root, "CapBrim", new(0, 1.70f, .14f), new(.22f, .03f, .12f), mCap, false);
             }
             else
             {
-                Box(root, "Hair", new(0, 1.71f, -.02f), new(.23f, .08f, .24f), mHair, false);
+                Box(root, "Hair", new(0, 1.72f, -.02f), new(.23f, .08f, .24f), mHair, false);
             }
             var col = root.gameObject.AddComponent<CapsuleCollider>();
             col.center = up * .9f;
@@ -118,6 +173,7 @@ namespace Harameya.Gameplay.Impound
             return new YardNpc
             {
                 Role = role, NameAr = nameAr, NameEn = nameEn, Root = root,
+                LegL = legL, LegR = legR, ArmL = armL, ArmR = armR, HeldProp = held,
                 Waypoints = waypoints, Durations = durations, DwellTimer = durations[0]
             };
         }
@@ -163,10 +219,12 @@ namespace Harameya.Gameplay.Impound
                 }
 
                 float dist = ProjectOnPlane(goal - npc.Root.position, up).magnitude;
+                float movedSpeed = 0f;
                 if (dist > .45f)
                 {
                     Vector3 dir = (goal - npc.Root.position).normalized;
                     float spd = npc.Investigating ? 2.6f : 1.45f;
+                    movedSpeed = spd;
                     npc.Root.position = MoveTowards(npc.Root.position, goal, spd * dt);
                     Vector3 flat = ProjectOnPlane(dir, up);
                     if (flat.sqrMagnitude > .01f)
@@ -187,6 +245,23 @@ namespace Harameya.Gameplay.Impound
                         npc.WaypointIdx = (npc.WaypointIdx + 1) % npc.Waypoints.Length;
                         npc.DwellTimer = npc.Durations[npc.WaypointIdx];
                     }
+                }
+
+                // Animate walking limbs OR Cast Animator cleanly!
+                if (npc.CastAnim)
+                {
+                    npc.CastAnim.SetFloat("Speed", movedSpeed);
+                    npc.CastAnim.SetBool("Alert", npc.Investigating);
+                }
+                else if (npc.LegL && npc.LegR && npc.ArmL && npc.ArmR)
+                {
+                    if (movedSpeed > .1f) npc.WalkPhase += dt * movedSpeed * 4.4f;
+                    else npc.WalkPhase = Mathf.MoveTowards(npc.WalkPhase, 0f, dt * 6f);
+                    float swing = movedSpeed > .1f ? Mathf.Sin(npc.WalkPhase) * 28f : 0f;
+                    npc.LegL.localRotation = Quaternion.Euler(swing, 0, 0);
+                    npc.LegR.localRotation = Quaternion.Euler(-swing, 0, 0);
+                    npc.ArmL.localRotation = Quaternion.Euler(-swing * .7f, 0, 0);
+                    npc.ArmR.localRotation = Quaternion.Euler(npc.HeldProp ? -18f + swing * .3f : swing * .7f, 0, 0);
                 }
 
                 // Watchman / Clerk sightline detection when player tampers with cars or office without permission!
@@ -409,6 +484,7 @@ namespace Harameya.Gameplay.Impound
         {
             watchmanDistracted = true;
             watchmanDistractUntil = elapsed + durationSec;
+            PlayYardSfx(YardSound.EngineRev, PitCarPos, .72f);
             ShowCaption("الأسطى رجب بيدور الموتور — عم حسنين رايح الحفرة!", "Ragab revs the pit engine — Watchman Hassanein heads over to check!");
         }
 
