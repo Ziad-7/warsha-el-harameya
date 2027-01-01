@@ -29,6 +29,16 @@ Use FerryBuild.Verify as described below. QA options only work with -ferryCheck 
 - Use -natural -meter for the full opening at normal speed and sampled stereo output levels. Bins 0–11 are five-second slices. Bins 20–22 are seated, outside, and rescued. Bin 30 is the ferry. Samples are windows, not a continuous recording.
 - Use -rushes for a 24 fps frame sequence through the first steps. Do not use fixed capture timing for performance claims.
 
+### Director pass evidence on the development PC
+
+Logs/P2/Director-Review.html compares the original and revised shots. Handoff.mp4 and Opening.mp4 are silent copies of the fixed 24 fps capture. The game has audio. Logs/P2/final.log confirms both Windows exports via FerryBuild.ReviewAndRelease. The release assembly has the map and omits the QA pilot.
+
+The final and retest runs passed 94 and 137 scripted checks at 1280×720 and 1920×1080. The second tested skips at 2, 28 and 52 seconds, then measured a 0 m, 0 degree handoff with a 65 degree lens. The crossing cut waits until 35.37 seconds for the barrier to clear. Look for the wrist before Seif speaks, the 51 second reaction on Ziad, the wider ferry shot and the cassette through Gomaa’s stop. Check the four heading captures with python Logs/P2/check_heading.py retest. The same pixel test passed for final and the 1680×720 natural run.
+
+On the GTX 1660 SUPER, Logs/P2/retest/verify.log sampled 90 frames per site with the 60 fps cap. Median frame interval was 16.67 ms. The 95th percentiles ranged from 17.08 to 17.18 ms across the crossing, market, mill, ferry and customs yard. The maximum observed was 18.08 ms. The draw counter at the crossing read 4479 and allocated memory across sites was 396–397 MB. CPU/GPU timings and per-frame allocations were unavailable. No equivalent timing data for the original build.
+
+The earlier cut3 run covered timeout and retry. The saved and continued runs verified alarm, rescue and payroll across two launches. Logs/P2/natural/verify.log covers the normal-speed handoff and sampled game listener levels. Five-second opening windows peaked at −10.2 dBFS or lower. The loudest sampled gameplay window peaked at −6.3 dBFS. The 11 bilingual cues and recording directions remain in Dialogue.tsv. No new voice recordings.
+
 ### After integration
 
 1. Compare fresh street markers against the mill and market, inspect new footprints at 4x zoom, and check the ferry landing. Capture a new set of contact prints.
