@@ -1,87 +1,99 @@
-# District Unit · El-Marsa (December 2006)
+# District Unit · El-Marsa (December 2006) — Phase 2
 
 ## Deliverable
 - Production prefab: `Assets/DistrictUnit/Resources/Film/District.prefab` (load with `Resources.Load<GameObject>("Film/District")`).
-- Self-contained dependencies: all scripts, shaders, textures, meshes, materials, audio WAVs, and URP Volume profile live exclusively under `Assets/DistrictUnit/`.
-- No external asset packs, no networking, no duplicate gameplay simulation, no extra live `Camera` or `AudioListener`.
+- Branch / worktree: `phase2/district` (`D:\GitHub Repos\03-District-Phase2`), built cleanly on baseline `6b8a347`.
+- Self-contained dependencies: all scripts, shaders, textures, meshes, materials, audio WAVs, and URP `DistrictVolumeProfile.asset` live exclusively under `Assets/DistrictUnit/`.
+- Preserves baseline integration fixes from `6b8a347` (`DistrictAudio.cs` resets `inVehicle = false` on `Phase.Finale` and `CheckpointRestore`; `DistrictDirector.cs` calls `weather.SetInVehicle(false)` on `CheckpointRestore`).
+- No extra live `Camera`, no extra `AudioListener`, no duplicate SSAO/motion blur, no duplicate traffic/NPC simulation.
 
-## Completed Features
-- **El-Marsa District Architecture & Layout (`x -240..240, z -165..165, y=0`)**:
-  - **Opening Boulevard (`z = -115`, 12 m wet asphalt)**: 3–5 story Egyptian ochre/cream apartment blocks, recessed balconies with iron railings, hanging laundry, rooftop water tanks, TV antennas, shopfront shutters, awnings, sodium gooseneck streetlamps, Menatel 2006 payphone booth, sagging utility cables, yellow-and-black painted curbs.
-  - **Railway Crossing (`x = -94`) & Steel Truss Overpass (`x = -56`, 6.2 m clearance)**: Twin tracks, wooden ties, guard booth, animated crossing barrier arms (`20..24s` down, `35..39s` up), green↔red railway signal mast (gentle warning pulse honoring `reducedFlashes`), yellow ENR diesel locomotive & 4 lit passenger/freight wagons crossing `26..34s`, emits `TrainPass` at `26s` and `CrossingClear` at `34s`.
-  - **Route 1 — Nile Textile Mill (`Mill` at `(5, 0, -47)`)**: Red-brick weaving hall with sawtooth corrugated roof & wired glass skylights, wide north/south gates, 8 industrial textile looms with woven fabric bolts, stacked dye barrels, rising steam plumes, enterable lit loading office with manifest, accessible 2nd-level steel catwalk (`y = 3.8 m`) with south & north steel stairs, and crowbar-pryable eastern shortcut gate (`Pry_MillSideGate`).
-  - **Route 2 — Wholesale Produce Market (`Market` at `(-110, 0, 34)`)**: 16 m wide central aisle beneath corrugated sheet-metal canopy on steel columns, wooden produce stalls with striped awnings & colorful crates, wooden handcarts, hanging tungsten bulbs, enterable Market Foreman's Office, metal service stairs up to a `y = 3.8 m` overlook, and crowbar-pryable alley shortcut (`Pry_MarketAlleyDoor`).
-  - **Customs Weigh Station (`Payroll` at `(-20, 0.06, 73)`) & Flashback Freight Office (`(-10, 2, 65)`)**: Drive-over steel weighbridge framed by concrete curb flush on Riverside Road, two-story enterable Freight Office with wooden stairs up to the `y = 2.0 m` flashback room containing wooden desk, cassette recorder prop, December 2006 wall calendar (Dec 14 circled in red), shipping manifest, and warm lamp.
-  - **Bonded Customs Yard (`VanStop` at `(45, 0, 12)`, `VanDoor` at `(42, 0, 12)`)**: Stacked shipping containers, concrete Jersey barriers, floodlight towers casting warm sodium pools, enterable Customs Gatehouse, diesel generator shed, wide vehicle exits west & north to Riverside Road, and guaranteed parked escape vehicles nearby.
-  - **Riverside Corniche (`z = 72`), Docks & Operational Ferry (`Ferry` / `FerryDeck` at `(208, 0, 72)`)**: Both `Quay_Wall` and `Quay_Coping` split cleanly around `z = 66..78` so vehicles drive completely flush from Corniche across the 10 m steel bow ramp onto `FerryDeck`; raised pedestrian gangway, animated mooring ropes, moored Nile feluccas, enterable Ferry Ticket Office, twin red-and-slate funnels silhouetted from `CarStart`, animated Nile river shader (`Harameya/ElMarsaWater`), and far-shore Cairo/minaret parallax skyline.
-  - **Enterable/Sheltered Zones (8)**: `CornerGrocer`, `AutoWorkshop`, `TextileMill`, `MarketArcade` (sheltered exterior), `MarketOffice`, `FreightOffice`, `CustomsGatehouse`, `FerryTicketOffice` — each with a real Unity `AudioReverbZone` (`Hangar` / `Alley` / `Room`).
-  - **Urban Infill, 2006 Street Detail & LODs**: Brick/ochre/cream industrial blocks, tilted rooftop parabolic satellite dishes, split AC compressor boxes under balconies, rusted vertical drainpipes, sidewalk bollards, municipal trash bins, stacked wooden pallets, warm festoon bulb cables across the produce market aisle, and Nile Corniche date palms. **`40` `LODGroup`s** cover vehicles, apartment blocks, and infill warehouses.
-- **20 PBR Surface Texture Sets & 18 Authentic RTL Egyptian Arabic Signboards**:
-  - Generated via `Assets/DistrictUnit/Editor/GenerateTextures.ps1` + `signs.json` (albedo, Sobel normal, metallic/smoothness mask, emissive window masks).
-  - Properly shaped connected Arabic signage with weathering drips/bolts (`شارع المرسى الرئيسي`, `خطر · مزلقان سكة حديد`, `شركة النيل للغزل والنسيج`, `سوق المرسى للجملة`, `الدائرة الجمركية — ساحة الإيداع`, `ميزان البسكول الجمركي`, `مكتب الشحن والتخليص`, `مرسى المعدية النيلية`, `بقالة أبو كريم`, `ورشة الحاج سيد للميكانيكا`, `صيدلية المرسى`, `ميناتل · تليفون عمومي`, `ديسمبر ٢٠٠٦`, `بيان شحن جمركي رقم ٤١٨`, `معدية المرسى ٤`, plus private/taxi/customs 2006 license plates).
-- **5 Detailed Sculpted Vehicle Templates** (inactive, forward `+Z`, ground pivot `y = 0`, zero Rigidbodies, solid watertight chassis + fender flares + flush doors + matte worn hubcaps + interiors/dash/gauges/mirrors/wipers/headlights/brake lights/plates):
-  - `SedanModel` (`1.80 × 1.48 × 4.50 m`), `TaxiModel` (`1.80 × 1.48 × 4.48 m` w/ roof lamp), `VanModel` (`2.00 × 2.45 × 5.40 m` w/ barred hinged `RearDoor` & beacon), `PickupModel` (`1.85 × 1.72 × 4.80 m` w/ wooden bed & tarp), `CoachModel` (`2.25 × 2.75 × 6.80 m` w/ roof rack).
-  - Complete required sockets verified: `SeatFL/FR/RL/RR`, `EyeFL/FR`, `DoorFL/FR/RL/RR`, `WheelFL/FR/RL/RR`, `Steering`, `WiperL/R`, `HeadL/R`, `BrakeL/R`, `RearGlass`, and `RearDoor` (on `VanModel`).
-- **Lighting, Weather & Spatial Audio**:
-  - `ElMarsaSky.shader` (URP procedural overcast predawn-to-dawn skybox) and `ElMarsaWater.shader` (ripples, Fresnel sky/dawn reflection, shore foam, ferry wake).
-  - `DistrictLighting`: predawn-to-dawn progression, crossing signal & warning lamps (`reducedFlashes` supported), turning convoy truck flicker, distance-culled practical lights, `Low`/`Medium`/`High` quality tiers.
-  - `DistrictWeather`: camera-following near/far rain, puddle splashes, mill steam plumes, overhead shelter & vehicle-cabin occlusion, wet asphalt normal shimmer (`_BumpMap` UV drift), quality-tier rain rate scaling (`35%` / `70%` / `100%`), lightning + delayed thunder.
-  - `DistrictAudio`: 13 original procedural seamless WAV clips (`Assets/DistrictUnit/Audio/`), organic pitch/gust loop variation, smooth crossfading across street / sheet-metal roof / car-roof rain, real `AudioReverbZone`s (`Hangar`/`Alley`/`Room`), and raycast + directional look-away occlusion across doorways and walls.
+## Phase 2 Summary ("El Marsa Wakes Up")
+1. **`DistrictVolumeProfile.asset` Subasset Persistence Fix**:
+   - Baseline serialized 5 `- {fileID: 0}` null component references (`Valid=0, Null=0, YAML zero-refs=5`).
+   - Fixed `DistrictMaterialLib.BuildVolumeProfile()` to purge old subassets, create each `VolumeComponent` with `hideFlags = HideFlags.HideInHierarchy`, call `AssetDatabase.AddObjectToAsset(c, profile)`, use `.Override(...)`, save, and force reimport.
+   - Calibrated restrained predawn ACES grade: `Tonemapping(ACES)`, `Bloom(threshold=1.18, intensity=0.24, scatter=0.62)`, `Vignette(0.20, smoothness=0.45)`, `ColorAdjustments(postExposure=0.25, contrast=10, saturation=-4)`, `SplitToning(cool slate shadows / warm amber highlights, balance=-6)`.
+   - Verified `Valid=5, Null=0, YAML '- {fileID: 0}' count=0` after double rebuild, fresh Unity reopen, **and** inside the standalone Windows player build (`DistrictBench.exe`).
+2. **All 5 Vehicle Templates Overhauled (`DistrictVehicleBuilder.cs` & `DistrictMeshBuilder.cs`)**:
+   - Added procedural hollow torus `SteeringRing` mesh with outward normals and 3-spoke open-top layout so backlit analogue dials are unobstructed.
+   - Added driver-facing backlit `sign_gauges` (RPM, KM/H, fuel, temp, odometer `248917`) and `sign_radio_deck` (`FM 98.2` cassette radio), air vents, center console, gearstick, handbrake, sun visors, rearview mirror + stem, headrests, door interior trim/handles, double-sided glass, rubber seals, bonnet seams, mudflaps, and Taxi meter / side stripe.
+   - Fixed `VanModel` cab bulkhead placement behind front seats (`z=-0.18f`), added wooden prison benches + subtle warm `CellDome` light strip, and built a **true open steel rear-window aperture** from `Steel_RearBottom`/`Steel_RearTop`/`Steel_RearLeft`/`Steel_RearRight` (no opaque `Steel_RearPanel`, keeping `CastDirector.OpenRearWindow()` cleanly compatible and bars at `±0.25, ±0.46` clear of Hesham's face).
+   - Verified all required sockets (`SeatFL/FR/RL/RR`, `EyeFL/FR`, `DoorFL/FR/RL/RR`, `WheelFL/FR/RL/RR`, `Steering`, `WiperL/R`, `HeadL/R`, `BrakeL/R`, `RearGlass`, and `VanModel.RearDoor`), zero Rigidbodies, inactive templates.
+3. **All 7 Areas Rebuilt + New PBR Textures, Decals & Authentic RTL Arabic Signage**:
+   - Added 5 new PBR surface sets (`plaster_terracotta`, `plaster_sage`, `concrete_unfinished`, `tile_shopfloor`, `pavement_slab` albedo/normal/ms) + `asphalt_oil_stain.png` decal, 2 instrument textures (`sign_gauges`, `sign_radio_deck`), and 9 RTL Arabic signs/ads (`sign_bakery`, `sign_microbus`, `sign_repair`, `sign_mill_shift`, `sign_timetable`, `sign_tea_ad`, `sign_soap_ad`, `sign_coach_route`, `sign_container_a`).
+   - Fixed Unity Quad sign orientations across the entire district (`-Z` front normal).
+   - **A. Opening Boulevard**: varied multi-plaster facades, paved sidewalks, **El-Marsa Bakery bread queue** (`sign_bakery`, glowing fluorescent tube, bread rack, flour sacks), kiosk & painted fill wall, **Auto Mechanic apron props** (tires, tool cart), period tea/soap ads, oil stain decals, soft additive lamp haze cones.
+   - **B. Railway & Overpass**: trackside retaining walls, keeper's booth **tea glass + saucer on lit sill**, X-braced steel overpass (`6.18 m` clearance) with `OverpassUnderpass` `InteriorZone` + `AudioReverbZone`.
+   - **C. Produce Market**: unloading bay (pallet ramp, sugar sacks, hanging steel scale), vertical steel posts supporting all festoon wires (zero floating wires), varied awnings, outward-facing Arabic market arches.
+   - **D. Textile Mill**: **28 m tapered brick smokestack landmark** with iron bands, aviation beacon & rising steam plume; shift gate (`sign_mill_shift`) + timecard rack; open A-frame looms with rollers, fabric bolts, overhead drive shafts, belts, cotton bales, and worker lockers.
+   - **E. Freight Office & Bonded Yard**: covered dry walkway canopy, stenciled shipping containers (`sign_container_a`), caged generator lamp, painted retry car bay lines (`Bay_03`), warm rear rescue fill light behind `VanDoor`.
+   - **F. Corniche & Ferry**: **full dark-iron harbor gantry** spanning the quay road (`5.03 m` clear under beam) carrying `Sign_Ferry`, timetable board (`06:00` highlight), harbor customs shed, waiting benches, quay rails, wheelhouse mullions, radar mast, lifebuoys, twin cranes & enriched east-bank Cairo skyline.
+   - **G. Side Streets & Storytelling Pockets**: paved alleys, **Microbus Lay-by** (`sign_microbus`, conductor stool), **Abu Tarek Cassette Repair Stall** (`sign_repair`, lit workbench, cassette deck & speaker), **Quiet Tea Courtyard** (checkered tile, corner lantern, brass tray, amber tea glasses, folded newspaper), full west/north/south backdrop containment, and **3 `OnAwake` `ReflectionProbe`s** (zero per-frame cost, no live camera).
+4. **Lighting, Water & Audio Polish**:
+   - Lifted predawn ambient/sky tones (`DistrictPalette.cs`, `DistrictLighting.cs`) and softened `asphalt_wet` (`bumpScale<=0.24, smoothness=0.52`), `pavement_slab` (`bumpScale<=0.32, smoothness=0.38`), and `VanGlassMat` (`smoothness=0.55`).
+   - Recalibrated `ElMarsaWater.shader` Fresnel tint from muddy red to cool steel-blue Nile reflections with subtle eastern dawn horizon glow.
+   - Added 3 subtle opening-business audio emitters in `DistrictAudioGen.cs` / `DistrictAudio.cs` (16 total WAVs, `-9.3` to `-5.0 dBFS` peak): `bakery_oven`, `workshop_clink`, `ferry_idle`.
 
-## Director Integration Instructions
+## Director Integration & World Data Contract
 1. Instantiate `Resources.Load<GameObject>("Film/District")` at world origin **before** `Cast` and `Action`.
-2. Ensure the single active `Camera` has `UniversalAdditionalCameraData.renderPostProcessing = true`, `allowHDR = true`, and `volumeLayerMask` including layer 0 (`Default`).
-3. Use Forward+ URP (`PC_RPAsset` / `PC_Renderer`) with HDR enabled so ACES tonemapping, subtle Bloom (`threshold = 1.05, intensity = 0.28`), Vignette (`0.18`), ColorAdjustments (`postExposure = 0.95`), and SplitToning from `Assets/DistrictUnit/Settings/DistrictVolumeProfile.asset` render properly.
-4. Keep `FilmLink.View` assigned; `DistrictLighting`, `DistrictWeather`, and `DistrictAudio` track `FilmLink.View.transform`.
-5. Call `FilmLink.Begin()` once after all `Awake`/`OnEnable` registrations, then drive `FilmLink.ShotTime` during `Intro` (`0..60 s`) and `Finale` (`0..16 s`). `DistrictDirector` is seek-safe and emits `TrainPass` (`>=26 s`) and `CrossingClear` (`>=34 s`).
-6. Wire Director's `reducedFlashes` toggle to `DistrictLighting.reducedFlashes` and quality dropdown to `DistrictLighting.ApplyQualityTier(DistrictQualityTier)`.
-7. `Ferry` anchor stays stationary at `(208, 0, 72)` during `Play`; `FerryDeck` smoothly translates east (`~21.4 m` by `t = 4.5 s`) and raises its bow ramp during `Finale`.
+2. Ensure the single active camera has `renderPostProcessing = true`, `allowHDR = true`, and `volumeLayerMask` including layer 0 (`Default`).
+3. Wire `DistrictLighting.reducedFlashes` and `DistrictLighting.ApplyQualityTier(DistrictQualityTier)`.
+4. Exact contracted coordinates preserved (`0.000 m` error): `Spawn(-122,0,-117)`, `CarStart(-123,0,-115)`, `Mill(5,0,-47)`, `Market(-110,0,34)`, `Payroll(-20,0.06,73)`, `VanStop(45,0,12)`, `VanDoor(42,0,12)`, `Ferry(208,0,72)`, `FerryDeck(208,0,72)`.
 
-## Registered `FilmLink` Anchors
-| Anchor | Coordinate (x, y, z) | Notes |
-|---|---|---|
-| `Spawn` | `(-122, 0, -117)` | Clear exit south of HeroCar |
-| `CarStart` | `(-123, 0, -115)` | Yaw 90° facing east |
-| `Mill` | `(5, 0, -47)` | South gate courtyard |
-| `Market` | `(-110, 0, 34)` | Wide central market aisle |
-| `Payroll` | `(-20, 0.06, 73)` | Steel weighbridge platform |
-| `VanStop` | `(45, 0, 12)` | Yaw 90°, bonded yard center |
-| `VanDoor` | `(42, 0, 12)` | Clear rescue interaction point |
-| `Ferry` | `(208, 0, 72)` | Stationary departure trigger |
-| `FerryDeck` | `(208, 0, 72)` | Animated ferry root (moves east in Finale) |
-| `LaneNodes` | 2 closed loops | `LoopEast`, `LoopWest` on 12 m roads |
-| `Parking` | 16 clear bays | Index `% 4` cycles Taxi, Pickup, Coach, Sedan |
-| `Patrol` | 10 points | All `> 28 m` from `Spawn` |
-| `Cover` | 20 points | Behind Jersey barriers, containers, looms |
-| `Pedestrians` | 3 closed loops | Market, Corniche, Boulevard sidewalks |
-| `SedanModel` / `VanModel` / `TaxiModel` / `PickupModel` / `CoachModel` | Inactive templates | Complete socket hierarchies |
+| `FilmLink` Group | Phase 2 Count | Notes |
+| --- | ---: | --- |
+| `LaneNodes` | 5 closed loops | `LoopEast`, `LoopEastCounter`, `LoopWest`, `LoopGrand`, `LoopMarketService` |
+| `Pedestrians` | 10 closed loops | Market, Corniche, Boulevard, BakeryQueue, MillShift, FreightYard, EastAlley, WestAlley, FerryWait, MicrobusSidewalk |
+| `Parking` | 24 oriented bays | First 12 prioritize Action budget incl. guaranteed retry car at `Bay_03 (34,0,28)` |
+| `Patrol` / `Cover` | 10 / 20 | All clear of `Spawn` |
+| `StreetStops` | 22 direct children | Prefixes `Vendor_`, `Queue_`, `Workshop_`, `Wait_` with facing rotations |
+| `MapStreets` | 8 road centerlines | Ordered world-space child points; zero colliders/renderers |
+| `MapBlocks` | 26 footprints | Oriented flat markers, local X/Z scale in metres, unit-scale root; zero colliders/renderers |
 
-Surface child name prefixes: `Asphalt_`, `Steel_`, `Wood_`, `Mud_`, default concrete/stone. Pryable shortcuts: `Pry_MillSideGate`, `Pry_MarketAlleyDoor`.
+## Verification Evidence (`Logs/Phase2/` & `Logs/District/`)
+- **Prefab Verifier (`Logs/District/verify.txt`)**: **0 failures** — `2,676` renderers, `39,766` triangles, `173` unique materials, `75` lights, `11` interior zones (`AudioReverbZone`s), `2` pry shortcuts, `DistrictVolumeProfile valid=5, null=0`, `Overpass clearance 6.18 m`, `VanModel` open rear aperture verified.
+- **Reopened Editor & Player `DistrictVolumeProfile` Audit**:
+  - Editor (`Logs/Phase2/volume_audit.txt`): `Valid=5, Null=0, YAML '- {fileID: 0}' count=0`
+  - Standalone Windows Player (`Logs/Phase2/performance_report.md`): `Loaded=True, Valid=5 (Tonemapping, Bloom, Vignette, ColorAdjustments, SplitToning), Null=0`
+- **Audio Levels (`Logs/District/audio_levels.txt`)**: 16 WAVs (22050 Hz Mono 16-bit PCM), peaks `-5.0` to `-9.3 dBFS`.
+- **Live Standalone Player Audio Occlusion (`Logs/Phase2/performance_report.md`)**:
+  - `Boulevard Exterior`: `StreetVol=0.291, MetalVol=0.000, CarVol=0.000, LPF=16500 Hz, LoomLPF=11492 Hz`
+  - `Overpass Underpass`: `StreetVol=0.137, MetalVol=0.000, CarVol=0.000, LPF=2200 Hz, LoomLPF=11492 Hz`
+  - `Textile Mill Inside`: `StreetVol=0.042, MetalVol=0.229, CarVol=0.000, LPF=2400 Hz, LoomLPF=1039 Hz`
+  - `Market Arcade`: `StreetVol=0.125, MetalVol=0.302, CarVol=0.000, LPF=3400 Hz, LoomLPF=1039 Hz`
+  - `HeroCar Cabin`: `StreetVol=0.073, MetalVol=0.000, CarVol=0.250, LPF=1750 Hz, LoomLPF=1039 Hz`
+- **Before/After & Review Passes**: `Logs/Phase2/baseline_audit.md`, `Logs/Phase2/review_passes.md`, `Logs/Phase2/Before/*.png` (22 shots), `Logs/Phase2/After/*.png` (incl. `map_alignment.png`, `veh_*`, `pocket_*`, `dawn_*`).
 
-## Performance & Audio Measurements
-- **Scene Stats (`Logs/District/verify.txt`)**: `2,164` renderers, `33,234` triangles, `129` unique materials, `59` lights (1 directional shadow-casting key light; practical lights distance-culled with no shadows), `40` `LODGroup`s, `8` `AudioReverbZone`s, `0` `Default-Material` renderers.
-- **Quality Tier Benchmarks (`Logs/District/performance.txt`, Play-mode batchmode)**:
-  - `Low`: `activeLights=6`, `rainScale=35%`, `volEnabled=False`, `avgFrame=0.48 ms`
-  - `Medium`: `activeLights=6`, `rainScale=70%`, `volEnabled=True`, `avgFrame=0.41 ms`
-  - `High`: `activeLights=10`, `rainScale=100%`, `volEnabled=True`, `avgFrame=0.40 ms`
-- **Audio Levels (`Logs/District/audio_levels.txt`, 22050 Hz Mono 16-bit PCM)**: All loop beds normalized between `-8.0` and `-7.1 dBFS` peak (`-25.4` to `-12.9 dBFS` RMS); `ferry_horn` peak `-5.0 dBFS`. Leaves ample headroom for dialogue and gunfire.
-- **Acoustic Doorway & Look-Away Transitions (`Logs/District/acoustics_test.txt`)**:
-  - Open boulevard: `street=0.291, metal=0.000, car=0.000, rainLPF=16500 Hz, loomLPF=863 Hz, loomGain=0.33`
-  - Outside Mill south: `street=0.291, metal=0.000, car=0.000, rainLPF=16500 Hz, loomLPF=974 Hz, loomGain=0.51`
-  - Mid-doorway facing IN: `street=0.042, metal=0.229, car=0.000, rainLPF=2400 Hz, loomLPF=1063 Hz, loomGain=0.52`
-  - Mid-doorway looking AWAY (180°): `street=0.042, metal=0.229, car=0.000, rainLPF=2400 Hz, loomLPF=926 Hz, loomGain=0.32`
-  - Re-entered inside Mill: `street=0.042, metal=0.229, car=0.000, rainLPF=2400 Hz, loomLPF=1200 Hz, loomGain=0.52`
-  - Market metal canopy: `street=0.125, metal=0.302, car=0.000, rainLPF=3400 Hz`
-  - Inside Freight Office: `street=0.055, metal=0.000, car=0.000, rainLPF=1250 Hz`
-  - Inside Vehicle Cabin: `street=0.073, metal=0.000, car=0.250, rainLPF=1750 Hz`
+### Standalone QA Player (`Builds/Review/Ferry.exe -ferryCheck`, 1920x1080 D3D11)
+| Check | Run A (`ferry_qa_runA.log`) | Run B (`ferry_qa_runB.log`) |
+| --- | --- | --- |
+| Build (`FerryBuild.Verify`) | PASS (exit 0) | reused identical build |
+| `load` & 7 actor scans | PASS (7/7) | PASS (7/7) |
+| Camera handoff `MATCH` | `m 0 deg 0 fov 65` | `m 0 deg 0 fov 65` |
+| `passenger` / `exit` / `case pickup` / `rescue` | PASS | PASS |
+| `checkpoint` / `restore` | PASS | PASS |
+| `CAR nearest` / `CAR aboard` | `17.09 m (34,0,28)` / `True` | `17.09 m (34,0,28)` / `True` |
+| `departure` / `results` / `replay` | PASS | PASS |
+| `rescue without payroll` / `second departure` / `second ending` / `complete` | PASS | PASS |
 
-## Verified Test Results
-- **Unity 6000.7.1f1 Prefab Verifier (`Logs/District/verify.txt`)**: **0 failures** (all 19 anchors/templates, `0.000 m` coordinate error, all 5 vehicle socket sets complete, all 5 player capsule checks clear).
-- **Untouched `Action.prefab` Full Play-Mode Integration (`Logs/District/integration_test.txt`)**: **21/21 PASS, 0 failures** — `TrainPass` (`t=26.5 s`), `CrossingClear` (`t=34.5 s`), `HeroCar` passenger handoff matching `ZiadEyes`, `ExitCar`, `Mill` & `Market` route ground/capsule clearance, continuous flush ferry bow ramp & deck (`x=180..212`), real **Crowbar pry** opening `Pry_MillSideGate` (`yaw=85, colEnabled=False`), real **`CaseTaken`** pickup at `Payroll`, real `Hold E` **`Rescue`** (`1.00 s`), **real vehicle drive** along Corniche & ferry bow ramp triggering **`FerryReached`** (`x=204.2, t=3.80 s`), `Finale` `FerryDeck` departure (`21.4 m`), mid-doorway look-away attenuation (`0.32 < 0.52`), and `LODGroups (40)` / `AudioReverbZones (8)`.
-- **Visual Captures (`Logs/District/Captures/01..14.png` + `10_overview_el_marsa_labeled.png`)**: Includes Play-mode walking frames in Mill (`12`) & Market (`13`), driving onto Ferry bow ramp with wipers/lights (`14`), and labeled overview distance map. Final scorecard: all 6 axes **4/5**.
+Visually inspected `Logs/Phase2/FerryRunA/{Seat,Road,Van,Car,F4}.jpg`: Hesham's face reads clearly through `VanModel`'s open barred rear window with warm cell dome lighting and no blocking steel panel.
 
-## Known Limitations / Remaining Polish
-- Procedural audio loops are synthesized mono clips; a dedicated sound pass with recorded Cairo ambience and real steam hiss would elevate realism further.
-- Secondary infill blocks use clean low-poly architectural silhouettes.
-- Wet puddles use animated normal shimmer + smoothness masks rather than planar reflections.
-- Full manual keyboard/mouse playthrough with final Cast & Director modules remains to be checked at integration.
+### Unthrottled 1080p Standalone Performance (`DistrictBench.exe`, 240 frames/tier after 30 warmup)
+Hardware tested: **NVIDIA GeForce RTX 3060 Laptop GPU (5,994 MB VRAM, Direct3D11), AMD Ryzen 7 5800H (16 logical cores), 16,236 MB RAM**. *Note: GTX 1660 SUPER was not physically available on this machine.*
+
+| Quality Tier | Mean ms | Mean FPS | P95 ms | Max Spike ms | Total Alloc MB |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| High | 2.44 | 409.8 | 3.84 | 6.20 | 347.9 |
+| Medium | 2.19 | 457.4 | 3.18 | 3.89 | 350.2 |
+| Low | 2.12 | 471.1 | 3.33 | 4.54 | 354.5 |
+
+## Rejected / Deferred Effects & Rationale
+- **Planar river/puddle reflections**: Rejected — requires extra live reflection camera rendering, violating single-camera budget. Replaced with 3 `OnAwake` `ReflectionProbe`s + `ElMarsaWater.shader` Fresnel reflections + calibrated smoothness/normal masks.
+- **Extra volumetric raymarching / duplicate SSAO / motion blur**: Deferred to Director — avoids duplicate global post-processing stacks. Localized additive lamp haze cones provide cheap streetlamp glow.
+- **Baked lightmaps across dynamic wet/dawn timeline**: Not used — dynamic predawn-to-dawn key light and distance-culled practical lights keep sky/lighting transitions smooth with tiny runtime cost (`2.44 ms` @ 1080p High).
+
+## Known Issues & Honest Limitations
+- GTX 1660 SUPER was not tested physically; performance numbers are measured on RTX 3060 Laptop GPU (large headroom suggests strong 1080p60 margin on 1660 SUPER, but not directly verified).
+- Standalone `DistrictBench.exe` measures District alone (without live Action traffic/NPCs or Cast skinning); integrated full-cast FPS is only captured via scripted `Ferry.exe -ferryCheck`.
+- Backlit analogue dial cluster glow inside `Taxi`/`Pickup`/`Coach` cabins is intentionally dim/authentic 2006 orange glow; could be brighter for players on low-brightness monitors.
+- `Audio` loops are procedurally synthesized mono WAV clips rather than field recordings.
+- Outer city backdrop walls use economical low-poly silhouettes.
