@@ -27,16 +27,28 @@ Material:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _BumpMap:
+        m_Texture: {fileID: 2800000, guid: bb62c01ade011a3439aa40532d467f21, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - _DetailMap:
         m_Texture: {fileID: 2800000, guid: 62a9b81118dd8d5469ece014d4b70563, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _SmoothnessMap:
+        m_Texture: {fileID: 2800000, guid: 7d25ed610d709304187a36c5e5c0d504, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _AmbientBoost: 0.12
-    - _DetailStrength: 0.28
+    - _AmbientBoost: 0.1
+    - _BumpScale: 0.52
+    - _BumpTiling: 6
+    - _DetailStrength: 0.26
     - _DetailTiling: 4
+    - _EarTransmission: 0
     - _Metallic: 0
+    - _RainWetness: 0.1
     - _RimStrength: 0.18
     - _Smoothness: 0.2
     - _UseVertexColor: 1
@@ -44,5 +56,6 @@ Material:
     m_Colors:
     - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
     - _RimColor: {r: 0.54999995, g: 0.68, b: 0.85, a: 1}
+    - _TransmissionColor: {r: 0.85, g: 0.27999997, b: 0.15999997, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

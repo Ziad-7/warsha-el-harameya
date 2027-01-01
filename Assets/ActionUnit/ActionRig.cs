@@ -9,7 +9,7 @@ namespace Harameya.Gameplay
         [Range(.1f, 6)] public float sensitivity = 2;
         [Range(55, 95)] public float fieldOfView = 70;
         public bool reducedMotion, reducedFlashes, captions = true;
-        public int parkedBudget = 12, trafficBudget = 6;
+        public int parkedBudget = 16, trafficBudget = 10, civilianBudget = 24;
 
         Transform player, escort, hands, hero, van, seat;
         CharacterController body;
@@ -77,6 +77,7 @@ namespace Harameya.Gameplay
                 FilmLink.Register("EscortTarget", escort);
                 FilmLink.Register("HandsRoot", hands);
             }
+            DriverAnchor();
             FilmLink.Ready += Prepare;
             FilmLink.Changed += Change;
             FilmLink.Signal += Receive;
@@ -106,7 +107,9 @@ namespace Harameya.Gameplay
 
         void Release()
         {
-            if (live && cam) cam.nearClipPlane = originalNear;
+            ClearDriver(true);
+            Stow();
+            if (live && cam) { cam.nearClipPlane = originalNear; cam.fieldOfView = originalFov; }
             live = false;
             if (body) body.enabled = false;
             if (hands) hands.gameObject.SetActive(false);
@@ -225,7 +228,7 @@ namespace Harameya.Gameplay
             }
             if (!live) return;
             Pose();
-            if (!Seated && vault <= 0) Weapons();
+            if (!Seated && vault <= 0) Weapons(); else Stow();
             Simulate();
             if (live && !finished) Present();
         }
@@ -233,10 +236,11 @@ namespace Harameya.Gameplay
         void Dismount()
         {
             var car = passenger ? hero : seat;
-            exitFrom = cam.transform.position;
-            exitRotation = cam.transform.rotation;
-            exitBlend = 1;
-            var p = car ? car.TransformPoint(passenger ? 1.65f : -1.65f, 0, .4f) : Point("Spawn", -122, -117);
+            exitFrom = external && car && current != null && current.eye ? current.eye.position : cam.transform.position;
+            exitRotation = external && car ? car.rotation : cam.transform.rotation;
+            ClearDriver(false);
+            exitBlend = car ? 1 : 0;
+            var p = car ? car.TransformPoint(passenger ? 1.65f : -1.65f, 0, .4f) : player.position;
             player.position = Safe(p);
             body.enabled = true;
             velocity = zero;
@@ -245,6 +249,7 @@ namespace Harameya.Gameplay
             pitch = 0;
             LeaveVehicle(car);
             bool intro = passenger;
+            if (intro) firstHint = clock + 12;
             seat = null;
             passenger = false;
             FilmLink.Send(intro ? "ExitCar" : "VehicleExit", player.position);
@@ -308,6 +313,7 @@ namespace Harameya.Gameplay
 
         void Pose()
         {
+            if (seat) { DriverCamera(); return; }
             Vector3 eye;
             if (Seated)
             {

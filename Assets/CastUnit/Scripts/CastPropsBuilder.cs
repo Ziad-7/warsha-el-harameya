@@ -4,11 +4,11 @@ namespace Harameya.Cast
 {
     /// <summary>
     /// Builds Cast-owned 2006 narrative props:
-    /// - Cassette Deck + rotating spoked cassette hubs (Tape 0-6s & FlashbackTape 6-15s)
-    /// - Freight Office Desk + Anonymous Captor Hand reaching to press STOP (6-15s)
+    /// - Cassette Deck + rotating spoked cassette hubs (Tape 0-6s, FlashbackTape 6-15s, FinaleTape)
+    /// - Freight Office Desk + Anonymous Captor Hand with exact IndexTip contact anchor (6-15s)
     /// - Handcuffs on Hesham's wrists (detachable on Rescue)
-    /// - Seif's 2006 brushed-steel wristwatch (16-18.5s)
-    /// - Steel Payroll Case (Finale 5-10s when CaseTaken == true)
+    /// - Seif's & Ziad's 2006 brushed-steel wristwatch
+    /// - Steel Payroll Case + solid wooden ferry deck cargo crate (Finale 5-10s)
     /// </summary>
     public static class CastPropsBuilder
     {
@@ -30,7 +30,7 @@ namespace Harameya.Cast
                 }
                 if (StopButton)
                 {
-                    StopButton.localPosition = StopButtonRestPos + new Vector3(0f, -0.006f * Mathf.Clamp01(stopPress01), 0f);
+                    StopButton.localPosition = StopButtonRestPos + new Vector3(0f, -0.0065f * Mathf.Clamp01(stopPress01), 0f);
                 }
             }
         }
@@ -41,6 +41,7 @@ namespace Harameya.Cast
             public Transform Forearm;
             public Transform Hand;
             public Transform IndexFinger;
+            public Transform IndexTip;
         }
 
         public static CassetteDeckRig CreateCassetteDeck(Transform parent, string name, Material darkMat, Material metalMat, Material cassetteMat)
@@ -50,13 +51,14 @@ namespace Harameya.Cast
             root.transform.SetParent(parent, false);
             rig.Root = root.transform;
 
-            // 2006 portable/desktop cassette recorder chassis (24cm x 4.2cm x 14cm)
+            // 2006 portable/desktop cassette recorder chassis (24cm x 4.2cm x 14.5cm)
             MakeBox("Chassis", root.transform, new Vector3(0f, 0.021f, 0f), new Vector3(0.24f, 0.042f, 0.145f), darkMat);
             MakeBox("SpeakerGrille", root.transform, new Vector3(0.068f, 0.043f, 0.005f), new Vector3(0.075f, 0.003f, 0.095f), metalMat);
 
-            // Cassette shell sitting in well (10cm x 1.2cm x 6.4cm)
-            var cas = MakeBox("CassetteBody", root.transform, new Vector3(-0.036f, 0.044f, 0.008f), new Vector3(0.102f, 0.011f, 0.064f), cassetteMat);
-            // Spoked rotating cassette hubs (clearly visible in macro 0-6s shot!)
+            // Cassette shell sitting in well (10.2cm x 1.1cm x 6.4cm)
+            MakeBox("CassetteBody", root.transform, new Vector3(-0.036f, 0.044f, 0.008f), new Vector3(0.102f, 0.011f, 0.064f), cassetteMat);
+
+            // Spoked rotating cassette hubs aligned directly over cassette spool windows (preserved integration fix)
             rig.ReelLeft = MakeSpokedReel("ReelL", root.transform, new Vector3(-0.060f, 0.0505f, 0.011f), metalMat, darkMat);
             rig.ReelRight = MakeSpokedReel("ReelR", root.transform, new Vector3(-0.012f, 0.0505f, 0.011f), metalMat, darkMat);
 
@@ -88,7 +90,6 @@ namespace Harameya.Cast
             ring.transform.localScale = new Vector3(0.020f, 0.0018f, 0.020f);
             ring.GetComponent<MeshRenderer>().sharedMaterial = hubMat;
 
-            // 3 visible spokes so rotation reads immediately in macro camera!
             for (int k = 0; k < 3; k++)
             {
                 var sp = MakeBox("Spoke_" + k, pivot, new Vector3(0f, 0.0021f, 0f), new Vector3(0.017f, 0.0012f, 0.0032f), darkMat);
@@ -106,21 +107,29 @@ namespace Harameya.Cast
 
             rig.Forearm = new GameObject("CaptorForearm").transform;
             rig.Forearm.SetParent(root.transform, false);
-            MakeBox("DarkSleeve", rig.Forearm, new Vector3(0f, 0f, -0.17f), new Vector3(0.095f, 0.088f, 0.34f), sleeveMat);
+            MakeCapsule("DarkSleeve", rig.Forearm, new Vector3(0f, 0f, -0.17f), Quaternion.Euler(90f, 0f, 0f), new Vector3(0.090f, 0.185f, 0.082f), sleeveMat);
+            MakeCapsule("WristCuff", rig.Forearm, new Vector3(0f, -0.002f, -0.01f), Quaternion.Euler(90f, 0f, 0f), new Vector3(0.068f, 0.032f, 0.056f), skinMat);
 
             rig.Hand = new GameObject("CaptorHand").transform;
             rig.Hand.SetParent(rig.Forearm, false);
-            rig.Hand.localPosition = new Vector3(0f, -0.005f, 0.025f);
-            MakeBox("Palm", rig.Hand, new Vector3(0f, 0f, 0.042f), new Vector3(0.078f, 0.028f, 0.082f), skinMat);
+            rig.Hand.localPosition = new Vector3(0f, -0.005f, 0.022f);
+            MakeCapsule("Palm", rig.Hand, new Vector3(0f, 0f, 0.042f), Quaternion.Euler(90f, 0f, 0f), new Vector3(0.076f, 0.048f, 0.030f), skinMat);
 
-            // Curled middle/ring/pinky + extended index finger poised to press STOP button!
-            MakeBox("Thumb", rig.Hand, new Vector3(-0.044f, -0.010f, 0.048f), new Vector3(0.020f, 0.018f, 0.052f), skinMat);
-            MakeBox("CurledFingers", rig.Hand, new Vector3(0.016f, -0.018f, 0.086f), new Vector3(0.054f, 0.024f, 0.048f), skinMat);
+            // Natural rounded thumb & curled fingers
+            MakeCapsule("Thumb", rig.Hand, new Vector3(-0.040f, -0.010f, 0.046f), Quaternion.Euler(84f, -18f, 0f), new Vector3(0.018f, 0.028f, 0.016f), skinMat);
+            MakeCapsule("MiddleFinger", rig.Hand, new Vector3(0.002f, -0.016f, 0.084f), Quaternion.Euler(112f, 0f, 0f), new Vector3(0.017f, 0.028f, 0.016f), skinMat);
+            MakeCapsule("RingFinger", rig.Hand, new Vector3(0.020f, -0.017f, 0.080f), Quaternion.Euler(116f, 0f, 0f), new Vector3(0.016f, 0.026f, 0.015f), skinMat);
+            MakeCapsule("PinkyFinger", rig.Hand, new Vector3(0.036f, -0.016f, 0.072f), Quaternion.Euler(118f, 0f, 0f), new Vector3(0.014f, 0.022f, 0.014f), skinMat);
 
             rig.IndexFinger = new GameObject("IndexFinger").transform;
             rig.IndexFinger.SetParent(rig.Hand, false);
-            rig.IndexFinger.localPosition = new Vector3(-0.024f, -0.004f, 0.082f);
-            MakeBox("IndexMesh", rig.IndexFinger, new Vector3(0f, -0.006f, 0.036f), new Vector3(0.017f, 0.016f, 0.074f), skinMat);
+            rig.IndexFinger.localPosition = new Vector3(-0.022f, -0.004f, 0.080f);
+            MakeCapsule("IndexMesh", rig.IndexFinger, new Vector3(0f, -0.006f, 0.034f), Quaternion.Euler(98f, 0f, 0f), new Vector3(0.016f, 0.038f, 0.015f), skinMat);
+
+            // Exact fingertip anchor for millimeter-accurate STOP button contact
+            rig.IndexTip = new GameObject("IndexTip").transform;
+            rig.IndexTip.SetParent(rig.IndexFinger, false);
+            rig.IndexTip.localPosition = new Vector3(0f, -0.014f, 0.070f);
 
             return rig;
         }
@@ -138,16 +147,15 @@ namespace Harameya.Cast
             watch.transform.localPosition = localPos;
             watch.transform.localRotation = Quaternion.identity;
 
-            // Band around wrist (sleek 2006 brushed-steel wristwatch)
             var band = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             Object.DestroyImmediate(band.GetComponent<Collider>());
             band.name = "Strap";
             band.transform.SetParent(watch.transform, false);
-            band.transform.localScale = new Vector3(0.064f, 0.008f, 0.056f);
+            band.transform.localScale = new Vector3(0.062f, 0.008f, 0.054f);
             band.GetComponent<MeshRenderer>().sharedMaterial = strapMat;
 
-            MakeBox("Bezel", watch.transform, new Vector3(0f, 0f, -0.029f), new Vector3(0.028f, 0.026f, 0.008f), metalMat);
-            MakeBox("Dial", watch.transform, new Vector3(0f, 0f, -0.033f), new Vector3(0.022f, 0.020f, 0.003f), strapMat);
+            MakeBox("Bezel", watch.transform, new Vector3(0f, 0f, -0.028f), new Vector3(0.027f, 0.025f, 0.008f), metalMat);
+            MakeBox("Dial", watch.transform, new Vector3(0f, 0f, -0.032f), new Vector3(0.021f, 0.019f, 0.003f), strapMat);
         }
 
         public static GameObject CreateHandcuffs(Transform wristL, Transform wristR, Material metalMat)
@@ -160,7 +168,7 @@ namespace Harameya.Cast
             Object.DestroyImmediate(cuffL.GetComponent<Collider>());
             cuffL.name = "CuffL";
             cuffL.transform.SetParent(root.transform, false);
-            cuffL.transform.localScale = new Vector3(0.064f, 0.008f, 0.056f);
+            cuffL.transform.localScale = new Vector3(0.092f, 0.017f, 0.083f);
             cuffL.GetComponent<MeshRenderer>().sharedMaterial = metalMat;
 
             var cuffR = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
@@ -168,10 +176,9 @@ namespace Harameya.Cast
             cuffR.name = "CuffR";
             cuffR.transform.SetParent(wristR, false);
             cuffR.transform.localPosition = Vector3.zero;
-            cuffR.transform.localScale = new Vector3(0.064f, 0.008f, 0.056f);
+            cuffR.transform.localScale = new Vector3(0.092f, 0.017f, 0.083f);
             cuffR.GetComponent<MeshRenderer>().sharedMaterial = metalMat;
 
-            // Linking chain bar updated dynamically between CuffL & CuffR via small component
             var link = MakeBox("ChainLink", root.transform, new Vector3(0.06f, 0f, 0f), new Vector3(0.11f, 0.012f, 0.016f), metalMat);
             var bridge = root.AddComponent<HandcuffBridge>();
             bridge.WristL = wristL;
@@ -182,11 +189,25 @@ namespace Harameya.Cast
             return root;
         }
 
-        public static void MakeStand(Transform parent,Material wood,Material trim)
+        public static void MakeStand(Transform parent, Material wood, Material trim)
         {
-            MakeBox("Crate",parent,new Vector3(0,-.44f,0),new Vector3(.48f,.88f,.36f),wood);
-            foreach(float y in new[]{-.045f,-.795f})
-                MakeBox("Band",parent,new Vector3(0,y,0),new Vector3(.49f,.032f,.37f),trim);
+            MakeBox("Crate", parent, new Vector3(0f, -0.44f, 0f), new Vector3(0.48f, 0.88f, 0.36f), wood);
+            foreach (float y in new[] { -0.045f, -0.795f })
+                MakeBox("Band", parent, new Vector3(0f, y, 0f), new Vector3(0.49f, 0.032f, 0.37f), trim);
+        }
+
+        /// <summary>
+        /// Solid wooden deck crate for Finale payroll case slam so the steel case rests flush on a real surface.
+        /// Pivot is at ground y = 0; top surface sits cleanly at y = height (0.74 m).
+        /// </summary>
+        public static GameObject CreateDeckCrate(Transform parent, string name, float height, Material wood, Material trim)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            MakeBox("CrateBody", go.transform, new Vector3(0f, height * 0.5f, 0f), new Vector3(0.62f, height, 0.44f), wood);
+            MakeBox("TopTrim", go.transform, new Vector3(0f, height - 0.035f, 0f), new Vector3(0.635f, 0.035f, 0.455f), trim);
+            MakeBox("BaseTrim", go.transform, new Vector3(0f, 0.045f, 0f), new Vector3(0.635f, 0.035f, 0.455f), trim);
+            return go;
         }
 
         public static GameObject CreatePayrollCase(Transform parent, Material yellowCaseMat, Material metalMat)
@@ -195,6 +216,8 @@ namespace Harameya.Cast
             go.transform.SetParent(parent, false);
             MakeBox("CaseBody", go.transform, new Vector3(0f, 0.17f, 0f), new Vector3(0.46f, 0.34f, 0.13f), yellowCaseMat);
             MakeBox("HandleTop", go.transform, new Vector3(0f, 0.365f, 0f), new Vector3(0.14f, 0.022f, 0.026f), metalMat);
+            MakeBox("HandlePostL", go.transform, new Vector3(-0.062f, 0.348f, 0f), new Vector3(0.016f, 0.026f, 0.022f), metalMat);
+            MakeBox("HandlePostR", go.transform, new Vector3(0.062f, 0.348f, 0f), new Vector3(0.016f, 0.026f, 0.022f), metalMat);
             MakeBox("LatchL", go.transform, new Vector3(-0.14f, 0.345f, 0.064f), new Vector3(0.04f, 0.028f, 0.014f), metalMat);
             MakeBox("LatchR", go.transform, new Vector3(0.14f, 0.345f, 0.064f), new Vector3(0.04f, 0.028f, 0.014f), metalMat);
             return go;
@@ -211,6 +234,18 @@ namespace Harameya.Cast
             go.GetComponent<MeshRenderer>().sharedMaterial = mat;
             return go;
         }
-    }
 
+        private static GameObject MakeCapsule(string name, Transform parent, Vector3 localPos, Quaternion localRot, Vector3 scale, Material mat)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            Object.DestroyImmediate(go.GetComponent<Collider>());
+            go.name = name;
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localPos;
+            go.transform.localRotation = localRot;
+            go.transform.localScale = scale;
+            go.GetComponent<MeshRenderer>().sharedMaterial = mat;
+            return go;
+        }
+    }
 }

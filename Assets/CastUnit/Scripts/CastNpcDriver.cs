@@ -2,11 +2,25 @@ using UnityEngine;
 
 namespace Harameya.Cast
 {
+    public enum CivilianArchetype
+    {
+        MillWorker = 0,
+        MarketVendor = 1,
+        Commuter = 2,
+        MicrobusDriver = 3,
+        DockLoader = 4,
+        ElderResident = 5
+    }
+
     /// <summary>
     /// Procedural + Animator-parameter-driven controller for cloned GuardModel and CivilianModel NPCs.
-    /// Reads Action's Animator parameters: Speed (float m/s), Alert (bool), Down (bool).
-    /// Also applies deterministic per-clone visual variation (uniform/shirt tint, skin nuance, height)
-    /// so streets and yards never look populated with identical copies.
+    /// - Preserves exact binding contract: Animator parameters Speed (float), Alert (bool), Down (bool).
+    /// - Swaps among 6+ modular 2006 Egyptian civilian body + head mesh variants on enable so
+    ///   El Marsa streets, markets, docks, and yards have genuine variety without per-clone mesh allocation.
+    /// - Adds archetype-specific idle & walk behaviors (waiting, watch glance, vendor call posture,
+    ///   carrying light goods, elder slow stride, glancing toward Noise, withdrawing on Alert).
+    /// - Applies bounded distance LOD throttling (> 48 m throttles facial/secondary ticks; close-ups <= 25 m
+    ///   always run at full frame rate and never freeze).
     /// </summary>
     [RequireComponent(typeof(Animator))]
     public class CastNpcDriver : MonoBehaviour
@@ -17,12 +31,25 @@ namespace Harameya.Cast
         public SkinnedMeshRenderer BodyRenderer;
         public SkinnedMeshRenderer HeadRenderer;
 
+        [Header("Modular Shared Mesh Variants (Pre-baked, zero runtime allocation)")]
+        public Mesh[] BodyVariants;
+        public Mesh[] HeadVariants;
+
+        public CivilianArchetype Archetype { get; private set; }
+        public int VariantIndex { get; private set; }
+
         private Animator _animator;
         private Vector3 _lastPos;
         private float _lastYaw;
         private float _animTime;
         private float _downBlend;
+        private float _cadenceScale = 1.0f;
         private bool _initializedVariation;
+        private int _lodTickCounter;
+
+        // Noise glance state
+        private Vector3 _noiseTarget;
+        private float _noiseGlanceTimer;
 
         private static readonly int HashSpeed = Animator.StringToHash("Speed");
         private static readonly int HashAlert = Animator.StringToHash("Alert");
@@ -43,6 +70,10 @@ namespace Harameya.Cast
             _lastYaw = transform.eulerAngles.y;
             _animTime = (_spawnCounter * 0.73f) % 10f;
             _downBlend = 0f;
+            _noiseGlanceTimer = 0f;
+
+            FilmLink.Signal -= HandleSignal;
+            FilmLink.Signal += HandleSignal;
 
             if (!_initializedVariation)
             {
@@ -51,10 +82,66 @@ namespace Harameya.Cast
             }
         }
 
-        private void ApplyCloneVariation(int seed)
+        private void OnDisable()
         {
-            // Subtle believable Egyptian 2006 build & clothing shade variation per clone
-            float hVar = 0.96f + ((seed * 37) % 9) * 0.01f; // 0.96..1.04
+            FilmLink.Signal -= HandleSignal;
+        }
+
+        private void HandleSignal(string key, Vector3 worldPos)
+        {
+            if (key == "Noise" || key == "Shot")
+            {
+                float sqDist = (worldPos - transform.position).sqrMagnitude;
+                if (sqDist < 42f * 42f)
+                {
+                    _noiseTarget = worldPos;
+                    _noiseGlanceTimer = key == "Shot" ? 3.2f : 2.2f;
+                }
+            }
+        }
+
+        /// <summary>
+        /// Explicitly assign a deterministic variant/archetype (also used by verification sheets).
+        /// </summary>
+        public void ApplyCloneVariation(int seed)
+        {
+            int idx = Mathf.Abs(seed);
+            VariantIndex = idx;
+
+            if (!IsGuard)
+            {
+                Archetype = (CivilianArchetype)(idx % 6);
+                if (BodyRenderer && BodyVariants != null && BodyVariants.Length > 0)
+                    BodyRenderer.sharedMesh = BodyVariants[idx % BodyVariants.Length];
+                if (HeadRenderer && HeadVariants != null && HeadVariants.Length > 0)
+                    HeadRenderer.sharedMesh = HeadVariants[idx % HeadVariants.Length];
+            }
+            else
+            {
+                if (HeadRenderer && HeadVariants != null && HeadVariants.Length > 0)
+                    HeadRenderer.sharedMesh = HeadVariants[idx % HeadVariants.Length];
+            }
+
+            // Height & cadence individuality per archetype
+            float hVar = 0.965f + ((idx * 37) % 8) * 0.01f; // 0.965..1.035
+            if (!IsGuard && Archetype == CivilianArchetype.ElderResident)
+            {
+                hVar = 0.955f;
+                _cadenceScale = 0.84f;
+            }
+            else if (!IsGuard && Archetype == CivilianArchetype.DockLoader)
+            {
+                hVar = 1.03f;
+                _cadenceScale = 0.94f;
+            }
+            else if (!IsGuard && Archetype == CivilianArchetype.Commuter)
+            {
+                _cadenceScale = 1.08f;
+            }
+            else
+            {
+                _cadenceScale = 0.94f + ((idx * 17) % 5) * 0.03f;
+            }
             transform.localScale = Vector3.one * hVar;
 
             if (BodyRenderer)
@@ -64,29 +151,28 @@ namespace Harameya.Cast
                 Color tint;
                 if (IsGuard)
                 {
-                    // Guard uniform shades: dark navy / slate / faded customs blue
                     Color[] guardTints =
                     {
                         new Color(1.00f, 1.00f, 1.00f, 1f),
-                        new Color(0.88f, 0.92f, 0.98f, 1f),
-                        new Color(0.95f, 0.94f, 0.90f, 1f),
-                        new Color(0.82f, 0.86f, 0.92f, 1f),
+                        new Color(0.90f, 0.93f, 0.98f, 1f),
+                        new Color(0.96f, 0.95f, 0.92f, 1f),
+                        new Color(0.86f, 0.90f, 0.94f, 1f),
                     };
-                    tint = guardTints[seed % guardTints.Length];
+                    tint = guardTints[idx % guardTints.Length];
                 }
                 else
                 {
-                    // 2006 Cairo waterfront civilian jacket/shirt palette (muted earthy/navy/ochre/rust/olive)
+                    // Subtle secondary variation on top of the 6 distinct modular wardrobe meshes
                     Color[] civTints =
                     {
-                        new Color(1.00f, 0.96f, 0.88f, 1f),
-                        new Color(0.74f, 0.82f, 0.96f, 1f),
-                        new Color(1.05f, 0.82f, 0.68f, 1f),
-                        new Color(0.82f, 0.88f, 0.76f, 1f),
-                        new Color(0.90f, 0.84f, 0.78f, 1f),
-                        new Color(0.70f, 0.72f, 0.76f, 1f),
+                        new Color(1.00f, 0.99f, 0.97f, 1f),
+                        new Color(0.96f, 0.97f, 1.00f, 1f),
+                        new Color(1.02f, 0.96f, 0.92f, 1f),
+                        new Color(0.94f, 0.98f, 0.94f, 1f),
+                        new Color(0.98f, 0.95f, 0.90f, 1f),
+                        new Color(0.92f, 0.93f, 0.96f, 1f),
                     };
-                    tint = civTints[seed % civTints.Length];
+                    tint = civTints[(idx / 6) % civTints.Length];
                 }
                 mpb.SetColor("_BaseColor", tint);
                 BodyRenderer.SetPropertyBlock(mpb);
@@ -96,8 +182,8 @@ namespace Harameya.Cast
             {
                 var mpb = new MaterialPropertyBlock();
                 HeadRenderer.GetPropertyBlock(mpb);
-                float warm = 0.90f + ((seed * 19) % 5) * 0.045f;
-                mpb.SetColor("_BaseColor", new Color(warm, warm * 0.98f, warm * 0.95f, 1f));
+                float warm = 0.92f + ((idx * 19) % 5) * 0.038f;
+                mpb.SetColor("_BaseColor", new Color(warm, warm * 0.985f, warm * 0.96f, 1f));
                 HeadRenderer.SetPropertyBlock(mpb);
             }
         }
@@ -108,6 +194,20 @@ namespace Harameya.Cast
 
             float dt = Time.deltaTime;
             if (dt <= 0.00001f) return;
+
+            // Distance-based LOD throttling (never freezes close-ups <= 25 m!)
+            float camDistSq = 0f;
+            if (FilmLink.View)
+                camDistSq = (FilmLink.View.transform.position - transform.position).sqrMagnitude;
+
+            _lodTickCounter++;
+            bool distantLod = camDistSq > 48f * 48f;
+            if (distantLod && (_lodTickCounter & 3) != 0)
+            {
+                _animTime += dt;
+                return;
+            }
+            bool skipFacial = camDistSq > 26f * 26f;
 
             float speed = 0f;
             bool alert = false;
@@ -132,20 +232,57 @@ namespace Harameya.Cast
             _lastYaw = curYaw;
 
             _animTime += dt;
+            if (_noiseGlanceTimer > 0f) _noiseGlanceTimer = Mathf.Max(0f, _noiseGlanceTimer - dt);
 
             if (down)
             {
                 _downBlend = Mathf.MoveTowards(_downBlend, 1f, dt * 3.2f);
                 Skeleton.ApplyDownPose(_downBlend);
-                if (Facial) Facial.EvaluateAt(_animTime, FacialEmotion.Sadness, 0.7f, 0f, false, 1f);
+                if (Facial && !skipFacial) Facial.EvaluateAt(_animTime, FacialEmotion.Sadness, 0.7f, 0f, false, 1f);
                 return;
             }
 
             _downBlend = Mathf.MoveTowards(_downBlend, 0f, dt * 4f);
-            Skeleton.ApplyLocomotion(_animTime, speed, turnRate, crouch: false, alert: alert);
+            Skeleton.ApplyLocomotion(_animTime, speed, turnRate, crouch: false, alert: alert, cadenceScale: _cadenceScale);
 
-            // Guard alert weapon-ready / flashlight scan pose vs Civilian fleeing/looking
-            if (IsGuard && alert)
+            if (IsGuard)
+            {
+                ApplyGuardBehavior(speed, alert);
+            }
+            else
+            {
+                ApplyCivilianBehavior(speed, alert);
+            }
+
+            // Head gaze: react to Noise/Shot first, else natural scanning
+            float scanYaw;
+            float scanPitch;
+            if (_noiseGlanceTimer > 0f)
+            {
+                Vector3 localNoise = transform.InverseTransformPoint(_noiseTarget);
+                float angleToNoise = Mathf.Atan2(localNoise.x, Mathf.Max(0.2f, localNoise.z)) * Mathf.Rad2Deg;
+                scanYaw = Mathf.Clamp(angleToNoise, -64f, 64f);
+                scanPitch = -3f;
+            }
+            else
+            {
+                scanYaw = alert ? Mathf.Sin(_animTime * 2.1f) * 28f : Mathf.Sin(_animTime * 0.58f) * 18f;
+                scanPitch = alert ? -4f : Mathf.Sin(_animTime * 0.38f) * 4.5f;
+            }
+            Skeleton.ApplyHeadLook(scanYaw, scanPitch);
+
+            if (Facial && !skipFacial)
+            {
+                var emo = IsGuard
+                    ? (alert ? FacialEmotion.Anger : FacialEmotion.Suspicion)
+                    : (alert ? FacialEmotion.Fear : (_noiseGlanceTimer > 0f ? FacialEmotion.Surprise : FacialEmotion.Neutral));
+                Facial.EvaluateAt(_animTime, emo, alert ? 0.90f : 0.42f, (IsGuard && alert) ? 0.30f : 0f, IsGuard && alert);
+            }
+        }
+
+        private void ApplyGuardBehavior(float speed, bool alert)
+        {
+            if (alert)
             {
                 Vector3 aimL = Skeleton.Chest.TransformPoint(new Vector3(-0.08f, 0.02f, 0.42f));
                 Vector3 aimR = Skeleton.Chest.TransformPoint(new Vector3(0.11f, 0.00f, 0.36f));
@@ -156,26 +293,94 @@ namespace Harameya.Cast
                 Skeleton.SetHandPose(true, HandPoseType.RifleSupport);
                 Skeleton.SetHandPose(false, HandPoseType.Pistol);
             }
-            else if (!IsGuard && alert && speed > 1.5f)
+            else if (speed < 0.2f)
             {
-                // Fleeing civilian raises arms slightly in panic
-                Skeleton.SetHandPose(true, HandPoseType.OpenPalm);
-                Skeleton.SetHandPose(false, HandPoseType.OpenPalm);
+                // Patrol sentry resting one hand on utility belt
+                Vector3 beltR = Skeleton.Hips.TransformPoint(new Vector3(0.17f, 0.04f, 0.08f));
+                Vector3 poleR = Skeleton.Chest.TransformPoint(new Vector3(0.34f, -0.18f, -0.06f));
+                Skeleton.SolveArmIK(false, beltR, poleR, null, 0.72f);
+                Skeleton.SetHandPose(false, HandPoseType.Relaxed);
+            }
+        }
+
+        private void ApplyCivilianBehavior(float speed, bool alert)
+        {
+            if (alert)
+            {
+                // Cower / shield posture when danger breaks out
+                if (speed > 1.3f)
+                {
+                    Skeleton.SetHandPose(true, HandPoseType.OpenPalm);
+                    Skeleton.SetHandPose(false, HandPoseType.OpenPalm);
+                }
+                else
+                {
+                    Vector3 guardL = Skeleton.Chest.TransformPoint(new Vector3(-0.14f, 0.14f, 0.28f));
+                    Vector3 guardR = Skeleton.Chest.TransformPoint(new Vector3(0.14f, 0.12f, 0.28f));
+                    Skeleton.SolveArmIK(true, guardL, Skeleton.Chest.TransformPoint(new Vector3(-0.34f, -0.14f, 0.04f)), null, 0.85f);
+                    Skeleton.SolveArmIK(false, guardR, Skeleton.Chest.TransformPoint(new Vector3(0.34f, -0.14f, 0.04f)), null, 0.85f);
+                    Skeleton.SetHandPose(true, HandPoseType.OpenPalm);
+                    Skeleton.SetHandPose(false, HandPoseType.OpenPalm);
+                }
+                return;
             }
 
-            // Alive idle head scanning (eyes lead head)
-            float scanYaw = alert ? Mathf.Sin(_animTime * 2.1f) * 28f : Mathf.Sin(_animTime * 0.65f) * 18f;
-            float scanPitch = alert ? -4f : Mathf.Sin(_animTime * 0.42f) * 5f;
-            Skeleton.ApplyHeadLook(scanYaw, scanPitch);
-
-            if (Facial)
+            // Archetype-specific authentic 2006 Egyptian street behavior
+            switch (Archetype)
             {
-                var emo = IsGuard
-                    ? (alert ? FacialEmotion.Anger : FacialEmotion.Suspicion)
-                    : (alert ? FacialEmotion.Fear : FacialEmotion.Neutral);
-                Facial.EvaluateAt(_animTime, emo, alert ? 0.95f : 0.45f, (IsGuard && alert) ? 0.35f : 0f, IsGuard && alert);
+                case CivilianArchetype.Commuter:
+                    if (speed < 0.25f)
+                    {
+                        // Periodic wristwatch check while waiting for microbus/ferry
+                        float check = Mathf.Clamp01(Mathf.Sin(_animTime * 0.45f) * 2.2f - 1.1f);
+                        if (check > 0.05f)
+                        {
+                            Vector3 watchL = Skeleton.Chest.TransformPoint(new Vector3(-0.06f, 0.04f, 0.30f));
+                            Skeleton.SolveArmIK(true, watchL, Skeleton.Chest.TransformPoint(new Vector3(-0.32f, -0.22f, 0.06f)), null, check * 0.9f);
+                            Skeleton.SetHandPose(true, HandPoseType.WatchCheck);
+                        }
+                    }
+                    break;
+
+                case CivilianArchetype.DockLoader:
+                    // Heavy shoulders / carrying light crate posture on right shoulder or two-hand carry
+                    if (speed > 0.2f)
+                    {
+                        Vector3 carryL = Skeleton.Chest.TransformPoint(new Vector3(-0.16f, -0.10f, 0.32f));
+                        Vector3 carryR = Skeleton.Chest.TransformPoint(new Vector3(0.16f, -0.10f, 0.32f));
+                        Skeleton.SolveArmIK(true, carryL, Skeleton.Chest.TransformPoint(new Vector3(-0.34f, -0.24f, 0.02f)), null, 0.78f);
+                        Skeleton.SolveArmIK(false, carryR, Skeleton.Chest.TransformPoint(new Vector3(0.34f, -0.24f, 0.02f)), null, 0.78f);
+                        Skeleton.SetHandPose(true, HandPoseType.HoldCase);
+                        Skeleton.SetHandPose(false, HandPoseType.HoldCase);
+                    }
+                    break;
+
+                case CivilianArchetype.MarketVendor:
+                    if (speed < 0.25f)
+                    {
+                        // Expressive merchant hand gesture while tending stall
+                        float wave = Mathf.Sin(_animTime * 1.4f) * 0.06f;
+                        Vector3 vendR = Skeleton.Chest.TransformPoint(new Vector3(0.18f, -0.02f + wave, 0.30f));
+                        Skeleton.SolveArmIK(false, vendR, Skeleton.Chest.TransformPoint(new Vector3(0.36f, -0.20f, 0.02f)), null, 0.75f);
+                        Skeleton.SetHandPose(false, HandPoseType.OpenPalm);
+                    }
+                    break;
+
+                case CivilianArchetype.ElderResident:
+                    // Slightly stooped reflective posture, hands clasped behind or at waist
+                    Skeleton.Spine.localRotation *= Quaternion.Euler(7f, 0f, 0f);
+                    Skeleton.Chest.localRotation *= Quaternion.Euler(5f, 0f, 0f);
+                    break;
+
+                case CivilianArchetype.MicrobusDriver:
+                    if (speed < 0.25f)
+                    {
+                        // Leaning casually with left arm folded across waist
+                        Vector3 restL = Skeleton.Chest.TransformPoint(new Vector3(0.06f, -0.14f, 0.22f));
+                        Skeleton.SolveArmIK(true, restL, Skeleton.Chest.TransformPoint(new Vector3(-0.32f, -0.22f, 0.02f)), null, 0.65f);
+                    }
+                    break;
             }
         }
     }
 }
-

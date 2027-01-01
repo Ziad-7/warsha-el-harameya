@@ -17,12 +17,18 @@ namespace Harameya.Cast
         Pointing,
         WatchCheck,
         PressButton,
-        OpenPalm
+        OpenPalm,
+        // Phase 2 Tool Grips
+        TorchGrip,
+        RadioGrip,
+        BandageWrap,
+        CrowbarGrip
     }
 
     /// <summary>
-    /// Complete 32-bone humanoid rig with analytical 2-bone Arm/Leg IK, anatomical joint limits,
-    /// eye-before-head gaze distribution, breathing, and articulated finger poses.
+    /// Complete 29-bone humanoid rig with analytical 2-bone Arm/Leg IK, anatomical joint limits,
+    /// layered gaze/neck/spine distribution, natural breathing, articulated 5-finger hand poses,
+    /// and grounded bipedal locomotion + crouch + seated vehicle posing.
     /// Ground pivot at y = 0; forward +Z; standing height ~1.80 m.
     /// </summary>
     public class CastSkeleton : MonoBehaviour
@@ -126,10 +132,10 @@ namespace Harameya.Cast
             UpperArmL = MakeBone("UpperArmL", ClavicleL, new Vector3(-0.135f * s, -0.015f * s, -0.005f * s));
             ForearmL = MakeBone("ForearmL", UpperArmL, new Vector3(0f, -UpperArmLen, 0f));
             HandL = MakeBone("HandL", ForearmL, new Vector3(0f, -ForearmLen, 0f));
-            ThumbL = MakeBone("ThumbL", HandL, new Vector3(0.022f * s, -0.028f * s, 0.032f * s));
-            IndexL = MakeBone("IndexL", HandL, new Vector3(0.012f * s, -0.075f * s, 0.022f * s));
-            MiddleL = MakeBone("MiddleL", HandL, new Vector3(0.002f * s, -0.080f * s, 0.005f * s));
-            RingPinkyL = MakeBone("RingPinkyL", HandL, new Vector3(-0.012f * s, -0.074f * s, -0.014f * s));
+            ThumbL = MakeBone("ThumbL", HandL, new Vector3(0.020f * s, -0.026f * s, 0.032f * s));
+            IndexL = MakeBone("IndexL", HandL, new Vector3(0.010f * s, -0.072f * s, 0.024f * s));
+            MiddleL = MakeBone("MiddleL", HandL, new Vector3(0.002f * s, -0.078f * s, 0.006f * s));
+            RingPinkyL = MakeBone("RingPinkyL", HandL, new Vector3(-0.008f * s, -0.072f * s, -0.014f * s));
             HandSocketL = MakeBone("HandSocketL", HandL, new Vector3(0.015f * s, -0.065f * s, 0.015f * s));
             WatchSocketL = MakeBone("WatchSocketL", ForearmL, new Vector3(0f, -ForearmLen + 0.038f * s, 0f));
             CuffSocketL = MakeBone("CuffSocketL", ForearmL, new Vector3(0f, -ForearmLen + 0.022f * s, 0f));
@@ -139,20 +145,20 @@ namespace Harameya.Cast
             UpperArmR = MakeBone("UpperArmR", ClavicleR, new Vector3(0.135f * s, -0.015f * s, -0.005f * s));
             ForearmR = MakeBone("ForearmR", UpperArmR, new Vector3(0f, -UpperArmLen, 0f));
             HandR = MakeBone("HandR", ForearmR, new Vector3(0f, -ForearmLen, 0f));
-            ThumbR = MakeBone("ThumbR", HandR, new Vector3(-0.022f * s, -0.028f * s, 0.032f * s));
-            IndexR = MakeBone("IndexR", HandR, new Vector3(-0.012f * s, -0.075f * s, 0.022f * s));
-            MiddleR = MakeBone("MiddleR", HandR, new Vector3(-0.002f * s, -0.080f * s, 0.005f * s));
-            RingPinkyR = MakeBone("RingPinkyR", HandR, new Vector3(0.012f * s, -0.074f * s, -0.014f * s));
+            ThumbR = MakeBone("ThumbR", HandR, new Vector3(-0.020f * s, -0.026f * s, 0.032f * s));
+            IndexR = MakeBone("IndexR", HandR, new Vector3(-0.010f * s, -0.072f * s, 0.024f * s));
+            MiddleR = MakeBone("MiddleR", HandR, new Vector3(-0.002f * s, -0.078f * s, 0.006f * s));
+            RingPinkyR = MakeBone("RingPinkyR", HandR, new Vector3(0.008f * s, -0.072f * s, -0.014f * s));
             HandSocketR = MakeBone("HandSocketR", HandR, new Vector3(-0.015f * s, -0.065f * s, 0.015f * s));
             CuffSocketR = MakeBone("CuffSocketR", ForearmR, new Vector3(0f, -ForearmLen + 0.022f * s, 0f));
 
-            // Legs (sole lands at y = 0.000: Hips 0.95 - Thigh 0.435 - Shin 0.435 - FootAnkle 0.08 = 0.000!)
-            ThighL = MakeBone("ThighL", Hips, new Vector3(-0.098f * s, -0.00f, 0f));
+            // Legs (sole lands at y = 0.000: Hips 0.95 - Thigh 0.435 - Shin 0.435 - FootAnkle 0.08 = 0.000)
+            ThighL = MakeBone("ThighL", Hips, new Vector3(-0.098f * s, 0f, 0f));
             ShinL = MakeBone("ShinL", ThighL, new Vector3(0f, -ThighLen, 0f));
             FootL = MakeBone("FootL", ShinL, new Vector3(0f, -ShinLen, 0f));
             ToeL = MakeBone("ToeL", FootL, new Vector3(0f, -0.045f * s, 0.135f * s));
 
-            ThighR = MakeBone("ThighR", Hips, new Vector3(0.098f * s, -0.00f, 0f));
+            ThighR = MakeBone("ThighR", Hips, new Vector3(0.098f * s, 0f, 0f));
             ShinR = MakeBone("ShinR", ThighR, new Vector3(0f, -ThighLen, 0f));
             FootR = MakeBone("FootR", ShinR, new Vector3(0f, -ShinLen, 0f));
             ToeR = MakeBone("ToeR", FootR, new Vector3(0f, -0.045f * s, 0.135f * s));
@@ -203,50 +209,60 @@ namespace Harameya.Cast
         }
 
         /// <summary>
-        /// Apply natural breathing chest rise and subtle clavicle lift.
+        /// Natural breathing: subtle ribcage expansion, gentle clavicle lift, and slight head counter-stabilization.
         /// </summary>
         public void ApplyBreathing(float time, float rateHz = 0.28f, float intensity = 1.0f, float phaseOffset = 0f)
         {
-            float breath = Mathf.Sin((time * rateHz * Mathf.PI * 2f) + phaseOffset);
-            float chestPitch = -1.35f * intensity * breath;
+            float raw = Mathf.Sin((time * rateHz * Mathf.PI * 2f) + phaseOffset);
+            // Asymmetric human breath curve: inhale slightly sharper than exhale
+            float breath = raw > 0f ? Mathf.Pow(raw, 0.85f) : -Mathf.Pow(-raw, 1.15f);
+            float chestPitch = -1.25f * intensity * breath;
             Chest.localRotation *= Quaternion.Euler(chestPitch, 0f, 0f);
-            ClavicleL.localRotation *= Quaternion.Euler(0f, 0f, -1.6f * intensity * breath);
-            ClavicleR.localRotation *= Quaternion.Euler(0f, 0f, 1.6f * intensity * breath);
+            ClavicleL.localRotation *= Quaternion.Euler(0f, 0f, -1.35f * intensity * breath);
+            ClavicleR.localRotation *= Quaternion.Euler(0f, 0f, 1.35f * intensity * breath);
+            // Subtle head stabilization counter-pitch so gaze stays level while breathing
+            Head.localRotation *= Quaternion.Euler(0.45f * intensity * breath, 0f, 0f);
         }
 
         /// <summary>
-        /// Rotate neck (40%) and head (60%) cleanly within anatomical joint limits.
+        /// Rotate upper chest (15% on wide turns), neck (35%), and head (65%) cleanly within anatomical joint limits.
         /// Positive yaw looks right (+X), positive pitch looks down, positive roll tilts right.
         /// </summary>
-        public void ApplyHeadLook(float yawDeg, float pitchDeg, float rollDeg = 0f)
+        public void ApplyHeadLook(float yawDeg, float pitchDeg, float rollDeg = 0f, float spineShare = 0.14f)
         {
             yawDeg = Mathf.Clamp(yawDeg, -72f, 72f);
-            pitchDeg = Mathf.Clamp(pitchDeg, -38f, 42f);
-            rollDeg = Mathf.Clamp(rollDeg, -24f, 24f);
-            Neck.localRotation = Quaternion.Euler(pitchDeg * 0.40f, yawDeg * 0.40f, rollDeg * 0.35f);
-            Head.localRotation = Quaternion.Euler(pitchDeg * 0.60f, yawDeg * 0.60f, rollDeg * 0.65f);
+            pitchDeg = Mathf.Clamp(pitchDeg, -36f, 40f);
+            rollDeg = Mathf.Clamp(rollDeg, -22f, 22f);
+
+            float sYaw = yawDeg * Mathf.Clamp(spineShare, 0f, 0.25f);
+            float remYaw = yawDeg - sYaw;
+
+            if (Mathf.Abs(sYaw) > 0.01f)
+                Chest.localRotation *= Quaternion.Euler(0f, sYaw, 0f);
+
+            Neck.localRotation = Quaternion.Euler(pitchDeg * 0.36f, remYaw * 0.38f, rollDeg * 0.35f);
+            Head.localRotation = Quaternion.Euler(pitchDeg * 0.64f, remYaw * 0.62f, rollDeg * 0.65f);
         }
 
         /// <summary>
-        /// Apply realistic seated pose aligned to a vehicle seat hip socket.
+        /// Apply realistic seated pose aligned to a vehicle seat hip socket, keeping knees clear of dashboard.
         /// </summary>
-        public void ApplySeatedPose(float spineLeanDeg = -6f, float spineTwistDeg = 0f, float kneeSpreadDeg = 9f, float kneeBendDeg = 82f)
+        public void ApplySeatedPose(float spineLeanDeg = -6f, float spineTwistDeg = 0f, float kneeSpreadDeg = 8.5f, float kneeBendDeg = 86f)
         {
             ResetToBindPose();
-            // Seat hip offset aligns buttock/pelvis cleanly on the seat cushion
             Hips.localPosition = new Vector3(0f, 0.06f, 0f);
             Hips.localRotation = Quaternion.Euler(-4f, 0f, 0f);
             Spine.localRotation = Quaternion.Euler(spineLeanDeg * 0.55f, spineTwistDeg * 0.45f, 0f);
             Chest.localRotation = Quaternion.Euler(spineLeanDeg * 0.45f, spineTwistDeg * 0.55f, 0f);
 
-            // Thighs forward (+Z -> rotate negative X), knees bent down (positive X), feet flat on cabin floor
-            ThighL.localRotation = Quaternion.Euler(-84f, -kneeSpreadDeg, -3f);
+            // Thighs slightly angled down into seat cushion so knees stay well below sedan dashboard (z = 0.84)
+            ThighL.localRotation = Quaternion.Euler(-80f, -kneeSpreadDeg, -3f);
             ShinL.localRotation = Quaternion.Euler(kneeBendDeg, 0f, 0f);
-            FootL.localRotation = Quaternion.Euler(8f, 0f, 0f);
+            FootL.localRotation = Quaternion.Euler(6f, 0f, 0f);
 
-            ThighR.localRotation = Quaternion.Euler(-84f, kneeSpreadDeg, 3f);
+            ThighR.localRotation = Quaternion.Euler(-80f, kneeSpreadDeg, 3f);
             ShinR.localRotation = Quaternion.Euler(kneeBendDeg, 0f, 0f);
-            FootR.localRotation = Quaternion.Euler(8f, 0f, 0f);
+            FootR.localRotation = Quaternion.Euler(6f, 0f, 0f);
 
             // Default resting arms on lap before IK overrides
             UpperArmL.localRotation = Quaternion.Euler(-22f, 8f, -10f);
@@ -256,7 +272,7 @@ namespace Harameya.Cast
         }
 
         /// <summary>
-        /// Analytical 2-bone IK solver for arms (bone rest axis is local -Y, bend pole toward -Z/outward).
+        /// Analytical 2-bone IK solver for arms (bone rest axis is local -Y, bend pole toward elbow hint).
         /// </summary>
         public void SolveArmIK(bool isLeft, Vector3 targetWorld, Vector3 elbowPoleWorld, Quaternion? handRotWorld = null, float weight = 1f)
         {
@@ -267,14 +283,14 @@ namespace Harameya.Cast
 
             if (!upper || !lower || !hand || weight <= 0.001f) return;
 
-            // Subtle clavicle elevation/protraction toward target so shoulders never look stiff
+            // Gentle clavicle elevation/protraction toward target (clamped conservatively so deltoids never pinch)
             Vector3 toTargetChest = Chest.InverseTransformPoint(targetWorld);
-            float clavLift = Mathf.Clamp((toTargetChest.y - 0.05f) * 28f, -8f, 18f);
-            float clavFwd = Mathf.Clamp((toTargetChest.z - 0.12f) * 22f, -10f, 16f);
+            float clavLift = Mathf.Clamp((toTargetChest.y - 0.04f) * 20f, -6f, 12f);
+            float clavFwd = Mathf.Clamp((toTargetChest.z - 0.14f) * 18f, -8f, 12f);
             clav.localRotation = Quaternion.Slerp(
                 clav.localRotation,
                 Quaternion.Euler(0f, isLeft ? clavFwd : -clavFwd, isLeft ? -clavLift : clavLift),
-                weight * 0.7f
+                weight * 0.65f
             );
 
             SolveTwoBoneDownY(upper, lower, hand, UpperArmLen, ForearmLen, targetWorld, elbowPoleWorld, weight);
@@ -312,7 +328,7 @@ namespace Harameya.Cast
         {
             Vector3 rootPos = upper.position;
             Vector3 toTarget = targetWorld - rootPos;
-            float maxReach = (lenA + lenB) * 0.992f;
+            float maxReach = (lenA + lenB) * 0.994f;
             float minReach = Mathf.Abs(lenA - lenB) + 0.02f;
             float dist = Mathf.Clamp(toTarget.magnitude, minReach, maxReach);
             if (dist < 1e-4f) return;
@@ -336,7 +352,6 @@ namespace Harameya.Cast
             Vector3 upperAxis = (elbowPos - rootPos).normalized;
             Vector3 lowerAxis = (rootPos + dir * dist - elbowPos).normalized;
 
-            // Orient upper bone so local -Y points along upperAxis and local +Z aligns toward bend/forward
             Vector3 upperFwd = Vector3.Cross(upperAxis, planeNormal).normalized;
             if (Vector3.Dot(upperFwd, bendDir) < 0f) upperFwd = -upperFwd;
             Quaternion targetUpperRot = Quaternion.LookRotation(upperFwd, -upperAxis);
@@ -350,132 +365,157 @@ namespace Harameya.Cast
         }
 
         /// <summary>
-        /// Articulate fingers for convincing hand contact on steering wheels, glass, latches, weapons, and props.
+        /// Articulate fingers for convincing hand contact on steering wheels, glass, latches, weapons, props, and tools.
         /// </summary>
         public void SetHandPose(bool isLeft, HandPoseType pose)
         {
-            Transform thumb = isLeft ? ThumbL : ThumbR;
-            Transform index = isLeft ? IndexL : IndexR;
-            Transform middle = isLeft ? MiddleL : MiddleR;
-            Transform rp = isLeft ? RingPinkyL : RingPinkyR;
+            ApplyHandPoseToTransforms(
+                isLeft,
+                isLeft ? ThumbL : ThumbR,
+                isLeft ? IndexL : IndexR,
+                isLeft ? MiddleL : MiddleR,
+                isLeft ? RingPinkyL : RingPinkyR,
+                pose);
+        }
+
+        public static void ApplyHandPoseToTransforms(
+            bool isLeft, Transform thumb, Transform index, Transform middle, Transform rp, HandPoseType pose)
+        {
             if (!thumb || !index || !middle || !rp) return;
 
             float side = isLeft ? 1f : -1f; // curl inward toward palm (+X for left hand, -X for right hand)
-            float tCurl = 18f, iCurl = 22f, mCurl = 26f, rCurl = 32f;
+            float tCurl = 18f, iCurl = 22f, mCurl = 28f, rCurl = 34f;
             float tSpread = 16f;
+            float iSpreadY = 0f;
 
             switch (pose)
             {
                 case HandPoseType.Relaxed:
-                    tCurl = 18f; iCurl = 22f; mCurl = 28f; rCurl = 34f; tSpread = 16f;
+                    tCurl = 16f; iCurl = 20f; mCurl = 26f; rCurl = 32f; tSpread = 16f;
                     break;
                 case HandPoseType.Fist:
                 case HandPoseType.KnockFist:
-                    tCurl = 62f; iCurl = 88f; mCurl = 92f; rCurl = 95f; tSpread = 28f;
+                    tCurl = 62f; iCurl = 86f; mCurl = 90f; rCurl = 92f; tSpread = 24f;
                     break;
                 case HandPoseType.GripSteering:
                 case HandPoseType.HoldCase:
-                    tCurl = 48f; iCurl = 68f; mCurl = 72f; rCurl = 76f; tSpread = 24f;
+                    tCurl = 46f; iCurl = 68f; mCurl = 72f; rCurl = 76f; tSpread = 22f;
                     break;
                 case HandPoseType.DoorLatch:
-                    tCurl = 32f; iCurl = 52f; mCurl = 56f; rCurl = 60f; tSpread = 20f;
+                    tCurl = 30f; iCurl = 52f; mCurl = 56f; rCurl = 60f; tSpread = 18f;
                     break;
                 case HandPoseType.Pistol:
-                    tCurl = 44f; iCurl = 24f; mCurl = 78f; rCurl = 84f; tSpread = 22f;
+                    tCurl = 42f; iCurl = 22f; mCurl = 78f; rCurl = 84f; tSpread = 20f;
                     break;
                 case HandPoseType.RifleSupport:
-                    tCurl = 36f; iCurl = 45f; mCurl = 50f; rCurl = 54f; tSpread = 32f;
+                    tCurl = 34f; iCurl = 46f; mCurl = 52f; rCurl = 56f; tSpread = 28f;
                     break;
                 case HandPoseType.FlatGlassWipe:
                 case HandPoseType.OpenPalm:
-                    tCurl = 6f; iCurl = 4f; mCurl = 5f; rCurl = 8f; tSpread = 28f;
+                    tCurl = 6f; iCurl = 4f; mCurl = 6f; rCurl = 8f; tSpread = 24f;
                     break;
                 case HandPoseType.Cuffed:
-                    tCurl = 24f; iCurl = 38f; mCurl = 42f; rCurl = 48f; tSpread = 14f;
+                    tCurl = 22f; iCurl = 34f; mCurl = 40f; rCurl = 46f; tSpread = 14f;
                     break;
                 case HandPoseType.Pointing:
                 case HandPoseType.PressButton:
-                    tCurl = 48f; iCurl = 6f; mCurl = 78f; rCurl = 85f; tSpread = 18f;
+                    tCurl = 50f; iCurl = 5f; mCurl = 80f; rCurl = 86f; tSpread = 18f;
                     break;
                 case HandPoseType.WatchCheck:
-                    tCurl = 12f; iCurl = 14f; mCurl = 18f; rCurl = 22f; tSpread = 18f;
+                    tCurl = 12f; iCurl = 14f; mCurl = 18f; rCurl = 22f; tSpread = 16f;
+                    break;
+                case HandPoseType.TorchGrip:
+                    // Cylindrical grip around flashlight body with thumb resting on top tail/side switch
+                    tCurl = 18f; iCurl = 72f; mCurl = 76f; rCurl = 80f; tSpread = 10f;
+                    break;
+                case HandPoseType.RadioGrip:
+                    // Cupped grip around 2006 handheld radio with thumb poised on PTT button
+                    tCurl = 28f; iCurl = 64f; mCurl = 70f; rCurl = 74f; tSpread = 16f;
+                    break;
+                case HandPoseType.BandageWrap:
+                    // Soft pinching fingers holding gauze roll / pressing compress
+                    tCurl = 34f; iCurl = 42f; mCurl = 36f; rCurl = 30f; tSpread = 22f;
+                    break;
+                case HandPoseType.CrowbarGrip:
+                    // Heavy steel shaft grip, locked thumb & tight knuckles
+                    tCurl = 66f; iCurl = 82f; mCurl = 86f; rCurl = 88f; tSpread = 14f;
                     break;
             }
 
-            thumb.localRotation = Quaternion.Euler(tSpread, side * tCurl * 0.4f, side * tCurl * 0.7f);
-            index.localRotation = Quaternion.Euler(0f, 0f, side * iCurl);
+            thumb.localRotation = Quaternion.Euler(tSpread, side * tCurl * 0.35f, side * tCurl * 0.65f);
+            index.localRotation = Quaternion.Euler(0f, iSpreadY, side * iCurl);
             middle.localRotation = Quaternion.Euler(0f, 0f, side * mCurl);
             rp.localRotation = Quaternion.Euler(0f, 0f, side * rCurl);
         }
 
         /// <summary>
         /// Drive full-body bipedal locomotion (idle weight shift, walk, jog, sprint, turn banking)
-        /// with grounded foot height and realistic weight transfer.
+        /// with grounded foot height, natural hip roll, and realistic weight transfer.
         /// </summary>
-        public void ApplyLocomotion(float time, float speedMps, float turnRateDegPerSec, bool crouch = false, bool alert = false)
+        public void ApplyLocomotion(float time, float speedMps, float turnRateDegPerSec, bool crouch = false, bool alert = false, float cadenceScale = 1.0f)
         {
             ResetToBindPose();
 
-            float walkBlend = Mathf.Clamp01(speedMps / 1.8f);
-            float runBlend = Mathf.Clamp01((speedMps - 2.2f) / 3.0f);
+            float walkBlend = Mathf.Clamp01(speedMps / 1.75f);
+            float runBlend = Mathf.Clamp01((speedMps - 2.2f) / 2.8f);
             float crouchT = crouch ? 1f : 0f;
 
-            float strideFreq = Mathf.Lerp(1.65f, 2.85f, runBlend);
+            float strideFreq = Mathf.Lerp(1.62f, 2.80f, runBlend) * Mathf.Clamp(cadenceScale, 0.78f, 1.25f);
             float phase = time * strideFreq * Mathf.PI * 2f;
 
-            float hipDrop = crouchT * 0.24f + walkBlend * (0.015f + runBlend * 0.025f) * (1f - Mathf.Abs(Mathf.Cos(phase)));
-            float hipSway = Mathf.Sin(phase) * (0.022f * walkBlend + 0.008f * (1f - walkBlend));
-            float forwardLean = (walkBlend * 5f + runBlend * 11f) + crouchT * 14f + (alert ? 4f : 0f);
+            float hipDrop = crouchT * 0.24f + walkBlend * (0.014f + runBlend * 0.024f) * (1f - Mathf.Abs(Mathf.Cos(phase)));
+            float hipSway = Mathf.Sin(phase) * (0.020f * walkBlend + 0.007f * (1f - walkBlend));
+            float forwardLean = (walkBlend * 4.5f + runBlend * 10.5f) + crouchT * 14f + (alert ? 4f : 0f);
             float bankRoll = Mathf.Clamp(-turnRateDegPerSec * 0.08f, -10f, 10f) * walkBlend;
 
             Hips.localPosition = HipsRestPos + new Vector3(hipSway, -hipDrop, 0f);
-            Hips.localRotation = Quaternion.Euler(forwardLean * 0.35f, Mathf.Sin(phase) * 7f * walkBlend, bankRoll);
-            Spine.localRotation = Quaternion.Euler(forwardLean * 0.35f, -Mathf.Sin(phase) * 5f * walkBlend, 0f);
-            Chest.localRotation = Quaternion.Euler(forwardLean * 0.30f, -Mathf.Sin(phase) * 8f * walkBlend, 0f);
+            Hips.localRotation = Quaternion.Euler(forwardLean * 0.35f, Mathf.Sin(phase) * 6.5f * walkBlend, bankRoll);
+            Spine.localRotation = Quaternion.Euler(forwardLean * 0.35f, -Mathf.Sin(phase) * 4.5f * walkBlend, 0f);
+            Chest.localRotation = Quaternion.Euler(forwardLean * 0.30f, -Mathf.Sin(phase) * 7.5f * walkBlend, 0f);
 
-            // Grounded foot stride with clear knee lift & heel-toe roll (never sliding stiffly!)
             if (walkBlend > 0.03f)
             {
-                float strideAmp = Mathf.Lerp(26f, 54f, runBlend) * walkBlend;
-                float kneeLift = Mathf.Lerp(32f, 72f, runBlend) * walkBlend;
+                float strideAmp = Mathf.Lerp(25f, 52f, runBlend) * walkBlend;
+                float kneeLift = Mathf.Lerp(30f, 70f, runBlend) * walkBlend;
 
                 float sL = Mathf.Sin(phase);
                 float liftL = Mathf.Max(0f, Mathf.Cos(phase));
                 ThighL.localRotation = Quaternion.Euler(-sL * strideAmp - crouchT * 32f, -3f, -2f);
-                ShinL.localRotation = Quaternion.Euler(liftL * kneeLift + crouchT * 52f + 6f, 0f, 0f);
-                FootL.localRotation = Quaternion.Euler(sL * 14f - liftL * 12f, 0f, 0f);
+                ShinL.localRotation = Quaternion.Euler(liftL * kneeLift + crouchT * 52f + 5f, 0f, 0f);
+                FootL.localRotation = Quaternion.Euler(sL * 13f - liftL * 11f, 0f, 0f);
 
                 float sR = -sL;
                 float liftR = Mathf.Max(0f, -Mathf.Cos(phase));
                 ThighR.localRotation = Quaternion.Euler(-sR * strideAmp - crouchT * 32f, 3f, 2f);
-                ShinR.localRotation = Quaternion.Euler(liftR * kneeLift + crouchT * 52f + 6f, 0f, 0f);
-                FootR.localRotation = Quaternion.Euler(sR * 14f - liftR * 12f, 0f, 0f);
+                ShinR.localRotation = Quaternion.Euler(liftR * kneeLift + crouchT * 52f + 5f, 0f, 0f);
+                FootR.localRotation = Quaternion.Euler(sR * 13f - liftR * 11f, 0f, 0f);
 
-                // Opposite arm swing
-                float armSwing = Mathf.Lerp(22f, 58f, runBlend) * walkBlend;
-                float elbowBend = Mathf.Lerp(16f, 78f, runBlend);
-                UpperArmL.localRotation = Quaternion.Euler(-sR * armSwing, 0f, -8f);
-                ForearmL.localRotation = Quaternion.Euler(-elbowBend - Mathf.Max(0f, sR) * 24f, 0f, 0f);
-                UpperArmR.localRotation = Quaternion.Euler(-sL * armSwing, 0f, 8f);
-                ForearmR.localRotation = Quaternion.Euler(-elbowBend - Mathf.Max(0f, sL) * 24f, 0f, 0f);
+                // Opposite arm swing with relaxed wrist drag
+                float armSwing = Mathf.Lerp(20f, 54f, runBlend) * walkBlend;
+                float elbowBend = Mathf.Lerp(15f, 74f, runBlend);
+                UpperArmL.localRotation = Quaternion.Euler(-sR * armSwing, 0f, -7f);
+                ForearmL.localRotation = Quaternion.Euler(-elbowBend - Mathf.Max(0f, sR) * 22f, 0f, 0f);
+                UpperArmR.localRotation = Quaternion.Euler(-sL * armSwing, 0f, 7f);
+                ForearmR.localRotation = Quaternion.Euler(-elbowBend - Mathf.Max(0f, sL) * 22f, 0f, 0f);
             }
             else
             {
-                // Alive idle stance: subtle weight shift & shoulder relaxation
-                float shift = Mathf.Sin(time * 0.55f) * 0.015f;
+                // Alive idle stance: asymmetric weight shift & natural shoulder drop
+                float shift = Mathf.Sin(time * 0.52f) * 0.014f;
                 Hips.localPosition = HipsRestPos + new Vector3(shift, -crouchT * 0.24f, 0f);
+                Hips.localRotation = Quaternion.Euler(0f, Mathf.Sin(time * 0.31f) * 1.8f, -shift * 80f);
                 ThighL.localRotation = Quaternion.Euler(-crouchT * 34f, -5f, -2f);
                 ShinL.localRotation = Quaternion.Euler(crouchT * 58f + 3f, 0f, 0f);
                 ThighR.localRotation = Quaternion.Euler(-crouchT * 34f, 5f, 2f);
                 ShinR.localRotation = Quaternion.Euler(crouchT * 58f + 3f, 0f, 0f);
 
-                UpperArmL.localRotation = Quaternion.Euler(alert ? -34f : 3f, 0f, -9f);
-                ForearmL.localRotation = Quaternion.Euler(alert ? -62f : -12f, 0f, 0f);
-                UpperArmR.localRotation = Quaternion.Euler(alert ? -42f : 3f, 0f, 9f);
-                ForearmR.localRotation = Quaternion.Euler(alert ? -68f : -12f, 0f, 0f);
+                UpperArmL.localRotation = Quaternion.Euler(alert ? -32f : 3f, 0f, -8f);
+                ForearmL.localRotation = Quaternion.Euler(alert ? -60f : -14f, 0f, 0f);
+                UpperArmR.localRotation = Quaternion.Euler(alert ? -40f : 2f, 0f, 8f);
+                ForearmR.localRotation = Quaternion.Euler(alert ? -66f : -14f, 0f, 0f);
             }
 
-            ApplyBreathing(time, alert ? 0.55f : 0.28f, alert ? 1.4f : 1.0f);
+            ApplyBreathing(time, alert ? 0.52f : 0.28f, alert ? 1.35f : 1.0f);
         }
 
         /// <summary>
@@ -503,4 +543,3 @@ namespace Harameya.Cast
         }
     }
 }
-

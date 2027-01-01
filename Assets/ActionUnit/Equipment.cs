@@ -54,6 +54,7 @@ namespace Harameya.Gameplay
             torch.intensity = 24;
             torch.color = new(1, .91f, .72f);
             torch.enabled = false;
+            BuildKit();
             flash = Node("Flash", item).gameObject.AddComponent<Light>();
             flash.transform.localPosition = forward * .28f;
             flash.range = 4;
@@ -78,37 +79,9 @@ namespace Harameya.Gameplay
 
         partial void Weapons()
         {
-            for (int i = 0; i < 3; i++) if (Press(KeyCode.Alpha1 + i)) SelectGun(i);
-            if (Press(KeyCode.Q)) tool = (tool + 1) % 4;
+            KitInput();
+            if (equipped) return;
             var view = cam.transform;
-            if (Press(KeyCode.F))
-            {
-                if (tool == 0) torch.enabled = !torch.enabled;
-                if (tool == 1 && radios > 0)
-                {
-                    radios--;
-                    var target = Physics.Raycast(view.position, view.forward, out var wall, 13, Mask, Solid)
-                        ? wall.point - view.forward * .2f : view.position + view.forward * 13;
-                    if (Floor(target, out var at)) target = at + up * .1f;
-                    Sound(Cue.Radio, target, .85f, "Radio");
-                    FilmLink.Send("Noise", target);
-                }
-                if (tool == 2 && meds > 0 && vitality < 100)
-                {
-                    meds--;
-                    vitality = Mathf.Min(100, vitality + 46);
-                    Sound(Cue.Wiper, view.position);
-                }
-                if (tool == 3 && Physics.Raycast(view.position, view.forward, out var h, 2.6f, Mask, Solid)
-                    && (h.transform.name.StartsWith("Pry_") || h.transform.name.StartsWith("Crowbar_")))
-                {
-                    h.collider.enabled = false;
-                    h.transform.Rotate(0, 85, 0);
-                    Sound(Cue.Steel, h.point);
-                    FilmLink.Send("Noise", h.point);
-                }
-            }
-            if (Press(KeyCode.X) && carrying) carrying = false;
             bool fire = gun == 1 ? Held(KeyCode.Mouse0) : Press(KeyCode.Mouse0);
             if (gun == 2 && fire && rounds[gun] > 0) loading = 0;
             if (loading > 0)
@@ -188,9 +161,11 @@ namespace Harameya.Gameplay
                 if ((lifetime[i] -= dt) <= 0) flecks[i].gameObject.SetActive(false);
             }
             bool visible = !Seated && vault <= 0;
-            item.gameObject.SetActive(visible);
+            item.gameObject.SetActive(visible && !equipped);
             caseModel.gameObject.SetActive(visible && carrying);
             caseModel.localPosition = new(-.29f, -.28f, .43f);
+            if (equipped) { PoseKit(); return; }
+            wristL.localRotation = wristR.localRotation = Quaternion.identity;
             for (int i = 0; i < 3; i++) models[i].gameObject.SetActive(i == gun);
             float dip = Mathf.Sin(Mathf.PI * Mathf.Max(0, loading) / reloadTime[gun]) + swap * 2;
             float sway = reducedMotion ? 0 : Mathf.Sin(stride) * .016f * (1 - aim);
@@ -232,14 +207,21 @@ namespace Harameya.Gameplay
                     GUI.DrawTexture(new Rect(w / 2, h / 2 + s * gap - 2, 2, 5), Texture2D.whiteTexture);
                 }
             }
-            if (prompt != "") GUI.Box(new Rect(w / 2 - 125, h * .64f, 250, 28), prompt);
+            if (current != null)
+            {
+                var driving = new Rect(w - 292, h - 77, 270, 50);
+                GUI.color = new Color(.035f, .05f, .05f, .88f);
+                GUI.DrawTexture(driving, Texture2D.whiteTexture);
+                GUI.color = new Color(1, .78f, .4f);
+                Ink(driving.x, driving.y, 3, driving.height);
+                GUI.color = Color.white;
+                label ??= new GUIStyle(GUI.skin.label) { fontSize = 16, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleLeft };
+                GUI.Label(new Rect(driving.x + 14, driving.y + 5, 254, 40), prompt, label);
+            }
+            else if (prompt != "") GUI.Box(new Rect(w / 2 - 125, h * .64f, 250, 28), prompt);
             if (captions && clock < captionUntil) GUI.Box(new Rect(w / 2 - 100, h * .75f, 200, 27), caption);
             GUI.Box(new Rect(28, h - 61, 132, 32), "HEALTH     " + Mathf.CeilToInt(vitality));
-            if (!Seated)
-            {
-                string status = loading > 0 ? "Loading" : blocked > .64f ? "Blocked" : guns[gun];
-                GUI.Box(new Rect(w - 350, h - 61, 322, 32), tools[tool] + "   " + radios + " RF / " + meds + " MED     |     " + status + "   " + rounds[gun] + " / " + reserve[gun]);
-            }
+            if (!Seated) KitHud(w, h);
             GUI.color = old;
         }
     }

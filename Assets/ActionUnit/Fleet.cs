@@ -8,11 +8,19 @@ namespace Harameya.Gameplay
     {
         sealed class Vehicle
         {
-            public Transform root, door, passengerDoor, wheel, eye, wiperL, wiperR, guest;
+            public Transform root, door, passengerDoor, wheel, eye, wiperL, wiperR, guest, hip;
+            public float length, width, height, weight;
+            public Renderer[] brakes;
+            public bool braking;
             public Transform[] tires;
             public Light[] lamps;
             public Transform route;
-            public int node;
+            public int node, order;
+            public Circuit line;
+            public AudioSource engine;
+            public AudioLowPassFilter filter;
+            public bool yielding;
+            public float horn, claim, scan, retry;
             public float speed, steer, drift, open, guestOpen, phase, wait, integrity = 100;
             public bool wipers, lights, blocked;
             public Quaternion shut, otherShut, neutral, wipeL, wipeR;
@@ -21,7 +29,7 @@ namespace Harameya.Gameplay
         Vehicle current;
         bool boarded, roadblock;
         float gear, crashTime;
-        static readonly string[] templates = { "TaxiModel", "PickupModel", "CoachModel", "SedanModel" };
+        static readonly string[] templates = { "TaxiModel", "PickupModel", "CoachModel", "SedanModel", "VanModel" };
         static Quaternion Rest(Transform t) => t ? t.localRotation : Quaternion.identity;
 
         Vehicle Track(Transform t)
@@ -29,6 +37,7 @@ namespace Harameya.Gameplay
             var v = new Vehicle
             {
                 root = t,
+                hip = Socket(t, "SeatFL"),
                 door = Socket(t, "DoorFL"),
                 passengerDoor = Socket(t, "DoorFR"),
                 wheel = Socket(t, "Steering"),
@@ -61,46 +70,23 @@ namespace Harameya.Gameplay
                 hull.center = up * .72f;
                 hull.size = new(1.8f, 1.38f, 4.45f);
             }
+            bool bus = t.name.Contains("Coach"), truck = t.name.Contains("Pickup"), wagon = t.name.Contains("Van");
+            v.length = bus ? 6.8f : wagon ? 5.4f : truck ? 4.8f : 4.5f;
+            v.width = bus ? 2.25f : wagon ? 2 : truck ? 1.85f : 1.8f;
+            v.height = bus ? 2.75f : wagon ? 2.45f : truck ? 1.72f : 1.48f;
+            v.weight = bus ? 1.65f : wagon ? 1.41f : truck ? 1.2f : 1;
+            v.brakes = new[] { Socket(t, "BrakeL")?.GetComponentInChildren<Renderer>(), Socket(t, "BrakeR")?.GetComponentInChildren<Renderer>() };
             fleet.Add(v);
             return v;
         }
 
-        Vehicle CloneCar(int i, Transform at)
-        {
-            var template = FilmLink.Find(templates[i % 4]);
-            if (!template) return null;
-            var car = Instantiate(template, at.position, at.rotation, transform);
-            car.gameObject.SetActive(true);
-            return Track(car);
-        }
-
-        void Traffic()
-        {
-            if (hero) Track(hero);
-            var parking = FilmLink.Find("Parking");
-            if (parking) for (int i = 0; i < Mathf.Min(parkedBudget, parking.childCount); i++) CloneCar(i, parking.GetChild(i));
-            var lanes = FilmLink.Find("LaneNodes");
-            if (!lanes || lanes.childCount == 0) return;
-            for (int i = 0; i < trafficBudget; i++)
-            {
-                var loop = lanes.GetChild(i % lanes.childCount);
-                int start = (i / lanes.childCount) * loop.childCount / Mathf.CeilToInt((float)trafficBudget / lanes.childCount);
-                if (loop.childCount < 2) continue;
-                var at = loop.GetChild(start);
-                if (Physics.CheckSphere(at.position + up, .89f, Mask, Solid)) continue;
-                var car = CloneCar(i % 2, at);
-                if (car == null) continue;
-                car.route = loop;
-                car.node = (start + 1) % loop.childCount;
-                car.root.LookAt(loop.GetChild(car.node));
-            }
-        }
-
         void Enter(Vehicle v)
         {
+            Stow(); exitBlend = 0;
             current = v;
             seat = v.root;
             v.route = null;
+            if (v.engine) v.engine.Stop();
             v.blocked = false;
             v.open = .85f;
             yaw = seat.eulerAngles.y;
@@ -111,7 +97,9 @@ namespace Harameya.Gameplay
             Sound(Cue.Door, seat.position);
             motor.Play();
             tires.Play();
+            Hip();
             FilmLink.Send("VehicleEnter", seat.position);
+            Mode(preferChase);
         }
 
         partial void LeaveVehicle(Transform car)
@@ -121,6 +109,7 @@ namespace Harameya.Gameplay
                 if (passenger) v.guestOpen = .85f;
                 else v.open = .85f;
                 v.speed = v.drift = 0;
+                SetBrakes(v, false);
             }
             if (boarded)
             {
@@ -136,19 +125,21 @@ namespace Harameya.Gameplay
         partial void Drive(Vector3 input)
         {
             var v = current;
-            prompt = $"{Mathf.RoundToInt(Mathf.Abs(v.speed) * 3.6f)} km/h     {(v.speed < 0 ? "R" : "D")}     E  Exit";
             if (Press(KeyCode.E) && Mathf.Abs(v.speed) < 4) { Dismount(); return; }
             if (Press(KeyCode.H)) v.lights = !v.lights;
             if (Press(KeyCode.B)) v.wipers = !v.wipers;
             bool slide = Held(KeyCode.Space);
             float speed = Mathf.Abs(v.speed);
+            SetBrakes(v, slide || input.z * v.speed < 0);
             float accel = input.z * v.speed < 0 ? 13 : input.z == 0 ? 2.7f : 7.2f / (1 + speed * .035f);
-            v.speed = Mathf.MoveTowards(v.speed, slide ? 0 : input.z * (input.z < 0 ? 7 : 24), dt * (slide ? 10 : accel));
+            v.speed = Mathf.MoveTowards(v.speed, slide ? 0 : input.z * (input.z < 0 ? 7 : 24), dt * (slide ? 10 : accel) / Mathf.Sqrt(v.weight));
             v.steer = Mathf.MoveTowards(v.steer, input.x, dt * (input.x == 0 ? 4 : 2.45f));
-            float turn = v.steer * v.speed * dt * 8 / (1 + speed * .067f) * (slide ? 1.36f : 1);
+            float turn = v.steer * v.speed * dt * 8 / Mathf.Sqrt(v.weight) / (1 + speed * .067f) * (slide ? 1.36f : 1);
             v.drift = Mathf.Lerp(v.drift, -v.steer * speed * (slide ? .53f : .093f), dt * (slide ? 3 : 7));
             float oldYaw = seat.eulerAngles.y;
             Advance(v, turn);
+            string hint = Mathf.Abs(v.speed) < 4 ? "E  Exit" : "V  View";
+            prompt = $"{Mathf.RoundToInt(Mathf.Abs(v.speed) * 3.6f)} km/h     {(v.speed < 0 ? "R" : "D")}     {hint}";
             yaw += Mathf.DeltaAngle(oldYaw, seat.eulerAngles.y);
             motor.transform.position = seat.position + seat.forward;
             tires.transform.position = seat.position;
@@ -161,6 +152,16 @@ namespace Harameya.Gameplay
             if (v.integrity <= 0) Dismount();
         }
 
+        MaterialPropertyBlock brakeTint;
+        void SetBrakes(Vehicle v, bool apply)
+        {
+            if (v.braking == apply) return;
+            v.braking = apply;
+            brakeTint ??= new();
+            brakeTint.SetColor("_EmissionColor", Color.red * (apply ? 5f : .12f));
+            foreach (var lens in v.brakes) if (lens) lens.SetPropertyBlock(brakeTint);
+        }
+
         void Advance(Vehicle v, float turn)
         {
             var t = v.root;
@@ -168,8 +169,8 @@ namespace Harameya.Gameplay
             var delta = rotation * new Vector3(v.drift, 0, v.speed) * dt;
             if (delta.sqrMagnitude < .000001f) return;
             var pos = t.position + delta;
-            var center = pos + up * .82f;
-            int count = Physics.OverlapBoxNonAlloc(center, new(.89f, .64f, 2.16f), obstacles, rotation, Mask, Solid);
+            var center = pos + up * (v.height * .5f + .08f);
+            int count = Physics.OverlapBoxNonAlloc(center, new(v.width * .49f, v.height * .5f - .15f, v.length * .48f), obstacles, rotation, Mask, Solid);
             for (int i = 0; i < count; i++)
             {
                 var c = obstacles[i].transform;
@@ -181,7 +182,7 @@ namespace Harameya.Gameplay
                     FilmLink.Send("Noise", pos);
                     crashTime = clock + .6f;
                 }
-                v.speed *= -.14f;
+                v.speed *= v == current ? -.14f : 0;
                 v.drift = 0;
                 return;
             }
@@ -197,31 +198,14 @@ namespace Harameya.Gameplay
             foreach (var v in fleet)
             {
                 var t = v.root;
-                if (!t) continue;
+                if (!t || !t.gameObject.activeInHierarchy) continue;
                 if (v.route && !v.blocked)
                 {
-                    var to = v.route.GetChild(v.node).position - t.position;
-                    if (to.magnitude < 3) v.node = (v.node + 1) % v.route.childCount;
-                    float angle = SignedAngle(t.forward, to, up);
-                    bool wait = Physics.SphereCast(t.position + up * .87f + t.forward * 3, .65f, t.forward, out _, 3 + v.speed * .56f, Mask, Solid);
-                    v.wait = wait ? v.wait + dt : 0;
-                    if (v.wait > 7 && Distance(player.position, t.position) > 35)
-                    {
-                        var next = v.route.GetChild(v.node);
-                        if (Distance(player.position, next.position) > 35 && !Physics.CheckSphere(next.position + up * 1.1f, 1, Mask, Solid))
-                        {
-                            v.node = (v.node + 1) % v.route.childCount;
-                            t.position = next.position;
-                            t.LookAt(v.route.GetChild(v.node));
-                            v.wait = 0;
-                        }
-                    }
-                    v.speed = Mathf.MoveTowards(v.speed, wait ? 0 : Mathf.Abs(angle) > 18 ? 4 : 9, dt * (wait ? 11 : 3));
-                    Advance(v, Mathf.Clamp(angle, -68 * dt, 68 * dt));
+                    Autopilot(v);
                     if (!roadblock && rescued && alarm && Distance(player.position, t.position) < 24 &&
                         Distance(player.position, t.position) > 10 && Dot(t.position - player.position, cam.transform.forward) > 0)
                     {
-                        roadblock = v.blocked = true;
+                        roadblock = v.blocked = true; SetBrakes(v, true); if (v.engine) v.engine.Stop();
                         v.speed = 0;
                         Sound(Cue.Gear, t.position, .7f, "Road blocked");
                     }
