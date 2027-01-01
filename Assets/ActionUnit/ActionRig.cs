@@ -106,6 +106,7 @@ namespace Harameya.Gameplay
 
         void Release()
         {
+            Stow();
             if (live && cam) cam.nearClipPlane = originalNear;
             live = false;
             if (body) body.enabled = false;
@@ -225,7 +226,7 @@ namespace Harameya.Gameplay
             }
             if (!live) return;
             Pose();
-            if (!Seated && vault <= 0) Weapons();
+            if (!Seated && vault <= 0) Weapons(); else Stow();
             Simulate();
             if (live && !finished) Present();
         }
@@ -245,6 +246,7 @@ namespace Harameya.Gameplay
             pitch = 0;
             LeaveVehicle(car);
             bool intro = passenger;
+            if (intro) firstHint = clock + 12;
             seat = null;
             passenger = false;
             FilmLink.Send(intro ? "ExitCar" : "VehicleExit", player.position);

@@ -274,6 +274,7 @@ namespace Harameya.Gameplay
             if (!live) return;
             if (key == "CheckpointRestore")
             {
+                Stow();
                 rescued = FilmLink.Rescued;
                 alarm = FilmLink.Alarm;
                 secured = FilmLink.CaseTaken;
@@ -387,7 +388,7 @@ namespace Harameya.Gameplay
             if (current != null) current.integrity -= 9;
             else vitality = Mathf.Max(0, vitality - 10);
             hurt = clock + .52f;
-            if (vitality <= 0) { finished = true; FilmLink.Send("PlayerDown", player.position); }
+            if (vitality <= 0) { Stow(); finished = true; FilmLink.Send("PlayerDown", player.position); }
         }
     }
 }
