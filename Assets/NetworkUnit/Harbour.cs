@@ -107,17 +107,8 @@ namespace Harameya.Online {
    else if(cast.TryGetValue(index,out var original)){
     actor=Instantiate(original,parent);t=actor.transform;
     actor.SetBodyVisible(true);if(actor.Handcuffs)actor.Handcuffs.SetCuffed(false);
-    if(actor.Skeleton){
-     actor.Skeleton.ResetToBindPose();
-     var collar=GameObject.CreatePrimitive(PrimitiveType.Sphere);
-     collar.GetComponent<Collider>().enabled=false;Destroy(collar.GetComponent<Collider>());
-     collar.transform.SetParent(actor.Skeleton.Neck,false);collar.transform.localPosition=new(0,.009f,-.007f);
-     collar.transform.localScale=new(.121f,.147f,.117f);
-     if(!paint.TryGetValue(-1,out var skin)){
-      skin=new Material(Shader.Find("Universal Render Pipeline/Lit")){color=new Color(.46f,.27f,.19f)};paint[-1]=skin;
-     }
-     collar.GetComponent<Renderer>().sharedMaterial=skin;actor.NeckInsert=collar;
-    }
+    // The current body mesh carries a fitted neck. Use it for the fallback as well.
+    if(actor.Skeleton)actor.Skeleton.ResetToBindPose();
    }else{
     t=Root(Names[index]+" stand-in",Vector3.zero);t.SetParent(parent,false);
     Block(t,new(0,.85f,0),new(.44f,1.52f,.28f),0x345050);
