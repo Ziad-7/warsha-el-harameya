@@ -288,6 +288,7 @@ public partial class Director {
     h.SetPositionAndRotation(cam.transform.position,cam.transform.rotation);
     h.GetChild(0).SetPositionAndRotation(gripL.position,gripL.rotation);
     h.GetChild(1).SetPositionAndRotation(gripR.position,gripR.rotation);
+    if(phoning&&!flatArms.HandsetHeld)flatArms.OpenHandset();
     flatArms.SetVisible(true);flatArms.UpdatePlayHands(Time.deltaTime,Time.time);
  }
  void EnterFlat(){

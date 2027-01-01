@@ -1,7 +1,21 @@
 # Warsha El Harameya · ورشة الحرامية
 ## The Last Ferry · آخر معدية
 
-A single-player Egyptian action thriller set in El Marsa in December 2006. This is the integrated Unity source for Mission 01, including the director, seven rigged characters, district and action systems.
+**Phase 3 · The Market** brings the five units together in El Marsa, December 2006. Play the single-player campaign offline or choose Crew for a separate cooperative dispatch job.
+
+| Start here | What happens |
+| --- | --- |
+| **Safehouse** | Investigate the apartment above the garage. Check the weigh slip, compare the board, play the cassette and call the freight office. Follow the compressor downstairs and use the door twice to launch a new job. |
+| **New Game / Continue** | Play The Last Ferry. Leave the sedan with E. Take the market or mill route, free Hesham, decide whether to take the payroll and reach the ferry. |
+| **Crew** | Two to four players can try The Second Manifest. One reads the shipping record. A teammate chooses the matching crate. Get the papers onto the ferry while another crew member operates the release. |
+
+**Solo controls** · WASD to move, E to interact, M for the aerial map, P for the physical phone, L to change handset size. Use arrows, Enter, Backspace and number keys on the phone. Q cycles tools, F uses one and G stows it. K toggles binoculars. Hold Tab for crew commands. Press V while driving for the other camera. At the market, find the workshop key near the fuse box, ask the witness or try a noisy diversion.
+
+**Private co-op** · Use a trusted LAN or an existing authenticated, encrypted private network between PCs. Crew uses private IPv4 and UDP 28417. Keep it off the public internet. The host can see relayed game, chat and voice data. Host with F1 using your private address. Share the temporary invitation directly with your friends. Choose a different portrait with Page Up or Page Down and join with F2. Guests ready up with Enter, then the host starts. T is push-to-talk after enabling the microphone, Y is nearby text, P is addressed text and M opens local bearings. See the [joining and troubleshooting guide](Assets/NetworkUnit/CONTINUE.md).
+
+### Five units
+
+[Story and phone](Assets/Director/CONTINUE.md) · [Action and street life](Assets/ActionUnit/CONTINUE.md) · [District](Assets/DistrictUnit/CONTINUE.md) · [Cast and animation](Assets/CastUnit/CONTINUE.md) · [Network](Assets/NetworkUnit/NETWORKING.md)
 
 ### Play or build
 
@@ -17,7 +31,7 @@ The seven team heads were created with [Meshy 6 Lite](https://www.meshy.ai/) und
 
 ### Phase 2 · El Marsa wakes up
 
-All four assignments are integrated. The map now uses a top-down render of the district, with a blue player marker and a red ring at the van or ferry. Use the [shared interfaces and test plan](Briefs/Phase2/00-Shared.md) and the appropriate assignment.
+The earlier four-unit phase is archived below. The map now uses a top-down render of the district, with a blue player marker and a red ring at the van or ferry. Use the [shared interfaces and test plan](Briefs/Phase2/00-Shared.md) and the appropriate assignment.
 
 | Agent | Worktree | Module | Prompt |
 | --- | --- | --- | --- |
@@ -26,7 +40,7 @@ All four assignments are integrated. The map now uses a top-down render of the d
 | Friend’s GPT | 04-Action | Assets/ActionUnit | [Tools, street life and the driving camera](Briefs/Phase2/04-Action.md) |
 | Friend’s Gemini | 03-District | Assets/DistrictUnit | [Buildings, interiors and atmosphere](Briefs/Phase2/03-District.md) |
 
-### Working in parallel
+### Phase 2 worktrees (historical)
 
 Each agent works in a separate checkout. On a new clone, run `Tools\Setup.cmd friend` for the two friend worktrees or `Tools\Setup.cmd owner` for the two owner worktrees. Existing worktrees keep their current commits. Updating the main checkout alone leaves those other folders unchanged.
 

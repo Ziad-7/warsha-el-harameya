@@ -1,6 +1,6 @@
 # Phase 3 | Director | The Last Delivery
 
-Use the build from **01-Director-Phase3**. The older integrated executable still plays Phase 2. Open `Builds/Warsha El Harameya/Warsha El Harameya.exe` or play `Assets/Director/LastFerry.unity` in Unity 6000.7.1f1. Keep the executable with its data and runtime folders. All changes stay in the Director module. Leave FilmLink and the other four units on their own branches.
+Build from the integrated main branch with Unity 6000.7.1f1. Open `Assets/Director/LastFerry.unity` or use **Ferry → Build production**. Keep `Builds/Warsha El Harameya/Warsha El Harameya.exe` with its data, runtime folders and license notices. Older per-agent builds contain only their own changes.
 
 ## First two minutes
 
@@ -18,11 +18,11 @@ Shaped Egyptian Arabic cards and the LCD atlas use `Press.py`, the existing loca
 
 The room uses spatial mono fan, compressor, street motor, cassette, radio, keypad, shoe and handset sources. The desk and balcony lines are timed subtitles with practical sounds, with no new recorded speech. Use the atmosphere control for physical sound levels. Existing authored music, rain, Cast’s timed glass strikes and attribution in CREDITS.md stay intact. The rehearsal fallback now uses the same three times. The camera reframes Seif’s wrist, the mirror and both ferry takes. Test these again with Claude’s new poses.
 
-## Interfaces to test after merging
+## Integrated interfaces
 
-- Director listens for MarketMet, MarketGateOpen, MarketDistracted and PickupReady. Action alone dispatches vehicles, handles pursuit and moves the gate. Send CallPickup at the player's location and check the real arrival on either route. Make sure the marker is usable before acknowledging it. Check the call from behind the bakery, an occupied bay and a request that expires. The simulator used for proof only acknowledged a staged event.
-- PhoneGripL and PhoneGripR exist before HandsetOpen. HandsetClosed releases the current tool. The baseline fallback filters competing Action inputs, masks item renderers and positions the two existing wrist targets. Verify with Action's real tool stow and Cast hand solver, then remove redundant fallback work in integration if appropriate. Test with the case, headlights, map, vault and weapon changes. The optional Film/Peers/Gomaa and Film/Peers/Seif stay within the apartment.
-- The optional Resources key Film/CrewSession enables Crew only on a clean title. Public OpenCrew(Camera) receives the existing view. The session must release its resources and destroy its root. The Director then resets FilmLink and restores the title, cursor, listener and audio. Check this with a real disconnect after merging NetworkUnit. These local checks used a disposable receiver. No network or microphone is required for solo.
+- Action controls the service gate, witness and pickup. The phone checks the live car state. A saved call history survives checkpoint reloads and you can request a new pickup if the car is gone.
+- The handset publishes PhoneGripL and PhoneGripR before HandsetOpen. Action hides equipment, Cast animates both wrists and the keypad thumb, and Director filters input until the action keys are released.
+- Crew uses Film/CrewSession and the seven Film/Peers prefabs. OpenCrew(Camera) borrows the title camera. Leaving returns the listener, view and controls to the menu. Solo play runs offline.
 
 ## Verification and integration
 
@@ -32,15 +32,15 @@ Use the following commands in the worktree root. Build one editor project at a t
 & X:/Unity/CLI/bin/unity.exe run "$PWD" -e X:/Unity/Editors/6000.7.1f1/Editor/Unity.exe --log-file "$PWD/Logs/DirectorCheck.log" --no-tail -- -executeMethod Harameya.Film.Editor.FerryBuild.ReviewAndRelease -buildTarget Win64 -nographics
 ```
 
-The QA flags only work in the Review build with -ferryCheck. Run in a new evidence directory, one player at a time. A visible D3D11 swapchain is needed for screenshots. Use -kit -trip -driveWalk -meter -survey -prints for the regression pass. Add -fault for an interrupted resource load and -handset for simulated handset, damage, focus and callback checks on the isolated Director build. A -saveCheck -handset run must precede a -continueCheck -handset run. Use -low for reduced settings and -rolling for a movement sequence. The optional local -flat and -flatFilm walkthroughs use the ignored Assets/LocalTest driver on the development machine. They do not ship. Checkpoints, timed skips, driving and map samples use controlled input. Ferry tests stage positions. They do not establish continuous stealth or path clearance.
+The QA flags only work in the Review build with -ferryCheck. Run in a new evidence directory, one player at a time. A visible D3D11 swapchain is needed for screenshots. Use -kit -trip -driveWalk -meter -survey -prints for the regression pass. Add -fault for an interrupted resource load and -district -handset for market interactions, handset, damage, focus and a physical vehicle arrival. A -saveCheck -handset run must precede a -continueCheck -handset run. Use -low for reduced settings and -rolling for a movement sequence. The optional local -flat and -flatFilm walkthroughs use the ignored Assets/LocalTest driver on the development machine. They do not ship. Checkpoints, timed skips, driving and map samples use controlled input. Ferry tests stage positions. They do not establish continuous stealth or path clearance.
 
-After District merges, this one PowerShell command exports a new aerial from the actual scene into its own fresh directory. Review it before replacing the existing PNG in Resources/Ferry and keep its .meta.
+After a district change, this command exports a new aerial from the actual scene into its own fresh directory. Review it before replacing the existing PNG in Resources/Ferry and keep its .meta.
 
 ```powershell
 & { $exe = "$PWD/Builds/Review/Ferry.exe"; $dir = (New-Item -Type Directory -Path ("Logs/Atlas-" + [guid]::NewGuid())).FullName; Push-Location $dir; try { & $exe -ferryCheck -atlas -force-d3d11 -screen-fullscreen 0 -screen-width 1280 -screen-height 720 -logFile "$dir/atlas.log" | Out-Null } finally { Pop-Location } }
 ```
 
-Only refresh Contact16, Contact33 and Contact36 in Resources/Ferry from normal Review captures once the new district and characters are actually present. Preserve GUIDs. Rebuild, verify the crossing and river at both zoom levels and test the optional room actors, on-foot equipment, witness, crew session, checkpoints, regular-speed drive and both ferry endings on the merged content.
+Refresh Contact16, Contact33 and Contact36 in Resources/Ferry from normal Review captures after district or character changes. Preserve GUIDs. Rebuild, verify the crossing and river at both zoom levels and test the optional room actors, on-foot equipment, witness, crew session, checkpoints, regular-speed drive and both ferry endings on the merged content.
 
 ### Director verification on this branch
 

@@ -11,6 +11,7 @@ namespace Harameya.Gameplay
         Vehicle pickupCar;
         Vector3 pickupBayPos, pickupBayFace;
         float pickupTimer, pickupStuckTimer;
+        bool triedAlternate;
         bool pickupReadySent, crewWaitOrder, crewBoardOrder;
         Vector3 crewHoldPoint;
         Vehicle crewTargetCar;
@@ -24,6 +25,7 @@ namespace Harameya.Gameplay
             pickupState = PickupState.Idle;
             pickupCar = null;
             pickupTimer = pickupStuckTimer = 0;
+            triedAlternate = false;
             pickupReadySent = false;
             crewWaitOrder = crewBoardOrder = false;
             crewTargetCar = null;
@@ -123,6 +125,7 @@ namespace Harameya.Gameplay
             pickupBayFace = bayFace;
             pickupReadySent = false;
             pickupTimer = pickupStuckTimer = 0;
+            triedAlternate = false;
 
             // Spawn or reuse a single getaway sedan (off-screen/up-lane approach — never duplicating leads!)
             Vector3 approachFrom = bayPos - bayFace * 22f;
@@ -270,12 +273,12 @@ namespace Harameya.Gameplay
                 if (pickupStuckTimer > 5.5f || pickupTimer > 22f)
                 {
                     // Attempt legal alternative bay before giving up!
-                    if (ChoosePickupBay(player.position, out Vector3 altPos, out Vector3 altFace, avoidPos: pickupBayPos))
+                    if (!triedAlternate && pickupTimer < 15f && ChoosePickupBay(player.position, out Vector3 altPos, out Vector3 altFace, avoidPos: pickupBayPos))
                     {
                         pickupBayPos = altPos;
                         pickupBayFace = altFace;
                         pickupStuckTimer = 0;
-                        pickupTimer = 0;
+                        triedAlternate = true;
                         Note("Gomaa: Primary bay blocked — trying alternate curb");
                     }
                     else

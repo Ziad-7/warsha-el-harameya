@@ -169,7 +169,7 @@ public partial class Director {
             Box(646,254,492,300,ink);
             Box(646,254,4,300,gold);
             Text(680,269,421,32,"FIELD NOTES     /     CONTROLS",15,gold);
-            Text(680,306,425,218,"M    Street map           E    Use / enter / exit\nSHIFT    Run     CTRL    Crouch     SPACE    Vault\nQ    Tools          F    Use          G    Stow tool\nX    Stow case              1–3    Guns     R    Reload\nV    Driver view            H    Lights      B    Wipers\nP    Phone on foot       SPACE    Handbrake",16,paper);
+            Text(680,306,425,218,"M    Street map           E    Use / enter / exit\nSHIFT    Run     CTRL    Crouch     SPACE    Vault\nQ    Tools          F    Use          G    Stow tool\nX    Stow case              1–3    Guns     R    Reload\nV    Driver view            H    Lights      B    Wipers\nP    Phone          K    Binoculars          TAB    Crew",16,paper);
         }else if(Stage==Phase.Results&&panel==0){
             Text(96,196,840,96,CaseTaken?"You brought Hesham home with the money.\nSeif counts it twice. Gomaa won't look at him.":"You left the money for Hesham.\nSeif rides home in silence.",23,paper);
             MessageBox(EndingNote((int)lead),364);

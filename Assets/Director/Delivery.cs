@@ -61,7 +61,8 @@ public partial class Director {
         ringLeft-=dt;
         if(ringLeft<=0){ringLeft=0;Mark(Lead.Missed);LCD();}
     }
-    if(requestLeft>0&&(requestLeft-=dt)<=0){
+    if(requestLeft>0&&((requestLeft-=dt)<=0||action.PickupStatus=="Blocked")){
+        requestLeft=0;
         lead&=~Lead.Queued;StoreLead();if(warning<=0)Say(11,3);LCD();
     }
     if(!Rescued&&Has(Lead.Board)&&!Has(Lead.Witness)&&!Find("MarketLife")&&
@@ -70,7 +71,10 @@ public partial class Director {
     }
  }
  void CallRide(){
-    if(Has(Lead.Queued)||Has(Lead.Confirmed))return;
+    // A checkpoint remembers the conversation, but the old car doesn't survive a level reload.
+    if(Has(Lead.Queued))return;
+    if(action.PickupStatus=="Ready"){Mark(Lead.Called|Lead.Confirmed);Say(12);return;}
+    lead&=~Lead.Confirmed;
     requestLeft=24;lead|=Lead.Queued;Mark(Lead.Called);Say(6);
     Send("CallPickup",action.Player.position);
  }

@@ -48,6 +48,13 @@ namespace Harameya.Film.Editor {
             foreach(var p in AssetDatabase.GetDependencies(AssetDatabase.GetAssetPath(go),true))
                 if(p.StartsWith("Assets/LocalTest")||p.StartsWith("Assets/Warsha/")||p.Contains("Ahwa2006"))errors.Add(p);
         }
+        var session=Resources.Load<GameObject>("Film/CrewSession");
+        if(!session||!session.GetComponent<Harameya.Online.CrewSession>())errors.Add("Missing Crew session");
+        foreach(var name in new[]{"Ziad","Seif","Gomaa","Hesham","Essmat","Fathallah","Wageeh"}){
+            var peer=Resources.Load<GameObject>("Film/Peers/"+name);
+            if(!peer||!peer.transform.Find("Voice")||peer.GetComponentsInChildren<Camera>(true).Length!=0||
+                peer.GetComponentsInChildren<AudioListener>(true).Length!=0)errors.Add("Invalid Crew peer "+name);
+        }
         if(System.IO.Directory.Exists("Assets/LocalTest/Resources"))errors.Add("Remove local Resources before shipping");
         if(errors.Count!=0)throw new System.Exception(string.Join(", ",errors));
         Debug.Log("FERRY production references passed");
@@ -70,6 +77,10 @@ namespace Harameya.Film.Editor {
             extraScriptingDefines=audit?new[]{"FERRY_QA"}:preview?new[]{"FERRY_PREVIEW"}:new string[0]};
         var report=BuildPipeline.BuildPlayer(b);
         if(report.summary.result!=BuildResult.Succeeded)throw new System.Exception("Ferry export failed");
+        var output=System.IO.Path.GetDirectoryName(b.locationPathName);
+        foreach(var file in new[]{"LiteNetLib.txt","Concentus.txt"})
+            System.IO.File.Copy("Assets/NetworkUnit/"+file,System.IO.Path.Combine(output,file),true);
+        System.IO.File.Copy("CREDITS.md",System.IO.Path.Combine(output,"CREDITS.md"),true);
         Debug.Log("FERRY built "+b.locationPathName);
     }
  }

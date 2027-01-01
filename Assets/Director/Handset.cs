@@ -21,8 +21,6 @@ public partial class Director {
  readonly Color32 dark=new(26,54,40,255),pale=new(191,215,151,255);
  readonly string[] titles={"Contacts","Inbox","Sent","Missed calls","Evidence","Night shift"};
  readonly string[] names={"Seif","Gomaa","Hesham","Freight 417"};
- readonly List<Renderer> hidden=new();
- readonly List<Light> darkened=new();
  sealed class Hold : IControls {
     public IControls prior;
     public bool Held(KeyCode key)=>key==KeyCode.LeftControl&&(prior?.Held(key)??Input.GetKey(key));
@@ -38,14 +36,15 @@ public partial class Director {
  void RestoreInput(){
     if(action&&action.Controls==blocked)action.Controls=blocked.prior;
     blocked.prior=null;releasing=false;
-    foreach(var r in hidden)if(r)r.forceRenderingOff=false;
-    foreach(var a in darkened)if(a)a.enabled=true;
-    hidden.Clear();darkened.Clear();
  }
  void BuildPhone(){
     phone=Node(cam.transform,"Nile / 4");
-    gripL=Node(phone,"PhoneGripL",new(-.04f,-.058f,.002f));gripR=Node(phone,"PhoneGripR",new(.047f,-.059f,.002f));
-    if(!flat){Register("PhoneGripL",gripL);Register("PhoneGripR",gripR);}
+    // Cast samples wrist pivots in phone space. +Z follows the fingers, +Y the thumb.
+    gripL=Node(phone,"PhoneGripL",new(-.078f,-.091f,.014f));
+    gripR=Node(phone,"PhoneGripR",new(.096f,-.105f,-.022f));
+    gripL.localRotation=Quaternion.LookRotation(new(.34f,.78f,.30f),new(-.55f,.25f,-.75f));
+    gripR.localRotation=Quaternion.LookRotation(new(-.42f,.70f,.42f),new(-.45f,.35f,-.80f));
+    Register("PhoneGripL",gripL);Register("PhoneGripR",gripR);
     const string rubber="242C30",cover="536669",bone="D0CBB3";
     Transform Piece(string c,float x,float y,float z,float w,float h,float d,string shape="Cube",int k=8)
         =>Part(phone,c,new Vector3(x,y,z)*.001f,new Vector3(w,h,d)*.001f,k,shape);
@@ -92,13 +91,6 @@ public partial class Director {
         healthAtRaise=action.Health;
         blocked.prior=action.Controls;action.Controls=blocked;
         Send("HandsetOpen",phone.position);
-        var hands=Find("HandsRoot");
-        if(hands)foreach(var r in hands.GetComponentsInChildren<Renderer>(true)){
-            if(!r.forceRenderingOff){r.forceRenderingOff=true;hidden.Add(r);}
-        }
-        if(hands)foreach(var a in hands.GetComponentsInChildren<Light>(true)){
-            if(a.enabled){a.enabled=false;darkened.Add(a);}
-        }
     }
     Click();LCD();
  }
@@ -108,11 +100,12 @@ public partial class Director {
     if(!flat){
         Send("HandsetClosed",phone.position);releasing=true;holdOff=.1f;
     }
+    if(flatArms)flatArms.CloseHandset();
     if(tablePhone)tablePhone.gameObject.SetActive(true);
     if(instant){slide=0;if(phone)phone.gameObject.SetActive(false);}
     if(!busy&&fx)Click();
  }
- // Baseline grip bridge after Action writes TargetL/R, before Cast samples them.
+ // Pose the handset before Cast samples the grip anchors. Action manages tool visibility.
  internal void PhonePose(){
     if(!phone||!phone.gameObject.activeSelf||Paused)return;
     slide=MoveTowards(slide,phoning?1:0,Time.deltaTime*5.4f);
@@ -124,14 +117,6 @@ public partial class Director {
     for(int i=0;i<keyCaps.Count;i++){
         var k=keyCaps[i];var pos=k.localPosition;pos.z=(i==14?-.016f:-.015f)+(pressed==i&&buttonAge>0?.002f:0);k.localPosition=pos;
     }
-    if(flat||!phoning)return;
-    var h=Find("HandsRoot");
-    if(h){
-        var a=h.Find("TargetL");var b=h.Find("TargetR");
-        if(a)a.SetPositionAndRotation(gripL.position,gripL.rotation);
-        if(b)b.SetPositionAndRotation(gripR.position,gripR.rotation);
-    }
-    foreach(var a in darkened)if(a)a.enabled=false;
  }
  bool PhoneInput(bool cancel){
     bool key(KeyCode k)=>!review&&Input.GetKeyDown(k);
@@ -177,6 +162,8 @@ public partial class Director {
     LCD();
  }
  void PressPhone(int key){
+    var arms=flat?flatArms:actors?actors.FirstPersonArms:null;
+    if(arms)arms.PressKey();
     pressed=Min(key,14);buttonAge=.092f;
     beeper.volume=weatherGain*.32f;beeper.pitch=.82f+key*.018f;beeper.Play();
     int count=page==Page.Home?titles.Length:page==Page.Contacts?Contacts:page==Page.Inbox?2:1;
@@ -240,7 +227,7 @@ public partial class Director {
         if(page==Page.Contacts)left="Call";
         break;
       case Page.Incoming:Note("Incoming","Seif");left="Answer";break;
-      case Page.Talk:Note(names[caller],callTime<1?"Dialling...":!answered?"No answer":Has(Lead.Confirmed)&&caller==1?"Car waiting":"Connected",
+      case Page.Talk:Note(names[caller],callTime<1?"Dialling...":!answered?"No answer":caller==1&&!flat&&action&&action.PickupStatus=="Ready"?"Car waiting":"Connected",
             callTime>=1&&answered?"00:0"+(int)(callTime-1):"");left="End";break;
       case Page.Read:
         if(choice==0){Note("Gomaa","At the crossing.","Text: On my way");left="Send";}

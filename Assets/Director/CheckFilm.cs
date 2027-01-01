@@ -319,7 +319,7 @@ public partial class Director {
         yield return Compare("Curb");
         yield return Cost("Crossing");
     }
-    pilot.tap=KeyCode.Mouse0;pilot.hold=KeyCode.Mouse0;yield return null;
+    if(!Flag("-district")&&!Flag("-handset")){pilot.tap=KeyCode.Mouse0;pilot.hold=KeyCode.Mouse0;}yield return null;
     pilot.tap=pilot.hold=KeyCode.None;yield return Snap("Fire");
     void Place(Vector3 p){
         var cc=action.Player.GetComponent<CharacterController>();
@@ -329,6 +329,28 @@ public partial class Director {
         Physics.SyncTransforms();
     }
     IEnumerator Tap(KeyCode key){pilot.tap=key;yield return null;pilot.tap=KeyCode.None;yield return null;}
+    if(Flag("-district")){
+        var life=Find("MarketLife");
+        Test(life&&life.childCount>=11,"registered MarketLife");
+        foreach(var anchorName in "BreadQueue UnloadStart UnloadEnd Witness Lookout FuseBox GateLeaf GateUse PickupStop RoofWatch StairDoor".Split(' '))
+            Test(life.Find(anchorName),"market "+anchorName);
+        var key=life.Find("FuseBox");
+        Place(key.position+Vector3.back*.82f);
+        yield return null;yield return Tap(KeyCode.E);
+        Test(action.HasWorkshopKey,"workshop key");
+        var door=life.Find("GateLeaf");
+        var closed=door.localRotation;
+        Place(life.Find("GateUse").position);
+        yield return Tap(KeyCode.E);yield return new WaitForSeconds(.72f);
+        Test(action.MarketGateOpenDone&&Has(Lead.Relay)&&Quaternion.Angle(door.localRotation,closed*Quaternion.Euler(0,90,0))<.15f,"service gate opened");
+        yield return Snap("Gate");
+        var w=life.Find("Witness");
+        Place(w.position+w.forward*1.1f);yield return null;yield return Tap(KeyCode.E);
+        Test(action.MarketMetDone&&Has(Lead.Witness),"market witness");
+        yield return Snap("Witness");
+        yield return Tap(KeyCode.K);yield return new WaitForSeconds(.32f);yield return Snap("Binoculars");
+        yield return Tap(KeyCode.K);yield return new WaitForSeconds(.3f);
+    }
     if(Flag("-survey")){
         foreach(string place in new[]{"Market","Mill","Ferry"}){
             Place(Find(place).position);
@@ -351,25 +373,27 @@ public partial class Director {
         Signal-=Collect;
     }
     if(Flag("-handset")){
+        // Call from inside the grocer, out of the patrol's sight. Damage cancellation is tested separately.
+        Place(new Vector3(-129,0,-35));
         yield return Tap(KeyCode.Q);
         ringLeft=.02f;streetAge=10;yield return new WaitForSeconds(.11f);
         Test(Has(Lead.Missed),"missed call");Raise();
         yield return new WaitForSeconds(.45f);yield return Snap("Hand");
-        Test(phoning&&Find("PhoneGripL")&&Find("PhoneGripR")&&action.Controls==blocked,"phone grips");
+        Debug.Log("Call health "+healthAtRaise+" -> "+action.Health);
+        Test(phoning&&Find("PhoneGripL")&&Find("PhoneGripR")&&action.Controls==blocked&&action.HandsetActive&&actors.FirstPersonArms.HandsetHeld,"phone grips");
         PressPhone(3);yield return Snap("Missed");PressPhone(13);
         PressPhone(0);PressPhone(1);yield return new WaitForSeconds(1.4f);
-        Test(Has(Lead.Queued),"request queued");yield return Snap("GomaaCall");
-        requestLeft=.05f;yield return new WaitForSeconds(.24f);
-        Test(!Has(Lead.Queued)&&!Has(Lead.Confirmed),"request expires");
-        PressPhone(13);PressPhone(0);PressPhone(1);
-        yield return new WaitForSeconds(1.22f);
-        Send("PickupReady",action.Player.position);yield return null;
-        Test(Has(Lead.Confirmed),"mock pickup ready");yield return Snap("Ready");
+        Test(Has(Lead.Queued)||Has(Lead.Confirmed),"request queued");yield return Snap("GomaaCall");
+        float until=Time.time+25;
+        while(!Has(Lead.Confirmed)&&!failed&&Time.time<until&&action.PickupStatus!="Blocked")yield return null;
+        Test(action.PickupReadyDone&&Has(Lead.Confirmed)&&!Has(Lead.Queued),"physical pickup "+action.PickupStatus);
+        yield return Snap("Ready");
         yield return MapCheck("HandPlan");
         yield return new WaitForSeconds(.2f);
-        Test(!phoning&&action.Controls==pilot,"equipment input restored");
+        Test(!phoning&&action.Controls==pilot&&!action.HandsetActive&&!actors.FirstPersonArms.HandsetHeld,"equipment input restored");
         yield return Snap("Restored");
-        ringLeft=6;Raise();PressPhone(12);yield return new WaitForSeconds(1.35f);
+        ringLeft=6;Raise();Test(phoning&&page==Page.Incoming,"incoming call");
+        PressPhone(12);yield return new WaitForSeconds(1.35f);
         Test(Has(Lead.Answered)&&!releasing&&phoning,"seif answered");
         big=true;yield return null;yield return Snap("Answered");
         OnApplicationFocus(false);yield return new WaitForSeconds(.22f);
