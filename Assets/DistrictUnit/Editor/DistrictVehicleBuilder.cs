@@ -101,18 +101,18 @@ namespace Harameya.District.Editor
             float bodyH = bodyTopY - bodyBotY;
             float bodyMidY = (bodyTopY + bodyBotY) * 0.5f;
             Box("Steel_ChassisBody", new Vector3(0f, bodyMidY, 0f), new Vector3(width * 0.94f, bodyH, length * 0.94f), bodyMat, root, false);
-            Box("Steel_FloorPan", new Vector3(0f, bodyBotY - 0.08f, 0f), new Vector3(width * 0.90f, 0.14f, length * 0.90f), sealMat, root, false);
+            Box("Steel_FloorPan", new Vector3(0f, bodyBotY - 0.11f, 0f), new Vector3(width * 0.92f, 0.20f, length * 0.92f), sealMat, root, false);
             if (isVan)
             {
-                // Solid lower rear skirt/apron closing gap between floor and bottom of rear doors
-                Box("Steel_RearApron", new Vector3(0f, 0.62f, -length * 0.485f), new Vector3(width * 0.95f, 0.56f, 0.16f), bodyMat, root, false);
+                // Rear apron flush behind Plate_R (-2.75f) & BrakeL/R (-2.73f) at outer z=-2.67f, closing lower door gap cleanly
+                Box("Steel_RearApron", new Vector3(0f, 0.62f, -2.55f), new Vector3(width * 0.96f, 0.62f, 0.24f), bodyMat, root, false);
             }
             for (int side = -1; side <= 1; side += 2)
             {
                 // Sculpted wheel-arch brows and dark inner wheel wells
                 foreach (float wz in new[] { wheelZFront, wheelZRear })
                 {
-                    Box("WheelWell", new Vector3(side * (width * 0.43f), wheelRadius + 0.08f, wz), new Vector3(0.24f, wheelRadius * 1.48f, wheelRadius * 2.18f), sealMat, root, false);
+                    Box("WheelWell", new Vector3(side * (width * 0.39f), wheelRadius + 0.08f, wz), new Vector3(0.22f, wheelRadius * 1.44f, wheelRadius * 2.14f), sealMat, root, false);
                     Box("Steel_ArchTop", new Vector3(side * (width * 0.485f), wheelRadius + 0.32f, wz), new Vector3(0.08f, 0.12f, wheelRadius * 2.30f), bodyMat, root, false);
                     Box("Steel_ArchLipF", new Vector3(side * (width * 0.485f), wheelRadius + 0.14f, wz + wheelRadius * 1.06f), new Vector3(0.08f, 0.36f, 0.10f), bodyMat, root, false);
                     Box("Steel_ArchLipR", new Vector3(side * (width * 0.485f), wheelRadius + 0.14f, wz - wheelRadius * 1.06f), new Vector3(0.08f, 0.36f, 0.10f), bodyMat, root, false);

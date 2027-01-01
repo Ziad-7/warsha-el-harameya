@@ -352,21 +352,21 @@ namespace Harameya.District.Editor
                         repairHits++;
                 Check(grocerHits == 0 && repairHits == 0, $"Continuous interiors capsule-clear (MarketGrocer={grocerHits}, MarketRepairShop={repairHits})");
 
-                // MarketApproachShade & StairDoor passability + Steel_MarketStairs crouch (0.95m) & standing (1.65m) clearances up to RoofWatch
+                // MarketApproachShade & StairDoor passability + Steel_MarketStairs crouch (0.95m) & standing (1.65m) clearances up to RoofWatch (x=-87.7, clear of railway!)
                 bool shadeClear = !Physics.CheckCapsule(new Vector3(-110f, 0.45f, -47f), new Vector3(-110f, 1.65f, -47f), 0.30f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
-                bool stairDoorClear = !Physics.CheckCapsule(new Vector3(-92f, 0.45f, 25f), new Vector3(-92f, 1.65f, 25f), 0.30f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+                bool stairDoorClear = !Physics.CheckCapsule(new Vector3(-87.7f, 0.45f, 25f), new Vector3(-87.7f, 1.65f, 25f), 0.30f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
                 int stairStandHits = 0, stairCrouchHits = 0;
                 for (int s = 0; s <= 10; s++)
                 {
                     float u = s / 10f;
-                    Vector3 foot = Vector3.Lerp(new Vector3(-92f, 0f, 26f), new Vector3(-92f, 3.8f, 33f), u);
+                    Vector3 foot = Vector3.Lerp(new Vector3(-87.7f, 0f, 26f), new Vector3(-87.7f, 3.8f, 33f), u);
                     // Clear above tread by 0.48m to allow step surface beneath capsule
                     if (Physics.CheckCapsule(foot + Vector3.up * 0.48f, foot + Vector3.up * 1.65f, 0.26f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
                         stairStandHits++;
                     if (Physics.CheckCapsule(foot + Vector3.up * 0.48f, foot + Vector3.up * 0.95f, 0.26f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
                         stairCrouchHits++;
                 }
-                bool roofWatchClear = !Physics.CheckCapsule(new Vector3(-92f, 4.38f, 44f), new Vector3(-92f, 5.55f, 44f), 0.30f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+                bool roofWatchClear = !Physics.CheckCapsule(new Vector3(-87.7f, 4.38f, 44f), new Vector3(-87.7f, 5.55f, 44f), 0.30f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
                 Check(shadeClear && stairDoorClear && stairStandHits == 0 && stairCrouchHits == 0 && roofWatchClear,
                     $"MarketApproachShade/StairDoor/Stairs/RoofWatch clear (shade={shadeClear}, door={stairDoorClear}, standHits={stairStandHits}, crouchHits={stairCrouchHits}, watch={roofWatchClear})");
 

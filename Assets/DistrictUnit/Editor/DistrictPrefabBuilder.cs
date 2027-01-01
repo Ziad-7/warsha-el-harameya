@@ -808,6 +808,7 @@ namespace Harameya.District.Editor
             var plasterOchre = mats.Surface("plaster_ochre", new Vector2(2, 1.5f));
             var plasterTeal = mats.Surface("plaster_worn_teal", new Vector2(2, 1));
             var plasterCream = mats.Surface("plaster_cream", new Vector2(2, 1.5f));
+            var dadoTealMat = mats.Solid("Mat_DadoTeal", new Color(0.18f, 0.34f, 0.33f), 0.28f, 0.05f);
             var brick = mats.Surface("redbrick_raw", new Vector2(2, 1.5f));
             var shutterRust = mats.Surface("shutter_rust", new Vector2(1, 1));
             var awningBlue = mats.Solid("Mat_CanopyBlue", DistrictPalette.CanopyBlue, 0.22f);
@@ -847,39 +848,48 @@ namespace Harameya.District.Editor
             Box("Roof", new Vector3(0, 3.8f, 0), new Vector3(10.6f, 0.28f, 14.6f), mats.Surface("concrete_industrial", new Vector2(3, 3)), mg, true);
             Box("WestWall", new Vector3(-5f, 1.9f, 0), new Vector3(0.32f, 3.8f, 14f), plasterTeal, mg, true);
             Box("EastWall", new Vector3(5f, 1.9f, 0), new Vector3(0.32f, 3.8f, 14f), plasterTeal, mg, true);
-            // South front wall with 3.0m wide open doorway jamb + threshold + angled door leaf
-            Box("FrontW", new Vector3(-3.25f, 1.9f, -7f), new Vector3(3.5f, 3.8f, 0.34f), plasterOchre, mg, true);
-            Box("FrontE", new Vector3(3.25f, 1.9f, -7f), new Vector3(3.5f, 3.8f, 0.34f), plasterOchre, mg, true);
-            Box("FrontLintel", new Vector3(0, 3.25f, -7f), new Vector3(3.0f, 1.1f, 0.34f), plasterOchre, mg, true);
+            // South front wall with 3.0m wide open doorway jamb + threshold + 3D teal dado wainscot + angled door leaf
+            Box("FrontW", new Vector3(-3.25f, 1.9f, -7f), new Vector3(3.5f, 3.8f, 0.34f), plasterCream, mg, true);
+            Box("FrontE", new Vector3(3.25f, 1.9f, -7f), new Vector3(3.5f, 3.8f, 0.34f), plasterCream, mg, true);
+            Box("FrontDadoW", new Vector3(-3.25f, 0.68f, -7.19f), new Vector3(3.5f, 1.36f, 0.04f), dadoTealMat, mg, false);
+            Box("FrontDadoE", new Vector3(3.25f, 0.68f, -7.19f), new Vector3(3.5f, 1.36f, 0.04f), dadoTealMat, mg, false);
+            Box("FrontLintel", new Vector3(0, 3.25f, -7f), new Vector3(3.0f, 1.1f, 0.34f), plasterCream, mg, true);
             Box("FrontThreshold", new Vector3(0, 0.07f, -7f), new Vector3(3.2f, 0.06f, 0.56f), mats.Surface("concrete_industrial", new Vector2(1, 1)), mg, false);
             Box("Wood_OpenDoorF", new Vector3(-1.35f, 1.32f, -6.55f), new Vector3(0.08f, 2.55f, 0.92f), woodMat, mg, false).localRotation = Quaternion.Euler(0, 22f, 0);
-            Box("FrontAwning", new Vector3(0, 2.95f, -8.0f), new Vector3(5.8f, 0.12f, 2.2f), awningBurg, mg, false).localRotation = Quaternion.Euler(-14f, 0, 0);
-            PlaceSign(mg, "Sign_MarketGrocer", new Vector3(0, 4.18f, -7.25f), Quaternion.identity, 5.8f, 1.45f, "sign_grocer_wholesale");
-            PlaceSign(mg, "Sign_MarketPrices", new Vector3(3.1f, 1.75f, -7.22f), Quaternion.identity, 1.45f, 1.08f, "sign_market_prices");
+            Box("FrontAwning", new Vector3(0, 2.92f, -8.0f), new Vector3(5.8f, 0.12f, 2.2f), awningBurg, mg, false).localRotation = Quaternion.Euler(-14f, 0, 0);
+            PlaceSign(mg, "Sign_MarketGrocer", new Vector3(0, 4.48f, -7.44f), Quaternion.identity, 5.8f, 1.45f, "sign_grocer_wholesale");
+            PlaceSign(mg, "Sign_MarketPrices", new Vector3(3.1f, 1.85f, -7.24f), Quaternion.identity, 1.45f, 1.08f, "sign_market_prices");
 
             // Interior partition separating Shop (south) & Back Store (north) with 2.8m wide archway
             Box("PartW", new Vector3(-3.2f, 1.9f, 1f), new Vector3(3.6f, 3.8f, 0.24f), plasterCream, mg, true);
             Box("PartE", new Vector3(3.2f, 1.9f, 1f), new Vector3(3.6f, 3.8f, 0.24f), plasterCream, mg, true);
+            Box("PartDadoW", new Vector3(-3.2f, 0.65f, 0.86f), new Vector3(3.6f, 1.3f, 0.04f), dadoTealMat, mg, false);
+            Box("PartDadoE", new Vector3(3.2f, 0.65f, 0.86f), new Vector3(3.6f, 1.3f, 0.04f), dadoTealMat, mg, false);
             Box("PartLintel", new Vector3(0, 3.25f, 1f), new Vector3(2.8f, 1.1f, 0.24f), plasterCream, mg, true);
             // North back-store doorway opening directly into the Open Delivery Yard (z=-28)
-            Box("BackW", new Vector3(-3.25f, 1.9f, 7f), new Vector3(3.5f, 3.8f, 0.34f), plasterOchre, mg, true);
-            Box("BackE", new Vector3(3.25f, 1.9f, 7f), new Vector3(3.5f, 3.8f, 0.34f), plasterOchre, mg, true);
-            Box("BackLintel", new Vector3(0, 3.25f, 7f), new Vector3(3.0f, 1.1f, 0.34f), plasterOchre, mg, true);
+            Box("BackW", new Vector3(-3.25f, 1.9f, 7f), new Vector3(3.5f, 3.8f, 0.34f), plasterCream, mg, true);
+            Box("BackE", new Vector3(3.25f, 1.9f, 7f), new Vector3(3.5f, 3.8f, 0.34f), plasterCream, mg, true);
+            Box("BackDadoW", new Vector3(-3.25f, 0.65f, 6.81f), new Vector3(3.5f, 1.3f, 0.04f), dadoTealMat, mg, false);
+            Box("BackDadoE", new Vector3(3.25f, 0.65f, 6.81f), new Vector3(3.5f, 1.3f, 0.04f), dadoTealMat, mg, false);
+            Box("BackLintel", new Vector3(0, 3.25f, 7f), new Vector3(3.0f, 1.1f, 0.34f), plasterCream, mg, true);
             Box("BackThreshold", new Vector3(0, 0.07f, 7f), new Vector3(3.2f, 0.06f, 0.56f), mats.Surface("concrete_industrial", new Vector2(1, 1)), mg, false);
-            // Shop props: counter, old 2006 landline, stacked crates, bread board, broom, delivery receipt, warm tungsten + cool back-store light
+            // Shop props: counter, old 2006 landline + handset, stacked crates, bread board, oil jugs, broom, delivery receipt
             Box("Wood_ShopCounter", new Vector3(-2.6f, 0.50f, -2.5f), new Vector3(3.2f, 1.0f, 0.78f), woodMat, mg, true);
-            Box("LandlinePhone", new Vector3(-1.8f, 1.06f, -2.45f), new Vector3(0.24f, 0.12f, 0.20f), mats.Solid("Mat_DashDark", new Color(0.12f, 0.12f, 0.13f)), mg, false);
+            Box("LandlinePhone", new Vector3(-1.8f, 1.06f, -2.45f), new Vector3(0.24f, 0.11f, 0.20f), mats.Solid("Mat_DashDark", new Color(0.12f, 0.12f, 0.13f)), mg, false);
+            Box("LandlineHandset", new Vector3(-1.8f, 1.13f, -2.45f), new Vector3(0.26f, 0.045f, 0.065f), mats.Solid("Mat_DashDark", new Color(0.12f, 0.12f, 0.13f)), mg, false);
             Box("DeliveryReceipt", new Vector3(-2.7f, 1.015f, -2.5f), new Vector3(0.24f, 0.01f, 0.32f), mats.Solid("Mat_Newspaper", new Color(0.84f, 0.80f, 0.70f)), mg, false);
             Box("Wood_BackCrateA", new Vector3(3.1f, 0.45f, 4.0f), new Vector3(1.5f, 0.9f, 1.2f), slatCrateMat, mg, true);
             Box("Wood_BackCrateB", new Vector3(3.1f, 1.22f, 4.0f), new Vector3(1.2f, 0.65f, 1.0f), slatCrateMat, mg, false);
             Box("Wood_BreadBoard", new Vector3(3.2f, 0.55f, -3.5f), new Vector3(1.3f, 1.1f, 1.8f), woodMat, mg, true);
             MeshObj("WaterJugA", meshes["Cylinder12"], new Vector3(3.8f, 0.32f, -1.2f), mg, jugBlue, new Vector3(0.32f, 0.56f, 0.32f));
             Box("BroomHandle", new Vector3(-4.5f, 0.72f, 5.4f), new Vector3(0.05f, 1.4f, 0.05f), woodMat, mg, false).localRotation = Quaternion.Euler(0, 0, -10f);
+            Box("BroomBristle", new Vector3(-4.38f, 0.12f, 5.4f), new Vector3(0.28f, 0.20f, 0.10f), awningOchre, mg, false);
             PlaceSign(mg, "Calendar_Grocer", new Vector3(4.8f, 1.75f, -3.0f), Quaternion.Euler(0, 90, 0), 0.62f, 0.94f, "sign_calendar");
-            // Uneven upper apartment balcony above MarketGrocer for silhouette rhythm
-            Box("UpperGrocerWall", new Vector3(-0.6f, 5.6f, -1.0f), new Vector3(8.8f, 3.4f, 10.6f), plasterCream, mg, false);
-            Box("UpperBalcony", new Vector3(-1.4f, 4.2f, -6.9f), new Vector3(4.2f, 0.18f, 1.4f), mats.Surface("concrete_industrial", new Vector2(1, 1)), mg, false);
-            Box("UpperBalcRail", new Vector3(-1.4f, 4.78f, -7.52f), new Vector3(4.2f, 0.95f, 0.08f), darkIron, mg, false);
+            // Uneven upper apartment balcony raised CLEAR above Sign_MarketGrocer!
+            Box("UpperGrocerWall", new Vector3(-0.6f, 6.2f, -0.8f), new Vector3(8.8f, 3.6f, 10.6f), plasterCream, mg, false);
+            Box("UpperGrocerWin", new Vector3(-1.4f, 6.3f, -6.14f), new Vector3(1.5f, 1.6f, 0.08f), mats.EmissiveMat("Mat_CurtainWarm", new Color(0.92f, 0.74f, 0.48f), 0.75f), mg, false);
+            Box("UpperBalcony", new Vector3(-1.4f, 5.38f, -6.8f), new Vector3(4.2f, 0.18f, 1.4f), mats.Surface("concrete_industrial", new Vector2(1, 1)), mg, false);
+            Box("UpperBalcRail", new Vector3(-1.4f, 5.95f, -7.42f), new Vector3(4.2f, 0.95f, 0.06f), darkIron, mg, false);
             AddWarmLamp(mg, new Vector3(0, 3.3f, -2.5f), DistrictPalette.WarmTungsten, 14f, 16f, true);
             AddWarmLamp(mg, new Vector3(0, 3.3f, 4.0f), DistrictPalette.FluorescentCool, 14f, 14f, true);
             RegisterInteriorZone(interiorsRoot, "MarketGrocer", new Vector3(-129f, 1.9f, -35f), new Vector3(9.6f, 3.7f, 13.6f), RoofMaterialType.Concrete, 0.76f, 1250f, false);
@@ -892,9 +902,13 @@ namespace Harameya.District.Editor
             // West wall framing the delivery yard + exhaust vent + FuseBox mounted on EXTERIOR east face of MarketGrocer!
             Box("YardWestWall", new Vector3(-135f, 2.0f, -20f), new Vector3(0.4f, 4.0f, 16f), brick, market, true);
             Box("FuseBoxCabinet", new Vector3(-123.70f, 1.38f, -31.5f), new Vector3(0.24f, 0.86f, 0.58f), mats.Solid("Mat_FuseSteel", new Color(0.28f, 0.34f, 0.36f), 0.45f, 0.65f), market, false);
+            Box("FuseBoxLatch", new Vector3(-123.56f, 1.30f, -31.26f), new Vector3(0.05f, 0.14f, 0.06f), darkIron, market, false);
             Box("FuseConduit", new Vector3(-123.76f, 2.55f, -31.5f), new Vector3(0.06f, 1.6f, 0.06f), darkIron, market, false);
             PlaceSign(market, "Sign_FuseBox", new Vector3(-123.56f, 1.48f, -31.5f), Quaternion.Euler(0, -90, 0), 0.48f, 0.24f, "sign_fusebox");
+            // Louvered exhaust vent matching spatial audio marketVent
             Box("Steel_MarketVent", new Vector3(-123.74f, 3.05f, -29.2f), new Vector3(0.20f, 0.68f, 0.96f), darkIron, market, false);
+            for (int lv = 0; lv < 4; lv++)
+                Box("VentLouver", new Vector3(-123.62f, 2.82f + lv * 0.15f, -29.2f), new Vector3(0.06f, 0.05f, 0.86f), mats.Solid("Mat_ChromeWorn", DistrictPalette.ChromeWorn, 0.4f, 0.6f), market, false).localRotation = Quaternion.Euler(0, 0, -25f);
             // Delivery yard overhead warm spill light
             AddWarmLamp(market, new Vector3(-128f, 4.6f, -20f), DistrictPalette.SodiumAmber, 22f, 26f, true);
 
@@ -926,21 +940,29 @@ namespace Harameya.District.Editor
             Box("EastS", new Vector3(5.5f, 2.0f, -4.6f), new Vector3(0.32f, 4.0f, 4.8f), brick, rs, true);
             Box("EastN", new Vector3(5.5f, 2.0f, 4.6f), new Vector3(0.32f, 4.0f, 4.8f), brick, rs, true);
             Box("EastLintel", new Vector3(5.5f, 3.3f, 0), new Vector3(0.32f, 1.4f, 4.4f), brick, rs, true);
-            // South front wall with 3.6m wide open shutter doorway onto Delivery Yard
-            Box("FrontW", new Vector3(-3.65f, 2.0f, -7f), new Vector3(3.7f, 4.0f, 0.34f), plasterTeal, rs, true);
-            Box("FrontE", new Vector3(3.65f, 2.0f, -7f), new Vector3(3.7f, 4.0f, 0.34f), plasterTeal, rs, true);
-            Box("FrontLintel", new Vector3(0, 3.4f, -7f), new Vector3(3.6f, 1.2f, 0.34f), plasterTeal, rs, true);
+            // South front wall with 3.6m wide open shutter doorway + 3D teal dado wainscot (consistent across X & Z faces!)
+            Box("FrontW", new Vector3(-3.65f, 2.0f, -7f), new Vector3(3.7f, 4.0f, 0.34f), plasterCream, rs, true);
+            Box("FrontE", new Vector3(3.65f, 2.0f, -7f), new Vector3(3.7f, 4.0f, 0.34f), plasterCream, rs, true);
+            Box("FrontDadoW", new Vector3(-3.65f, 0.72f, -7.19f), new Vector3(3.7f, 1.44f, 0.04f), dadoTealMat, rs, false);
+            Box("FrontDadoE", new Vector3(3.65f, 0.72f, -7.19f), new Vector3(3.7f, 1.44f, 0.04f), dadoTealMat, rs, false);
+            Box("FrontLintel", new Vector3(0, 3.4f, -7f), new Vector3(3.6f, 1.2f, 0.34f), plasterCream, rs, true);
             Box("Steel_RepairShutter", new Vector3(0, 2.85f, -7.12f), new Vector3(3.5f, 0.56f, 0.12f), shutterRust, rs, false);
             PlaceSign(rs, "Sign_RepairYard", new Vector3(0, 4.25f, -7.25f), Quaternion.identity, 6.2f, 1.55f, "sign_repair_yard");
             // North rear passage doorway (2.8m wide) toward MarketOffice alley
-            Box("RearW", new Vector3(-3.45f, 2.0f, 7f), new Vector3(4.1f, 4.0f, 0.34f), plasterTeal, rs, true);
-            Box("RearE", new Vector3(3.45f, 2.0f, 7f), new Vector3(4.1f, 4.0f, 0.34f), plasterTeal, rs, true);
-            Box("RearLintel", new Vector3(0, 3.35f, 7f), new Vector3(2.8f, 1.3f, 0.34f), plasterTeal, rs, true);
-            // Workshop fixtures (bench, stacked tires, water jugs, fluorescent bar)
+            Box("RearW", new Vector3(-3.45f, 2.0f, 7f), new Vector3(4.1f, 4.0f, 0.34f), plasterCream, rs, true);
+            Box("RearE", new Vector3(3.45f, 2.0f, 7f), new Vector3(4.1f, 4.0f, 0.34f), plasterCream, rs, true);
+            Box("RearDadoW", new Vector3(-3.45f, 0.72f, 6.81f), new Vector3(4.1f, 1.44f, 0.04f), dadoTealMat, rs, false);
+            Box("RearDadoE", new Vector3(3.45f, 0.72f, 6.81f), new Vector3(4.1f, 1.44f, 0.04f), dadoTealMat, rs, false);
+            Box("RearLintel", new Vector3(0, 3.35f, 7f), new Vector3(2.8f, 1.3f, 0.34f), plasterCream, rs, true);
+            // Workshop fixtures (bench, red toolbox, oil drum, stacked tires, water jugs, parts shelf, fluorescent bar)
             Box("Wood_Bench", new Vector3(-4.2f, 0.48f, 0f), new Vector3(1.1f, 0.96f, 5.2f), woodMat, rs, true);
+            Box("RedToolbox", new Vector3(-4.15f, 1.09f, -1.2f), new Vector3(0.48f, 0.26f, 0.30f), mats.Solid("Mat_BarrelRust", DistrictPalette.BarrelRust, 0.45f, 0.4f), rs, false);
+            MeshObj("OilDrum", meshes["Cylinder12"], new Vector3(3.8f, 0.55f, 2.6f), rs, mats.Solid("Mat_BarrelBlue", DistrictPalette.BarrelBlue, 0.4f, 0.4f), new Vector3(0.72f, 1.1f, 0.72f), true);
+            Box("Wood_PartsShelf", new Vector3(4.1f, 0.95f, -3.8f), new Vector3(0.65f, 1.9f, 2.6f), woodMat, rs, true);
             for (int st = 0; st < 3; st++)
                 MeshObj("TireStack", meshes["WheelTire"], new Vector3(-3.8f, 0.18f + st * 0.24f, -4.4f), rs, mats.Solid("Mat_TireRubber", DistrictPalette.TireRubber, 0.25f), new Vector3(0.95f, 0.95f, 0.95f));
             MeshObj("WaterJugB", meshes["Cylinder12"], new Vector3(-3.4f, 0.30f, 4.2f), rs, jugBlue, new Vector3(0.32f, 0.56f, 0.32f));
+            Box("FloorMat", new Vector3(0f, 0.09f, -2.5f), new Vector3(2.4f, 0.02f, 1.6f), mats.Solid("Mat_TireRubber", DistrictPalette.TireRubber, 0.2f), rs, false);
             Box("RepairTube", new Vector3(0, 3.65f, 0), new Vector3(2.8f, 0.08f, 0.14f), mats.EmissiveMat("Mat_FluorescentTube", DistrictPalette.FluorescentCool, 2.4f), rs, false);
             AddWarmLamp(rs, new Vector3(0, 3.4f, 0), DistrictPalette.FluorescentCool, 16f, 16f, true);
             RegisterInteriorZone(interiorsRoot, "MarketRepairShop", new Vector3(-129.5f, 2.0f, -5f), new Vector3(10.6f, 3.9f, 13.6f), RoofMaterialType.SheetMetal, 0.72f, 1400f, false);
@@ -1014,30 +1036,43 @@ namespace Harameya.District.Editor
                 plasterOchre, mats.Surface("shutter_teal", new Vector2(1, 1)), "sign_market", false);
 
             // =========================================================================
-            // 6. BRIGHT STAIR LANDING / ROOF WATCH (StairDoor ALWAYS PASSABLE!)
+            // 6. BRIGHT STAIR LANDING / ROOF WATCH (Shifted EAST to x=-87.7, CLEAR of rail ties x=-91.9!)
             // =========================================================================
             var stairPortal = Group("MarketStairPortal", market);
-            stairPortal.position = new Vector3(-92f, 0f, 25f);
+            stairPortal.position = new Vector3(-87.7f, 0f, 25f);
             Box("BrickJambW", new Vector3(-1.45f, 1.55f, 0f), new Vector3(0.45f, 3.1f, 0.5f), brick, stairPortal, true);
             Box("BrickJambE", new Vector3(1.45f, 1.55f, 0f), new Vector3(0.45f, 3.1f, 0.5f), brick, stairPortal, true);
             Box("PortalLintel", new Vector3(0f, 2.85f, 0f), new Vector3(3.35f, 0.55f, 0.55f), brick, stairPortal, true);
             PlaceSign(stairPortal, "Sign_StairsRoof", new Vector3(0f, 2.88f, -0.32f), Quaternion.identity, 1.6f, 0.65f, "sign_stairs_roof");
-            AddWarmLamp(stairPortal, new Vector3(0f, 2.4f, -0.6f), DistrictPalette.WarmTungsten, 14f, 18f, true);
+            // Warm bulkhead tucked INSIDE portal so sign reads crisply with zero glare!
+            AddWarmLamp(stairPortal, new Vector3(0f, 2.4f, 0.9f), DistrictPalette.WarmTungsten, 14f, 14f, true);
 
-            // Accessible River/Market Overlook Platform (y=3.8m) with handrails, rain cover & lookout props
-            Box("Steel_MarketOverlook", new Vector3(-92f, 3.8f, 42f), new Vector3(5.5f, 0.2f, 18f), mats.Surface("catwalk_grate", new Vector2(2, 6)), market, true);
-            Box("OverlookRailW", new Vector3(-94.68f, 4.35f, 42f), new Vector3(0.08f, 1.05f, 18f), darkIron, market, true);
-            Box("OverlookRailE", new Vector3(-89.32f, 4.35f, 42f), new Vector3(0.08f, 1.05f, 18f), darkIron, market, true);
-            Box("OverlookRailN", new Vector3(-92f, 4.35f, 50.9f), new Vector3(5.4f, 1.05f, 0.08f), darkIron, market, true);
-            Box("OverlookAwning", new Vector3(-92f, 6.45f, 46.5f), new Vector3(5.8f, 0.14f, 7.6f), roofMat, market, false);
-            Box("OverlookPostW", new Vector3(-94.6f, 5.15f, 43.0f), new Vector3(0.14f, 2.6f, 0.14f), darkIron, market, false);
-            Box("OverlookPostE", new Vector3(-89.4f, 5.15f, 43.0f), new Vector3(0.14f, 2.6f, 0.14f), darkIron, market, false);
-            Box("WatchChair", new Vector3(-90.4f, 4.18f, 45.2f), new Vector3(0.55f, 0.56f, 0.55f), woodMat, market, false);
-            MeshObj("WatchJug", meshes["Cylinder12"], new Vector3(-90.4f, 4.18f, 46.4f), market, jugBlue, new Vector3(0.32f, 0.56f, 0.32f));
-            AddWarmLamp(market, new Vector3(-92f, 6.1f, 46.5f), DistrictPalette.WarmTungsten, 18f, 22f, true);
-            BuildStairs(market, "Steel_MarketStairs", new Vector3(-92f, 0f, 26f), new Vector3(-92f, 3.8f, 33f), 2.4f, mats.Surface("catwalk_grate", new Vector2(2, 3)));
-            Box("StairRailW", new Vector3(-93.26f, 2.45f, 29.5f), new Vector3(0.08f, 0.95f, 8.2f), darkIron, market, false).localRotation = Quaternion.Euler(-28f, 0, 0);
-            Box("StairRailE", new Vector3(-90.74f, 2.45f, 29.5f), new Vector3(0.08f, 0.95f, 8.2f), darkIron, market, false).localRotation = Quaternion.Euler(-28f, 0, 0);
+            // Accessible River/Market Overlook Platform (y=3.8m) with OPEN steel handrails, 4 full awning posts & lookout props
+            Box("Steel_MarketOverlook", new Vector3(-87.7f, 3.8f, 42f), new Vector3(5.0f, 0.2f, 18f), mats.Surface("catwalk_grate", new Vector2(2, 6)), market, true);
+            // Open handrails (top rail + mid rail + vertical posts every 4.5m -> unobstructed sightline!)
+            foreach (float rx in new[] { -90.12f, -85.28f })
+            {
+                Box("OverlookTopRail", new Vector3(rx, 4.86f, 42f), new Vector3(0.08f, 0.08f, 18f), darkIron, market, true);
+                Box("OverlookMidRail", new Vector3(rx, 4.38f, 42f), new Vector3(0.06f, 0.06f, 18f), darkIron, market, false);
+                foreach (float pz in new[] { 33.2f, 37.7f, 42.2f, 46.7f, 50.8f })
+                    Box("OverlookRailPost", new Vector3(rx, 4.38f, pz), new Vector3(0.08f, 1.04f, 0.08f), darkIron, market, false);
+            }
+            Box("OverlookTopRailN", new Vector3(-87.7f, 4.86f, 50.9f), new Vector3(4.9f, 0.08f, 0.08f), darkIron, market, true);
+            Box("OverlookMidRailN", new Vector3(-87.7f, 4.38f, 50.9f), new Vector3(4.9f, 0.06f, 0.06f), darkIron, market, false);
+            Box("OverlookAwning", new Vector3(-87.7f, 6.45f, 46.5f), new Vector3(5.4f, 0.16f, 7.8f), roofMat, market, false);
+            foreach (float ax in new[] { -90.12f, -85.28f })
+                foreach (float az in new[] { 42.8f, 50.2f })
+                    Box("OverlookAwningPost", new Vector3(ax, 5.15f, az), new Vector3(0.16f, 2.65f, 0.16f), darkIron, market, false);
+            // Support columns underneath overlook deck so nothing floats in the air!
+            foreach (float sx in new[] { -90.0f, -85.4f })
+                foreach (float sz in new[] { 33.5f, 42.0f, 50.5f })
+                    Box("Steel_OverlookCol", new Vector3(sx, 1.9f, sz), new Vector3(0.22f, 3.8f, 0.22f), darkIron, market, true);
+            Box("WatchChair", new Vector3(-86.3f, 4.18f, 45.2f), new Vector3(0.55f, 0.56f, 0.55f), woodMat, market, false);
+            MeshObj("WatchJug", meshes["Cylinder12"], new Vector3(-86.3f, 4.18f, 46.4f), market, jugBlue, new Vector3(0.32f, 0.56f, 0.32f));
+            AddWarmLamp(market, new Vector3(-87.7f, 6.1f, 46.5f), DistrictPalette.WarmTungsten, 18f, 20f, true);
+            BuildStairs(market, "Steel_MarketStairs", new Vector3(-87.7f, 0f, 26f), new Vector3(-87.7f, 3.8f, 33f), 2.4f, mats.Surface("catwalk_grate", new Vector2(2, 3)));
+            Box("StairRailW", new Vector3(-88.96f, 2.45f, 29.5f), new Vector3(0.08f, 0.08f, 8.2f), darkIron, market, false).localRotation = Quaternion.Euler(-28f, 0, 0);
+            Box("StairRailE", new Vector3(-86.44f, 2.45f, 29.5f), new Vector3(0.08f, 0.08f, 8.2f), darkIron, market, false).localRotation = Quaternion.Euler(-28f, 0, 0);
 
             // Crowbar-pryable eastern alley door shortcut
             var pryDoor = new GameObject("Pry_MarketAlleyDoor").transform;
@@ -1666,8 +1701,8 @@ namespace Harameya.District.Editor
             Anchor(marketLife, "FuseBox", new Vector3(-123.35f, 1.35f, -31.5f), 90f);
             Anchor(marketLife, "GateUse", new Vector3(-122.4f, 0f, -16.8f), -90f);
             Anchor(marketLife, "PickupStop", new Vector3(-103.5f, 0f, -49.0f), 0f);
-            Anchor(marketLife, "RoofWatch", new Vector3(-92.0f, 3.9f, 44.0f), -90f);
-            Anchor(marketLife, "StairDoor", new Vector3(-92.0f, 0f, 25.0f), 0f);
+            Anchor(marketLife, "RoofWatch", new Vector3(-87.7f, 3.9f, 44.0f), -90f);
+            Anchor(marketLife, "StairDoor", new Vector3(-87.7f, 0f, 25.0f), 0f);
 
             // GateLeaf: ACTUAL movable hinged door subtree w/ blocking BoxCollider!
             // Closed yaw=180 (leaf extends local +Z = world -Z across z=-15.6..-18.0 at x=-123.6)
