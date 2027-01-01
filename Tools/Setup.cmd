@@ -17,8 +17,15 @@ goto :done
 :prepare
 if not exist "..\%~1" goto :new
 if not exist "..\%~1\.git" goto :collision
-git -C "..\%~1" branch --show-current | findstr /x /l "%~2" >nul || goto :collision
-git worktree list --porcelain | findstr /x /l "branch refs/heads/%~2" >nul || goto :collision
+set "currentBranch="
+set "parentRepo="
+set "siblingRepo="
+for /f "delims=" %%A in ('git -C "..\%~1" branch --show-current') do set "currentBranch=%%A"
+for /f "delims=" %%A in ('git rev-parse --path-format^=absolute --git-common-dir') do set "parentRepo=%%A"
+for /f "delims=" %%A in ('git -C "..\%~1" rev-parse --path-format^=absolute --git-common-dir') do set "siblingRepo=%%A"
+if not "%currentBranch%"=="%~2" goto :collision
+if not defined parentRepo goto :collision
+if /i not "%parentRepo%"=="%siblingRepo%" goto :collision
 echo Already set up: %~1. Existing work preserved.
 exit /b 0
 :new
