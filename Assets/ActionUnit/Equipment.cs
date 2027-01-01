@@ -6,7 +6,7 @@ namespace Harameya.Gameplay
     public sealed partial class ActionRig
     {
         readonly string[] guns = { "Nile 9", "Kite C", "Port 12" };
-        readonly string[] tools = { "Torch", "Radio", "Bandage", "Crowbar" };
+        readonly string[] tools = { "Torch", "Radio", "Bandage", "Crowbar", "Bolt Cutters", "Smoke", "Camera", "Recorder" };
         readonly int[] rounds = { 12, 24, 5 }, reserve = { 36, 48, 15 }, capacity = { 12, 24, 5 };
         readonly bool[] owned = { true, false, false };
         readonly float[] cycle = { .19f, .095f, .86f }, reloadTime = { 1.25f, 1.65f, .63f };
@@ -38,21 +38,44 @@ namespace Harameya.Gameplay
                 float length = i == 0 ? .18f : i == 1 ? .37f : .49f;
                 Piece(root, "Receiver", zero, new(.045f, .050f, .17f), black, .45f, .38f);
                 Piece(root, "Grip", new(0, -.068f, -.05f), new(.038f, .112f, .058f), i == 1 ? black : walnut, i == 1 ? .15f : .04f, .22f).localEulerAngles = right * 14;
+                // Trigger guard & trigger silhouette (matching Warsha-2006 mechanical detail)
+                Piece(root, "GuardBot", new(0, -.044f, .016f), new(.014f, .007f, .058f), black, .5f, .4f);
+                Piece(root, "GuardFront", new(0, -.026f, .042f), new(.014f, .036f, .008f), black, .5f, .4f);
+                Piece(root, "Trigger", new(0, -.028f, .008f), new(.007f, .024f, .008f), steel, .7f, .5f).localEulerAngles = right * 18;
                 slides[i] = Node("Action", root);
                 Piece(slides[i], "Slide", up * .034f, new(.040f, .032f, .176f), blue, .62f, .46f);
-                // Cylindrical steel barrel + muzzle bore!
+                Piece(slides[i], "EjectPort", new(.016f, .038f, .014f), new(.012f, .016f, .046f), steel, .78f, .62f);
+                // Cylindrical steel barrel + muzzle bore + flush front iron sight!
                 PieceCyl(root, "Barrel", forward * length * .5f + up * .021f, new(.024f, length * .5f, .024f), blue, alongZ, .72f, .52f);
-                Piece(root, "Bead", new(0, .056f, length - .025f), one * .007f, brass, .80f, .65f);
+                float beadZ = i == 0 ? .080f : length - .030f;
+                float beadY = i == 0 ? .053f : .038f;
+                Piece(root, "Bead", new(0, beadY, beadZ), one * .007f, brass, .80f, .65f);
                 for (int k = -1; k <= 1; k += 2)
                     Piece(root, "Sight", new(.011f * k, .055f, -.070f), new(.009f, .012f, .018f), black, .4f, .35f);
                 for (int k = 0; k < 5; k++)
                     Piece(slides[i], "Groove" + k, new(0, .034f, -.072f + k * .009f), new(.042f, .027f, .003f), steel, .6f, .5f);
+                if (i == 0)
+                {
+                    // Nile 9 checkered grip side scales & hammer spur
+                    for (int s = -1; s <= 1; s += 2)
+                        Piece(root, "GripScale" + s, new(.020f * s, -.068f, -.05f), new(.004f, .092f, .046f), walnut, .04f, .18f).localEulerAngles = right * 14;
+                    Piece(root, "Hammer", new(0, .036f, -.092f), new(.012f, .022f, .016f), steel, .65f, .48f);
+                }
                 if (i > 0)
                 {
                     Piece(root, "Stock", new(0, -.02f, -.18f), new(.048f, .076f, .19f), i == 2 ? walnut : black, .05f, .22f);
                     Piece(i == 2 ? slides[i] : root, "Fore-end", new(0, -.009f, .17f), new(.048f, .045f, .16f), i == 2 ? walnut : blue, i == 2 ? .05f : .45f, .26f);
-                    if (i == 1) Piece(root, "Magazine", new(0, -.075f, .059f), new(.034f, .128f, .064f), black, .45f, .35f);
-                    if (i == 2) PieceCyl(root, "MagTube", forward * .22f + down * .004f, new(.021f, .17f, .021f), blue, alongZ, .65f, .48f);
+                    if (i == 1)
+                    {
+                        Piece(root, "Magazine", new(0, -.075f, .059f), new(.034f, .128f, .064f), black, .45f, .35f).localEulerAngles = right * 8;
+                        Piece(root, "FrontPost", new(0, .046f, .31f), new(.014f, .044f, .018f), black, .55f, .42f);
+                    }
+                    if (i == 2)
+                    {
+                        PieceCyl(root, "MagTube", forward * .22f + down * .004f, new(.021f, .17f, .021f), blue, alongZ, .65f, .48f);
+                        for (int s = 0; s < 3; s++)
+                            PieceCyl(root, "Shell" + s, new(.027f, .008f, -.04f + s * .026f), new(.013f, .024f, .013f), new(.66f, .12f, .08f), Quaternion.identity, .1f, .35f);
+                    }
                 }
             }
             caseModel = Piece(hands, "Payroll", zero, new(.21f, .17f, .34f), brass, .45f, .42f);
@@ -137,22 +160,7 @@ namespace Harameya.Gameplay
                 float spread = gun == 2 ? .061f : Mathf.Lerp(.018f, .001f, aim) + velocity.magnitude * .0015f;
                 var direction = view.forward + Random.insideUnitSphere * spread;
                 if (!Physics.Raycast(view.position, direction, out var h, 140, Mask, Solid)) continue;
-                Hit(h, gun == 2 ? 17 : gun == 0 ? 38 : 29);
-                if (i == 0)
-                {
-                    var surface = Surface(h.collider.transform);
-                    Sound(surface, h.point, .37f);
-                    if (surface == Cue.Steel && Mathf.Abs(Vector3.Dot(h.normal, direction)) < .52f)
-                        Sound(Cue.Ring, h.point, .29f, "Ricochet");
-                }
-                for (int j = 0; j < 4; j++)
-                {
-                    int n = nextImpact++ % 32;
-                    flecks[n].position = h.point;
-                    flecks[n].gameObject.SetActive(true);
-                    debris[n] = (h.normal + Random.insideUnitSphere) * 3;
-                    lifetime[n] = .26f;
-                }
+                HandleSurfaceImpact(h, direction, gun == 2 ? 17 : gun == 0 ? 38 : 29, LocalSlotId);
             }
         }
         partial void Hit(RaycastHit hit, int damage);
@@ -170,12 +178,14 @@ namespace Harameya.Gameplay
                 flecks[i].position += debris[i] * dt;
                 if ((lifetime[i] -= dt) <= 0) flecks[i].gameObject.SetActive(false);
             }
+            TickGlassShards();
+            TickSmokeAndRecorders();
 
             // Handset agreement: suppress all visible Action equipment and mirror Director's PhoneGripL/R!
             if (handsetActive)
             {
                 item.gameObject.SetActive(false);
-                if (props[tool]) props[tool].gameObject.SetActive(false);
+                for (int k = 0; k < props.Length; k++) if (props[k]) props[k].gameObject.SetActive(false);
                 if (torch) torch.enabled = false;
                 if (binoProp) binoProp.gameObject.SetActive(false);
                 caseModel.gameObject.SetActive(false);
@@ -190,7 +200,7 @@ namespace Harameya.Gameplay
             if (binocularsOpen)
             {
                 item.gameObject.SetActive(false);
-                if (props[tool]) props[tool].gameObject.SetActive(false);
+                for (int k = 0; k < props.Length; k++) if (props[k]) props[k].gameObject.SetActive(false);
                 caseModel.gameObject.SetActive(false);
                 PoseBinoculars();
                 return;
@@ -198,7 +208,7 @@ namespace Harameya.Gameplay
             if (binoProp) binoProp.gameObject.SetActive(false);
 
             item.gameObject.SetActive(visible && !equipped);
-            if (props[tool]) props[tool].gameObject.SetActive(visible && equipped);
+            for (int k = 0; k < props.Length; k++) if (props[k]) props[k].gameObject.SetActive(visible && equipped && k == tool);
             caseModel.gameObject.SetActive(visible && carrying);
             caseModel.localPosition = new(-.29f, -.28f, .43f);
             if (equipped) { PoseKit(); return; }
@@ -250,14 +260,14 @@ namespace Harameya.Gameplay
             GUI.color = Color.white;
             if (current != null)
             {
-                var driving = new Rect(w - 292, h - 77, 270, 50);
+                var driving = new Rect(w - 372, h - 77, 352, 50);
                 GUI.color = new Color(.035f, .05f, .05f, .88f);
                 GUI.DrawTexture(driving, Texture2D.whiteTexture);
                 GUI.color = new Color(1, .78f, .4f);
                 Ink(driving.x, driving.y, 3, driving.height);
                 GUI.color = Color.white;
                 label ??= new GUIStyle(GUI.skin.label) { fontSize = 15, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleLeft };
-                GUI.Label(new Rect(driving.x + 14, driving.y + 5, 254, 40), prompt, label);
+                GUI.Label(new Rect(driving.x + 14, driving.y + 5, 334, 40), prompt, label);
             }
             else if (prompt != "" && !handsetActive)
             {
