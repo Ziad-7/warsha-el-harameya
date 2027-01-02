@@ -29,6 +29,10 @@ namespace Harameya.Cast.Editor
         private const string PrefabDir = RootDir + "/Resources/Film";
         private const string PrefabPath = PrefabDir + "/Cast.prefab";
 
+        static readonly string[] Crew = { "Ziad", "Seif", "Gomaa", "Hesham", "Essmat", "Fathallah", "Wageeh" };
+        static readonly string[] People = { "Dispatcher", "Mechanic", "Reporter", "Vendor", "Driver", "Resident" };
+        static readonly string[] Street = { "MillWorker", "MarketVendor", "Commuter", "MicrobusDriver", "DockLoader", "ElderResident", "Student", "Shopper", "StudentM", "Nurse", "Baker", "Clerk", "Fisherman", "Grandmother" };
+
         private struct HeadMeta
         {
             public Mesh Mesh;
@@ -38,7 +42,7 @@ namespace Harameya.Cast.Editor
             public float CrownY;
             public Color SkinLinear;
             public Color HairLinear;
-            public bool HasUV;
+            public bool HasUV, People;
         }
 
         [MenuItem("Warsha/Cast/Build Cast.prefab")]
@@ -96,6 +100,7 @@ namespace Harameya.Cast.Editor
             foley.CuffClink = LoadClip("Foley_CuffClink.wav");
             foley.CaseSlam = LoadClip("Foley_CaseSlam.wav");
             director.Foley = foley;
+            root.AddComponent<CastModule>().Director = director;
 
             // One material dresses everybody: colour, occlusion, cloth type and roughness live in the tailored meshes.
             Material body = TailoredMaterial(charShader, detailTex, clothNormal, denimNormal, clothSmooth);
@@ -121,7 +126,14 @@ namespace Harameya.Cast.Editor
             fpArms.ArmsRenderer = fpGo.AddComponent<SkinnedMeshRenderer>();
             Skin(fpArms.ArmsRenderer, armsData, fpArms.GetComponentsInChildren<Transform>(true), $"{BodyMeshDir}/Ziad_FP_Arms.asset", fpArms.UpperArmR, body);
             fpArms.ArmsRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            CastPropsBuilder.AttachWristwatch(fpArms.HandL, new Vector3(0f, .030f, 0f), brushedMetalMat, darkMetalMat);
+            CastPropsBuilder.AttachWristwatch(CastSkeleton.MakeBone("WatchSocketL", fpArms.TwistL, new Vector3(0f, -fpArms.ForeLen * .5f + .030f, 0f)), Vector3.zero, Prop("Watch"), PropMaterial("Watch"), 1.06f);
+            fpArms.Variants = new Mesh[Crew.Length]; fpArms.Variants[0] = fpArms.ArmsRenderer.sharedMesh;
+            for (int i = 1; i < Crew.Length; i++)
+            {
+                Skin(fpArms.ArmsRenderer, CastBodyData.Read(Crew[i] + "_Arms"), fpArms.GetComponentsInChildren<Transform>(true), $"{BodyMeshDir}/{Crew[i]}_FP_Arms.asset", fpArms.UpperArmR, body);
+                fpArms.Variants[i] = fpArms.ArmsRenderer.sharedMesh;
+            }
+            fpArms.ArmsRenderer.sharedMesh = fpArms.Variants[0];
             fpArms.SetVisible(false);
             director.FirstPersonArms = fpArms;
 
@@ -141,6 +153,8 @@ namespace Harameya.Cast.Editor
             PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
             UnityEngine.Object.DestroyImmediate(root);
             BuildPeers(body, charShader, detailTex, skinNormal);
+            BuildPeople(body, charShader, detailTex, skinNormal);
+            BuildLocals(body);
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
@@ -176,6 +190,8 @@ namespace Harameya.Cast.Editor
         {
             var m = CreateOrUpdateMat("Mat_Tailored", shader, null, detail, cloth, smooth, Color.white, 1f, .2f, 0f, .10f, .22f, .10f, .6f, 1f, 0f, .14f);
             m.SetTexture("_DenimMap", denim);
+            foreach (var w in new[] { "Cotton", "Denim", "Knit", "Leather" }) m.SetTexture("_Weave" + w, LoadTex($"Tex_Weave_{w}.png"));
+            m.SetTexture("_PeopleMap", Sheet("People_Colour.jpg", 7, 7, true)); m.SetTexture("_PeopleHair", Sheet("People_Hair.png", 4, 3, true)); m.SetTexture("_PeopleBump", Sheet("People_Normal.jpg", 4, 4, false));
             m.SetFloat("_Tailored", 1f);
             m.EnableKeyword("_TAILORED");
             EditorUtility.SetDirty(m);
@@ -192,6 +208,18 @@ namespace Harameya.Cast.Editor
         }
 
         // How each of the seven stands when nobody is directing him: lean, slouch, arms carried away from the body.
+        /// <summary>A grid of pictures, imported as a texture array: everybody in the game draws with the same material.</summary>
+        static Texture2DArray Sheet(string file, int columns, int rows, bool color)
+        {
+            string path = TexDir + "/" + file; var t = (TextureImporter)AssetImporter.GetAtPath(path); var s = new TextureImporterSettings(); t.ReadTextureSettings(s);
+            if (s.textureShape != TextureImporterShape.Texture2DArray || s.flipbookColumns != columns || s.sRGBTexture != color || s.npotScale != TextureImporterNPOTScale.None || t.maxTextureSize != 8192)
+            {
+                s.textureShape = TextureImporterShape.Texture2DArray; s.flipbookColumns = columns; s.flipbookRows = rows; s.sRGBTexture = color; s.mipmapEnabled = true; s.npotScale = TextureImporterNPOTScale.None; s.wrapMode = TextureWrapMode.Clamp; s.aniso = 4; s.filterMode = FilterMode.Trilinear; s.alphaSource = TextureImporterAlphaSource.FromInput; s.alphaIsTransparency = false; s.mipMapsPreserveCoverage = file.Contains("Hair"); s.alphaTestReferenceValue = .4f; t.SetTextureSettings(s);
+                t.maxTextureSize = 8192; t.textureCompression = TextureImporterCompression.CompressedHQ; t.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Texture2DArray>(path);
+        }
+
         static void Bearing(CastSkeleton k, string name)
         {
             (k.Lean, k.Slouch, k.ArmsOut, k.Rhythm) = name switch
@@ -241,8 +269,8 @@ namespace Harameya.Cast.Editor
             actor.Facial = go.AddComponent<CastFacialPerformance>();
             actor.Facial.Initialize(actor.HeadRenderer, blinkPeriod, blinkPhase, speechSeed);
 
-            if (attachWatch) CastPropsBuilder.AttachWristwatch(sk.HandL, new Vector3(0f, .030f * sk.Scale, 0f), metalMat, darkMat);
-            if (attachHandcuffs) actor.Handcuffs = CastPropsBuilder.CreateHandcuffs(sk.CuffSocketL, sk.CuffSocketR, metalMat, SaveMeshAssetInPlace(CastPropsBuilder.RingMesh(), BodyMeshDir + "/Cuff_Ring.asset")).GetComponent<HandcuffBridge>();
+            if (attachWatch) CastPropsBuilder.AttachWristwatch(sk.WatchSocketL, Vector3.zero, Prop("Watch"), PropMaterial("Watch"), 1.06f);
+            if (attachHandcuffs) actor.Handcuffs = CastPropsBuilder.CreateHandcuffs(sk.CuffSocketL, sk.CuffSocketR, Prop("Cuff_Bracelet"), Prop("Cuff_Link"), PropMaterial("Cuffs")).GetComponent<HandcuffBridge>();
             return actor;
         }
 
@@ -251,7 +279,7 @@ namespace Harameya.Cast.Editor
         {
             EnsureFolder(PrefabDir + "/Peers");
             int i = 0;
-            foreach (var name in new[] { "Ziad", "Seif", "Gomaa", "Hesham", "Essmat", "Fathallah", "Wageeh" })
+            foreach (var name in Crew)
             {
                 HeadMeta meta = BakeHeadMeshAsset(name);
                 var data = CastBodyData.Read(name + "_Peer");
@@ -271,6 +299,7 @@ namespace Harameya.Cast.Editor
                 voice.localPosition = go.transform.InverseTransformPoint(sk.HeadSocket.TransformPoint(new Vector3(0, meta.EyeLocalPos.y - .070f, meta.EyeLocalPos.z)));
                 var peer = go.AddComponent<CastPeer>();
                 peer.Skeleton = sk; peer.Facial = face; peer.Voice = voice; peer.Seed = .31f + i * .83f; peer.Mouth = new Vector3(0, meta.EyeLocalPos.y - .070f, meta.EyeLocalPos.z);
+                Levels(go, sk, name, body, r, head);
                 go.SetActive(false);
                 PrefabUtility.SaveAsPrefabAsset(go, $"{PrefabDir}/Peers/{name}.prefab");
                 UnityEngine.Object.DestroyImmediate(go);
@@ -278,10 +307,74 @@ namespace Harameya.Cast.Editor
             }
         }
 
+        const string PropDir = RootDir + "/Props";
+        static Mesh Prop(string name)
+        {
+            string path = $"{PropDir}/Prop_{name}.fbx"; if (AssetImporter.GetAtPath(path) is not ModelImporter m) throw new FileNotFoundException(path);
+            if (m.materialImportMode != ModelImporterMaterialImportMode.None || m.importAnimation || !m.bakeAxisConversion || m.importNormals != ModelImporterNormals.Import || !m.isReadable)
+            {
+                m.materialImportMode = ModelImporterMaterialImportMode.None; m.importAnimation = false; m.animationType = ModelImporterAnimationType.None; m.importBlendShapes = false; m.importCameras = m.importLights = false; m.bakeAxisConversion = true; m.globalScale = 1; m.useFileScale = true; m.importNormals = ModelImporterNormals.Import; m.importTangents = ModelImporterTangents.None; m.isReadable = true; m.meshCompression = ModelImporterMeshCompression.Off; m.SaveAndReimport();
+            }
+            foreach (var a in AssetDatabase.LoadAllAssetsAtPath(path)) if (a is Mesh mesh) return mesh;
+            throw new InvalidDataException("No mesh in " + path);
+        }
+        static Material PropMaterial(string name)
+        {
+            foreach (var (suffix, color) in new[] { ("Base", true), ("Surface", false) })
+                if (AssetImporter.GetAtPath($"{PropDir}/Prop_{name}_{suffix}.png") is TextureImporter t && (t.sRGBTexture != color || t.anisoLevel != 4)) { t.sRGBTexture = color; t.anisoLevel = 4; t.textureCompression = TextureImporterCompression.CompressedHQ; t.maxTextureSize = 1024; t.alphaIsTransparency = false; t.SaveAndReimport(); }
+            string path = $"{MatDir}/Mat_Prop_{name}.mat"; var m = AssetDatabase.LoadAssetAtPath<Material>(path); if (!m) { m = new Material(Shader.Find("Universal Render Pipeline/Lit")); AssetDatabase.CreateAsset(m, path); }
+            var map = AssetDatabase.LoadAssetAtPath<Texture2D>($"{PropDir}/Prop_{name}_Surface.png"); m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>($"{PropDir}/Prop_{name}_Base.png")); m.SetTexture("_MetallicGlossMap", map); m.SetTexture("_OcclusionMap", map);
+            m.SetFloat("_Smoothness", 1); m.SetFloat("_OcclusionStrength", .8f); m.EnableKeyword("_METALLICSPECGLOSSMAP"); m.EnableKeyword("_OCCLUSIONMAP"); EditorUtility.SetDirty(m); return m;
+        }
+
+        /// <summary>Near: body plus talking head. Far, below about a quarter of the screen height (12 m at 60 degrees with the project's LOD bias): one mesh, one material, no expressions.</summary>
+        static void Levels(GameObject go, CastSkeleton sk, string name, Material body, SkinnedMeshRenderer near, SkinnedMeshRenderer head)
+        {
+            var g = new GameObject("FarMesh"); g.transform.SetParent(go.transform, false); var far = g.AddComponent<SkinnedMeshRenderer>();
+            Skin(far, CastBodyData.Read(name + "_Far"), sk.GetBoneArray(), $"{BodyMeshDir}/{name}_Far.asset", sk.Hips, body); far.quality = SkinQuality.Bone2; far.updateWhenOffscreen = false; far.localBounds = new Bounds(new Vector3(0, -.05f, 0), new Vector3(1.9f, 2.1f, 1.9f));
+            var l = go.AddComponent<LODGroup>(); l.fadeMode = LODFadeMode.None; l.SetLODs(new[] { new LOD(.26f, new Renderer[] { near, head }), new LOD(.006f, new Renderer[] { far }) }); l.localReferencePoint = new Vector3(0, .9f, 0); l.size = 1.85f;
+        }
+
+        /// <summary>Resources/Film/People: six story women on the same adapter as the peers.</summary>
+        static void BuildPeople(Material body, Shader shader, Texture2D detail, Texture2D skinNormal)
+        {
+            EnsureFolder(PrefabDir + "/People");
+            for (int i = 0; i < People.Length; i++)
+            {
+                string name = People[i]; var meta = BakeHeadMeshAsset(name, RootDir + "/Data/People"); var data = CastBodyData.Read(name); var go = new GameObject(name);
+                var sk = go.AddComponent<CastSkeleton>(); sk.BuildHierarchy(data.Rig, meta.EyeLocalPos + new Vector3(0, 0, .032f), true);
+                (sk.Lean, sk.Slouch, sk.ArmsOut, sk.Rhythm) = name switch { "Dispatcher" => (-.35f, -.45f, .05f, .21f), "Mechanic" => (.75f, .10f, .35f, .47f), "Reporter" => (.25f, -.20f, .10f, .66f), "Vendor" => (-.15f, .30f, .45f, .09f), "Driver" => (-.85f, .25f, .20f, .78f), _ => (.60f, -.50f, .10f, .35f) };
+                var bodyGo = new GameObject("BodyMesh"); bodyGo.transform.SetParent(go.transform, false); var r = bodyGo.AddComponent<SkinnedMeshRenderer>(); Skin(r, data, sk.GetBoneArray(), $"{BodyMeshDir}/{name}_Body.asset", sk.Hips, body);
+                var head = Head(sk.HeadSocket, meta.Mesh, meta.People ? body : HeadMaterial(name, meta, shader, detail, skinNormal)); var face = go.AddComponent<CastFacialPerformance>(); face.Initialize(head, 3.1f + i * .31f, i * 1.3f + .2f, i * 2.3f + 11f);
+                var mouth = new Vector3(0, -.006f, .112f); var voice = new GameObject("Voice").transform; voice.SetParent(go.transform, false); voice.localPosition = go.transform.InverseTransformPoint(sk.HeadSocket.TransformPoint(mouth));
+                var peer = go.AddComponent<CastPeer>(); peer.Skeleton = sk; peer.Facial = face; peer.Voice = voice; peer.Mouth = mouth; peer.Seed = .47f + i * .71f; peer.Role = (Persona)(i + 1); peer.Habits = true;
+                if (name == "Reporter")
+                {
+                    // The satchel is rigid and hangs from the hip; its strap is part of the jacket mesh and ends at the two rings.
+                    var bag = new GameObject("Satchel", typeof(MeshFilter), typeof(MeshRenderer)); bag.transform.SetParent(sk.Hips, false); float s = sk.Scale; bag.GetComponent<MeshFilter>().sharedMesh = Prop("Bag"); bag.GetComponent<MeshRenderer>().sharedMaterial = PropMaterial("Bag");
+                    bag.transform.localPosition = new Vector3(.226f, .905f - .1225f - .95f, 0) * s; bag.transform.localRotation = Quaternion.Euler(0, -90, 0) * Quaternion.Euler(3, 0, 0);
+                }
+                Levels(go, sk, name, body, r, head); go.SetActive(false); PrefabUtility.SaveAsPrefabAsset(go, $"{PrefabDir}/People/{name}.prefab"); UnityEngine.Object.DestroyImmediate(go);
+            }
+        }
+
+        /// <summary>Resources/Film/Local: what each player sees of his own body, and the figure that casts his shadow.</summary>
+        static void BuildLocals(Material body)
+        {
+            EnsureFolder(PrefabDir + "/Local");
+            for (int i = 0; i < Crew.Length; i++)
+            {
+                string name = Crew[i]; var data = CastBodyData.Read(name + "_Below"); var go = new GameObject(name); var sk = go.AddComponent<CastSkeleton>(); sk.BuildHierarchy(data.Rig, new Vector3(0, .064f, .127f), true); Bearing(sk, name);
+                SkinnedMeshRenderer Add(string n, CastBodyData d, string asset) { var g = new GameObject(n); g.transform.SetParent(go.transform, false); var r = g.AddComponent<SkinnedMeshRenderer>(); Skin(r, d, sk.GetBoneArray(), $"{BodyMeshDir}/{asset}.asset", sk.Hips, body); return r; }
+                Add("BodyMesh", data, name + "_Below").shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; Add("ShadowMesh", CastBodyData.Read(name + "_Far"), name + "_Far").shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly;
+                var peer = go.AddComponent<CastPeer>(); peer.Skeleton = sk; peer.Seed = .2f + i * .6f; go.SetActive(false); PrefabUtility.SaveAsPrefabAsset(go, $"{PrefabDir}/Local/{name}.prefab"); UnityEngine.Object.DestroyImmediate(go);
+            }
+        }
+
         private static GameObject BuildNpcTemplate(
             Transform parent, string name, bool isGuard, Material body, Shader shader, Texture2D detailTex, Texture2D skinNormal, AnimatorController controller)
         {
-            string[] outfits = isGuard ? new[] { "Guard" } : new[] { "MillWorker", "MarketVendor", "Commuter", "MicrobusDriver", "DockLoader", "ElderResident" };
+            string[] outfits = isGuard ? new[] { "Guard" } : Street;
             string[] faces = isGuard ? new[] { "Guard0", "Guard1", "Guard2" } : outfits;
             var first = CastBodyData.Read(outfits[0]);
             var go = new GameObject(name);
@@ -302,16 +395,21 @@ namespace Harameya.Cast.Editor
                 Skin(r, CastBodyData.Read(outfits[i]), sk.GetBoneArray(), isGuard ? $"{BodyMeshDir}/GuardModel_Body.asset" : $"{BodyMeshDir}/Civilian_{outfits[i]}_Body.asset", sk.Hips, body);
                 bodies[i] = r.sharedMesh;
             }
+            var fits = new CastSkeleton.Fit[outfits.Length];
+            for (int i = 0; i < outfits.Length; i++)
+            {
+                var probe = new GameObject("Fit").AddComponent<CastSkeleton>(); probe.BuildHierarchy(CastBodyData.Read(outfits[i]).Rig, new Vector3(0, .064f, .127f), false); fits[i] = probe.Measure(); UnityEngine.Object.DestroyImmediate(probe.gameObject);
+            }
             var heads = new Mesh[faces.Length];
             for (int i = 0; i < faces.Length; i++)
                 heads[i] = BakeHeadMeshAsset(faces[i], RootDir + "/Data/Crowd", isGuard ? (i == 0 ? "GuardModel" : $"Guard_Var{i}") : "Civilian_" + faces[i]).Mesh;
-            var head = Head(sk.HeadSocket, heads[0], HeadMaterial(name, default, shader, detailTex, skinNormal));
+            var head = Head(sk.HeadSocket, heads[0], body);      // heads and bodies share one material and one set of pictures
             var facial = go.AddComponent<CastFacialPerformance>();
             facial.Initialize(head, isGuard ? 4f : 3.4f, isGuard ? .5f : 1.7f, isGuard ? 8.1f : 9.3f);
 
             var driver = go.AddComponent<CastNpcDriver>();
             driver.IsGuard = isGuard; driver.Skeleton = sk; driver.Facial = facial;
-            driver.BodyRenderer = r; driver.HeadRenderer = head; driver.BodyVariants = isGuard ? null : bodies; driver.HeadVariants = heads;
+            driver.BodyRenderer = r; driver.HeadRenderer = head; driver.BodyVariants = isGuard ? null : bodies; driver.Fits = isGuard ? null : fits; driver.HeadVariants = heads;
             go.SetActive(false); // Binding contract: templates start inactive
             return go;
         }
@@ -346,6 +444,7 @@ namespace Harameya.Cast.Editor
             var norms = new Vector3[vc];
             var cols = new Color[vc];
             var uvs = new Vector2[vc];
+            Vector3[] sheet = version >= 4 ? new Vector3[vc] : null; Vector2[] cloth = version >= 4 ? new Vector2[vc] : null;   // v4: picture layer, cloth type, roughness
 
             for (int i = 0; i < vc; i++)
             {
@@ -357,11 +456,18 @@ namespace Harameya.Cast.Editor
                 float ca = version >= 2 ? r.ReadSingle() : 0f; // v2 stores ear transmission mask in alpha!
                 cols[i] = new Color(cr, cg, cb, ca);
                 uvs[i] = new Vector2(r.ReadSingle(), r.ReadSingle());
+                if (version >= 4) { sheet[i] = new Vector3(uvs[i].x, uvs[i].y, r.ReadSingle()); cloth[i] = new Vector2(r.ReadSingle(), r.ReadSingle()); cols[i].a = 1f; }
             }
 
             var tris = new int[ic];
             for (int i = 0; i < ic; i++) tris[i] = r.ReadInt32();
-            if (dir == HeadsDataDir) tris = DropNeckCone(tris, verts, name);
+            if (dir == HeadsDataDir)
+            {
+                bool[] drop = Repair(name, verts, norms, cols, tris.Length / 3, out var moved);
+                tris = DropNeckCone(tris, verts, name, drop); verts = moved;
+                // Scanned eyes are painted on. Mark them wet so they catch the real lights like everybody else's.
+                for (int i = 0; i < vc; i++) { float ex = Mathf.Abs(Mathf.Abs(verts[i].x) - eyeHalfSep) / .0115f, ey = (verts[i].y - eyePos.y) / .0050f; if (ex * ex + ey * ey < 1 && verts[i].z > eyePos.z - .035f && verts[i].z < eyePos.z + .020f) cols[i].a = 2; }
+            }
 
             var mesh = new Mesh
             {
@@ -371,7 +477,7 @@ namespace Harameya.Cast.Editor
             mesh.SetVertices(verts);
             mesh.SetNormals(norms);
             mesh.SetColors(cols);
-            mesh.SetUVs(0, uvs);
+            if (version >= 4) { mesh.SetUVs(0, sheet); mesh.SetUVs(1, cloth); mesh.SetUVs(2, verts); } else mesh.SetUVs(0, uvs);
             mesh.SetTriangles(tris, 0);
 
             // Bind 1-bone skinning to HeadSocket so Unity 6 URP ALWAYS evaluates BlendShapes in EditMode & PlayMode
@@ -388,7 +494,12 @@ namespace Harameya.Cast.Editor
                 byte nameLen = r.ReadByte();
                 string bsName = Encoding.UTF8.GetString(r.ReadBytes(nameLen));
                 var deltas = new Vector3[vc];
-                for (int i = 0; i < vc; i++)
+                if (version >= 3)
+                {
+                    int n = r.ReadInt32(); var at = new int[n]; for (int i = 0; i < n; i++) at[i] = r.ReadInt32();
+                    for (int i = 0; i < n; i++) deltas[at[i]] = new Vector3(r.ReadInt16(), r.ReadInt16(), r.ReadInt16()) * 1e-5f;
+                }
+                else for (int i = 0; i < vc; i++)
                 {
                     deltas[i] = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle()) * bsScale;
                 }
@@ -409,7 +520,7 @@ namespace Harameya.Cast.Editor
                 CrownY = crownY,
                 SkinLinear = skinLin,
                 HairLinear = hairLin,
-                HasUV = hasUv != 0
+                HasUV = hasUv != 0, People = version >= 4
             };
         }
 
@@ -417,7 +528,7 @@ namespace Harameya.Cast.Editor
         /// The Phase 2 files carry a separate 121-vertex lofted cone as a neck. The tailored body now has a real throat, so the
         /// cone is left out of the index buffer. Source bytes, vertex order and every blend shape stay exactly as they were.
         /// </summary>
-        static int[] DropNeckCone(int[] tris, Vector3[] v, string name)
+        static int[] DropNeckCone(int[] tris, Vector3[] v, string name, bool[] drop)
         {
             var parent = new int[v.Length]; for (int i = 0; i < parent.Length; i++) parent[i] = i;
             int Root(int i) { while (parent[i] != i) i = parent[i] = parent[parent[i]]; return i; }
@@ -431,7 +542,21 @@ namespace Harameya.Cast.Editor
             var size = new int[v.Length]; for (int i = 0; i < v.Length; i++) size[Root(i)]++;
             int cone = Array.IndexOf(size, 121);
             if (cone < 0) throw new InvalidDataException(name + ": expected the 121-vertex neck cone");
-            return Array.FindAll(tris, t => Root(t) != cone);
+            var keep = new System.Collections.Generic.List<int>(tris.Length);
+            for (int i = 0; i < tris.Length; i += 3) if (Root(tris[i]) != cone && !(drop != null && drop[i / 3])) { keep.Add(tris[i]); keep.Add(tris[i + 1]); keep.Add(tris[i + 2]); }
+            return keep.ToArray();
+        }
+
+        /// <summary>Overlay from ArtSource/Cast/repair.py: loose triangles, a rim tucked into the throat, corrected colours. The scan file itself is untouched.</summary>
+        static bool[] Repair(string name, Vector3[] v, Vector3[] n, Color[] c, int triangles, out Vector3[] moved)
+        {
+            moved = (Vector3[])v.Clone(); string path = Path.Combine(Directory.GetCurrentDirectory(), RootDir + "/Data/HeadRepairs", name + ".whrp.bytes"); if (!File.Exists(path)) return null;
+            using var r = new BinaryReader(new MemoryStream(File.ReadAllBytes(path)));
+            if (Encoding.ASCII.GetString(r.ReadBytes(4)) != "WHRP" || r.ReadInt32() != v.Length || r.ReadInt32() != triangles) throw new InvalidDataException("Repair does not match the scan: " + name);
+            var bits = r.ReadBytes((triangles + 7) / 8); var drop = new bool[triangles]; for (int i = 0; i < triangles; i++) drop[i] = (bits[i >> 3] >> (i & 7) & 1) != 0;
+            for (int i = 0; i < v.Length; i++) moved[i] += new Vector3(r.ReadInt16(), r.ReadInt16(), r.ReadInt16()) * 1e-5f;
+            for (int i = 0; i < v.Length; i++) c[i] = new Color(r.ReadUInt16() / 4096f, r.ReadUInt16() / 4096f, r.ReadUInt16() / 4096f, c[i].a);
+            return drop;
         }
 
         private static AnimatorController BuildOrUpdateNpcAnimatorController()
@@ -516,6 +641,16 @@ namespace Harameya.Cast.Editor
                 }
             }
 
+            // Weaves hold a normal in RG, height in B and cavity in A: linear, repeating, trilinear, never sRGB.
+            foreach (string w in new[] { "Cotton", "Denim", "Knit", "Leather" }) Import($"Tex_Weave_{w}.png", false, TextureWrapMode.Repeat, 512, 4);
+            foreach (string p in People) Import($"Face_{p}.png", true, TextureWrapMode.Repeat, 1024, 4);
+            void Import(string file, bool color, TextureWrapMode wrap, int max, int aniso)
+            {
+                if (AssetImporter.GetAtPath(TexDir + "/" + file) is not TextureImporter t) throw new FileNotFoundException(file);
+                if (t.sRGBTexture == color && t.wrapMode == wrap && t.maxTextureSize == max && t.anisoLevel == aniso && t.textureCompression == TextureImporterCompression.CompressedHQ && !t.alphaIsTransparency) return;
+                t.textureType = TextureImporterType.Default; t.sRGBTexture = color; t.wrapMode = wrap; t.maxTextureSize = max; t.anisoLevel = aniso; t.filterMode = FilterMode.Trilinear; t.textureCompression = TextureImporterCompression.CompressedHQ; t.alphaIsTransparency = false; t.mipmapEnabled = true; t.SaveAndReimport();
+            }
+
             string smoothPath = TexDir + "/Tex_Cloth_Smoothness.png";
             if (AssetImporter.GetAtPath(smoothPath) is TextureImporter sti)
             {
@@ -581,7 +716,8 @@ namespace Harameya.Cast.Editor
                 existing.normals = newMesh.normals;
                 if (newMesh.tangents != null && newMesh.tangents.Length == newMesh.vertexCount)
                     existing.tangents = newMesh.tangents;
-                if (newMesh.uv != null && newMesh.uv.Length == newMesh.vertexCount)
+                if (newMesh.GetVertexAttributeDimension(UnityEngine.Rendering.VertexAttribute.TexCoord0) == 3) { var sheet = new System.Collections.Generic.List<Vector3>(); newMesh.GetUVs(0, sheet); existing.SetUVs(0, sheet); }      // picture and layer
+                else if (newMesh.uv != null && newMesh.uv.Length == newMesh.vertexCount)
                     existing.uv = newMesh.uv;
                 var fabric = new System.Collections.Generic.List<Vector2>(); newMesh.GetUVs(1, fabric);
                 if (fabric.Count == newMesh.vertexCount) existing.SetUVs(1, fabric);

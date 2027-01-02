@@ -39,7 +39,8 @@ namespace Harameya.Cast
             float spineLeanDeg,
             float spineTwistDeg,
             float kneeSpreadDeg = 9f,
-            float kneeBendDeg = 82f)
+            float kneeBendDeg = 82f,
+            bool footwell = true)
         {
             if (!vehicleRoot || !Skeleton) return;
 
@@ -47,6 +48,13 @@ namespace Harameya.Cast
             transform.SetPositionAndRotation(vehicleRoot.position, targetWorldRot);
 
             Skeleton.ApplySeatedPose(spineLeanDeg, spineTwistDeg, kneeSpreadDeg, kneeBendDeg);
+            // A car seat is low: knees up, shins reaching into the footwell, so the soles rest on the floor of the cabin.
+            for (int side = -1; footwell && side <= 1; side += 2)
+            {
+                (side < 0 ? Skeleton.ThighL : Skeleton.ThighR).localRotation = Quaternion.Euler(-99f, side * kneeSpreadDeg, side * 3f);
+                (side < 0 ? Skeleton.ShinL : Skeleton.ShinR).localRotation = Quaternion.Euler(41f, 0f, 0f);
+                (side < 0 ? Skeleton.FootL : Skeleton.FootR).localRotation = Quaternion.Euler(34f, 0f, 0f);
+            }
 
             Vector3 desiredWorldEye = vehicleRoot.TransformPoint(desiredHeadLocalInVehicle);
             Vector3 curWorldEye = Skeleton.EyesAnchor.position;

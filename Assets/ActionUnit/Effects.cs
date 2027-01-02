@@ -6,12 +6,18 @@ namespace Harameya.Gameplay
 {
     public sealed partial class ActionRig
     {
-        enum Cue { Step, Steel, Wood, Mud, Pistol, Carbine, Pump, Bolt, Door, Engine, Tire, Radio, Breath, Asphalt, Wiper, Gear, Ring, Horn }
+        enum Cue { Step, Steel, Wood, Mud, Pistol, Carbine, Pump, Bolt, Door, Engine, Tire, Radio, Breath, Asphalt, Wiper, Gear, Ring, Horn, Glass, Splash, Snip, Shutter, Smoke, Siren, Body, Whiz, Case, Shell, Rack, MagOut, MagIn, ShellIn, Dry }
         readonly Dictionary<Cue, AudioClip> samples = new();
         readonly List<Material> materials = new();
         readonly List<Texture2D> generatedTextures = new();
         readonly Dictionary<Color, Material> paint = new();
         readonly AudioSource[] pool = new AudioSource[24];
+        readonly Transform[] glassShards = new Transform[48];
+        readonly Vector3[] shardVel = new Vector3[48];
+        readonly float[] shardLife = new float[48];
+        int nextShard;
+        public int BrokenGlassPanesCount { get; private set; }
+        public int SurfaceImpactsCount { get; private set; }
         AudioSource motor, tires;
         int voice;
         string caption;
@@ -22,11 +28,11 @@ namespace Harameya.Gameplay
         AudioClip Bake(Cue cue)
         {
             const int rate = 24000;
-            float[] tones = { 90, 760, 168, 54, 87, 124, 61, 1350, 70, 48, 270, 620, 203, 119, 470, 690, 1820, 392 };
+            float[] tones = { 90, 760, 168, 54, 87, 124, 61, 1350, 70, 48, 270, 620, 203, 119, 470, 690, 1820, 392, 2450, 310, 1640, 1120, 520, 780, 82, 2200, 4100, 1150, 610, 900, 700, 660, 1500 };
             float hz = tones[(int)cue];
             bool loop = cue == Cue.Engine || cue == Cue.Tire;
             bool shot = cue >= Cue.Pistol && cue <= Cue.Pump;
-            float length = loop ? 1 : shot ? .82f : cue == Cue.Radio ? 1.55f : cue == Cue.Breath ? .71f : .32f;
+            float length = loop ? 1 : shot ? .82f : cue == Cue.Radio ? 1.55f : cue == Cue.Siren ? 1.2f : cue == Cue.Smoke ? .95f : cue == Cue.Breath ? .71f : cue == Cue.Glass ? .55f : .32f;
             var data = new float[(int)(rate * length)];
             var rng = new System.Random(123 + (int)cue);
             float low = 0, phase = 0;
@@ -34,7 +40,7 @@ namespace Harameya.Gameplay
             {
                 float t = (float)i / rate, u = t / length;
                 float white = (float)rng.NextDouble() * 2 - 1;
-                low += (white - low) * (cue == Cue.Mud ? .05f : .21f);
+                low += (white - low) * (cue == Cue.Mud || cue == Cue.Splash ? .08f : .21f);
                 phase += 2 * Mathf.PI * hz / rate * (shot ? 1 + 2 * Mathf.Exp(-60 * t) : 1);
                 float tone = Mathf.Sin(phase) + .36f * Mathf.Sin(phase * 2);
                 float env = Mathf.Exp(-6 * u) * Mathf.Min(1, 120 * u);
@@ -48,7 +54,16 @@ namespace Harameya.Gameplay
                 if (cue == Cue.Asphalt) sample = (.28f * tone + low + .34f * white) * env;
                 if (cue == Cue.Wiper || cue == Cue.Breath) sample = low * Mathf.Sin(u * Mathf.PI);
                 if (cue == Cue.Radio) sample = (.25f * white + .19f * tone) * (.5f + .45f * Mathf.Sin(24 * t)) * Mathf.Sin(u * Mathf.PI);
-                if (cue == Cue.Bolt || cue == Cue.Gear) sample = (white + .3f * tone) * Mathf.Exp(-65 * (t % .14f));
+                if (cue == Cue.Bolt || cue == Cue.Gear || cue == Cue.Shutter) sample = (white + .3f * tone) * Mathf.Exp(-65 * (t % .14f));
+                if (cue == Cue.Glass) sample = (.55f * white + .45f * Mathf.Sin(phase * 1.7f) * Mathf.Sin(phase * 0.63f)) * Mathf.Exp(-5.5f * u);
+                if (cue == Cue.Splash) sample = (low * 1.4f + .35f * white * Mathf.Sin(u * Mathf.PI)) * Mathf.Exp(-3.5f * u);
+                if (cue == Cue.Snip) sample = (.7f * white + .5f * Mathf.Sin(phase * 1.4f)) * Mathf.Exp(-24 * u);
+                if (cue == Cue.Smoke) sample = (.62f * white + .35f * low) * Mathf.Sin(u * Mathf.PI);
+                if (cue == Cue.Siren)
+                {
+                    float pitchHi = (u < .5f) ? 1.0f : 0.78f;
+                    sample = .48f * Mathf.Sin(2 * Mathf.PI * hz * pitchHi * t) * Mathf.Sin(u * Mathf.PI);
+                }
                 data[i] = Mathf.Clamp(sample, -.94f, .94f);
             }
             var clip = AudioClip.Create(cue.ToString(), data.Length, 1, rate, false);
@@ -70,21 +85,29 @@ namespace Harameya.Gameplay
 
         void InitEffects()
         {
-            foreach (Cue c in System.Enum.GetValues(typeof(Cue))) samples[c] = Bake(c);
+            LoadRecordings();
+            foreach (Cue c in System.Enum.GetValues(typeof(Cue))) if (!recorded.ContainsKey(c)) samples[c] = Bake(c);
             for (int i = 0; i < pool.Length; i++) pool[i] = Emitter(transform);
             motor = Emitter(transform);
             tires = Emitter(transform);
             motor.clip = samples[Cue.Engine];
             tires.clip = samples[Cue.Tire];
             tires.loop = motor.loop = true;
+            // Bounded pool of 48 breakable glass / splash fragments
+            Color shardCol = new(.76f, .88f, .92f);
+            for (int i = 0; i < glassShards.Length; i++)
+            {
+                glassShards[i] = Piece(transform, "GlassShard_" + i, zero, new(.055f, .012f, .075f), shardCol, .25f, .90f);
+                glassShards[i].gameObject.SetActive(false);
+            }
         }
 
         void Sound(Cue cue, Vector3 at, float volume = .36f, string hint = null)
         {
             var a = pool[voice++ % pool.Length];
             a.transform.position = at;
-            a.clip = samples[cue];
-            a.pitch = Random.Range(.91f, 1.07f);
+            a.clip = recorded.TryGetValue(cue, out var takes) ? takes[Random.Range(0, takes.Length)] : samples[cue];
+            a.pitch = cue is Cue.Pistol or Cue.Carbine or Cue.Pump ? Random.Range(.97f, 1.03f) : Random.Range(.91f, 1.07f);
             var delta = at - cam.transform.position;
             bool muffled = delta.magnitude > 3 && Physics.Raycast(cam.transform.position, delta, out _, delta.magnitude - .7f, Mask, Solid);
             // Realistic car-door attenuation when seated inside a closed cabin
@@ -102,12 +125,95 @@ namespace Harameya.Gameplay
         {
             for (; t; t = t.parent)
             {
-                if (t.name.StartsWith("Steel_")) return Cue.Steel;
-                if (t.name.StartsWith("Mud_")) return Cue.Mud;
-                if (t.name.StartsWith("Wood_")) return Cue.Wood;
-                if (t.name.StartsWith("Asphalt_")) return Cue.Asphalt;
+                string n = t.name;
+                if (n.StartsWith("Glass_") || n.StartsWith("Window_") || n.Contains("Windshield")) return Cue.Glass;
+                if (n.StartsWith("Water_") || n.StartsWith("Sea_") || n.StartsWith("Canal_") || n.Contains("HarborWater")) return Cue.Splash;
+                if (n.StartsWith("Steel_") || n.StartsWith("Metal_") || n.StartsWith("Pry_") || n.Contains("Gate")) return Cue.Steel;
+                if (n.StartsWith("Mud_")) return Cue.Mud;
+                if (n.StartsWith("Wood_") || n.Contains("Crate") || n.Contains("Stall")) return Cue.Wood;
+                if (n.StartsWith("Asphalt_") || n.StartsWith("Brick_") || n.StartsWith("Concrete_")) return Cue.Asphalt;
             }
             return Cue.Step;
+        }
+
+        /// <summary>
+        /// Unified 6-surface impact handler (Metal, Glass, Brick, Wood, Vehicle body, Water)
+        /// plus bounded pooled breakable glass fragments for designated Glass_/Window_ panes.
+        /// </summary>
+        void HandleSurfaceImpact(RaycastHit hit, Vector3 dir, int damage, int attackerSlot)
+        {
+            SurfaceImpactsCount++;
+            Hit(hit, damage);
+            if (IsPerson(hit.collider.transform)) { Arrive(Target.Body, hit.point, hit.normal); return; }
+
+            // Check vehicle body impact
+            foreach (var v in fleet)
+            {
+                if (v.root && hit.collider.transform.IsChildOf(v.root))
+                {
+                    v.integrity = Mathf.Max(0f, v.integrity - damage * .32f);
+                    Arrive(Target.Car, hit.point, hit.normal);
+                    return;
+                }
+            }
+
+            var surf = Surface(hit.collider.transform);
+            if (surf == Cue.Glass)
+            {
+                BreakGlassPane(hit.collider, hit.point, dir);
+                return;
+            }
+
+            Arrive(surf switch { Cue.Splash => Target.Water, Cue.Steel => Target.Steel, Cue.Wood => Target.Wood, _ => Target.Ground }, hit.point, hit.normal, surf == Cue.Step ? Cue.Asphalt : surf);
+            if (surf == Cue.Steel && Mathf.Abs(Dot(hit.normal, dir.normalized)) < .52f)
+                Sound(Cue.Ring, hit.point, .29f, "Ricochet");
+        }
+
+        void BreakGlassPane(Collider col, Vector3 at, Vector3 dir)
+        {
+            if (col && (col.name.StartsWith("Glass_") || col.name.StartsWith("Window_")))
+            {
+                col.enabled = false;
+                var rend = col.GetComponent<Renderer>();
+                if (rend) rend.enabled = false;
+                BrokenGlassPanesCount++;
+            }
+            Sound(Cue.Glass, at, .58f, "Glass shattered");
+            Disturb(at, 20f, false, false);
+            for (int i = 0; i < 12; i++)
+            {
+                int idx = nextShard++ % glassShards.Length;
+                if (!glassShards[idx]) continue;
+                glassShards[idx].SetPositionAndRotation(at + Random.insideUnitSphere * .16f, Random.rotation);
+                glassShards[idx].gameObject.SetActive(true);
+                shardVel[idx] = (dir.normalized * 2.2f + Random.insideUnitSphere * 2.4f + up * 1.4f);
+                shardLife[idx] = Random.Range(.65f, 1.35f);
+            }
+        }
+
+        void SpawnImpactBurst(Vector3 at, Vector3 normal, int count, float speed, bool upwardSpray)
+        {
+            for (int j = 0; j < count; j++)
+            {
+                int n = nextImpact++ % flecks.Length;
+                if (!flecks[n]) continue;
+                flecks[n].position = at;
+                flecks[n].gameObject.SetActive(true);
+                debris[n] = (normal + Random.insideUnitSphere * (upwardSpray ? .55f : 1f)) * speed;
+                lifetime[n] = upwardSpray ? .38f : .26f;
+            }
+        }
+
+        void TickGlassShards()
+        {
+            for (int i = 0; i < glassShards.Length; i++)
+            {
+                if (shardLife[i] <= 0 || !glassShards[i]) continue;
+                shardVel[i] += down * (dt * 12f);
+                glassShards[i].position += shardVel[i] * dt;
+                glassShards[i].Rotate(new Vector3(240, 180, 120) * dt);
+                if ((shardLife[i] -= dt) <= 0) glassShards[i].gameObject.SetActive(false);
+            }
         }
 
         partial void Footfall(bool run, bool low, bool land)

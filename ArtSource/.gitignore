@@ -1,0 +1,4 @@
+# Blender and Python leftovers
+*.blend1
+__pycache__/
+pictures/

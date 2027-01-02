@@ -87,6 +87,14 @@ namespace Harameya.Cast
             return c;
         }
 
+        [Tooltip("Sleeves and hands per player, in crew order")] public Mesh[] Variants;
+        public int Variant { get; private set; }
+        public void SetVariant(int index)
+        {
+            if (Variants == null || index < 0 || index >= Variants.Length || !Variants[index] || !ArmsRenderer) return;
+            Variant = index; ArmsRenderer.sharedMesh = Variants[index];
+        }
+
         public void SetVisible(bool visible)
         {
             if (gameObject.activeSelf != visible)
@@ -285,7 +293,7 @@ namespace Harameya.Cast
                     targetLWorld = CastSkeleton.WristFor(true, rotLWorld, _targetL.position); targetRWorld = CastSkeleton.WristFor(false, rotRWorld, _targetR.position);
                     poseL = poseR = HandPoseType.GripSteering;
                 }
-                else if (sep > .34f)
+                else if (sep > .34f && locL.x < -.20f)
                 {
                     // Payroll case carried low at the left side.
                     rotLWorld = Left(new Vector3(.10f, -1, .25f), new Vector3(.1f, .2f, 1));
@@ -302,9 +310,9 @@ namespace Harameya.Cast
                 else
                 {
                     // Palm under the fore-end, fingers up the far side.
-                    rotLWorld = Left(new Vector3(.55f, .28f, .80f), new Vector3(-.75f, .62f, .25f));
-                    targetLWorld = CastSkeleton.WristFor(true, rotLWorld, _targetL.position + rL * new Vector3(.025f, .030f, .01f), .040f, .078f) + back;
-                    poseL = HandPoseType.RifleSupport;
+                    rotLWorld = Left(new Vector3(.84f, .22f, .50f), new Vector3(-.50f, .10f, .86f));
+                    targetLWorld = CastSkeleton.WristFor(true, rotLWorld, _targetL.position + rL * new Vector3(.025f, .030f, .01f), .034f, .074f) + back;
+                    poseL = HandPoseType.GripSteering;
                 }
                 rotRWorld = Quaternion.AngleAxis(-pitch, anchor.right) * rotRWorld;
             }

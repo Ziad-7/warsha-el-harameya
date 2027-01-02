@@ -96,6 +96,7 @@ namespace Harameya.Cast
         [HideInInspector] public float ThighLen = 0.435f;
         [HideInInspector] public float ShinLen = 0.435f;
         [HideInInspector] public float Scale = 1f;
+        [HideInInspector] public float Heel;       // metres the shoe lifts the ankle
 
         [Header("How this person stands")]
         [Range(-1, 1)] public float Lean;          // + weight on the right leg
@@ -120,6 +121,21 @@ namespace Harameya.Cast
             return all.ToArray();
         }
 
+        /// <summary>Joint offsets of one tailored body. Crowd templates swap these together with the mesh, so a small woman is not stretched onto a docker's shoulders.</summary>
+        [System.Serializable]
+        public class Fit { public Vector3[] Local; public float Scale = 1, Heel, UpperArm, Forearm, Thigh, Shin; public Vector3 Hips; }
+        public Fit Measure()
+        {
+            var b = GetBoneArray(); var f = new Fit { Local = new Vector3[b.Length], Scale = Scale, Heel = Heel, UpperArm = UpperArmLen, Forearm = ForearmLen, Thigh = ThighLen, Shin = ShinLen, Hips = HipsRestPos };
+            for (int i = 0; i < b.Length; i++) f.Local[i] = b[i].localPosition; return f;
+        }
+        public void Wear(Fit f)
+        {
+            if (f?.Local == null) return; var b = GetBoneArray(); if (b.Length != f.Local.Length) return;
+            for (int i = 0; i < b.Length; i++) b[i].localPosition = f.Local[i];
+            Scale = f.Scale; Heel = f.Heel; UpperArmLen = f.UpperArm; ForearmLen = f.Forearm; ThighLen = f.Thigh; ShinLen = f.Shin; HipsRestPos = f.Hips;
+        }
+
         /// <summary>
         /// Builds the joints from tailored body data. `fingers` adds the middle and end joints; the crowd skips them.
         /// </summary>
@@ -133,6 +149,7 @@ namespace Harameya.Cast
             ForearmLen = At("ForearmL").y - At("HandL").y;
             ThighLen = At("ThighL").y - At("ShinL").y;
             ShinLen = At("ShinL").y - At("FootL").y;
+            Heel = Mathf.Max(0, At("FootL").y - .08f * Scale);
 
             Hips = Bone("Hips", transform, null);
             Spine = Bone("Spine", Hips, "Hips");
@@ -502,7 +519,7 @@ namespace Harameya.Cast
             float rise = pitch > 0 ? Mathf.Sin(pitch * Mathf.Deg2Rad) * .125f * s : -Mathf.Sin(pitch * Mathf.Deg2Rad) * .03f * s;
             float stand = (.082f + Mathf.Max(0, settle * d) * .0f + Mathf.Max(0, -settle * d) * .022f) * (1 - move) + .070f * move + crouch * .03f;
             float ahead = (1 - move) * (Mathf.Max(0, -settle * d) * .07f + crouch * (left ? .17f : -.15f));
-            var foot = new Vector3(d * stand * s, .08f * s + lift + rise, ahead * s) + heading * along;
+            var foot = new Vector3(d * stand * s, .08f * s + Heel + lift + rise, ahead * s) + heading * along;
             float yaw = d * Mathf.Lerp(9 + Mathf.Max(0, -settle * d) * 9, 4, move);
             var root = transform; var fwd = Quaternion.Euler(0, yaw, 0) * Vector3.forward;
             SolveLegIK(left, root.TransformPoint(foot), (left ? ThighL : ThighR).position + root.TransformDirection(fwd * 2f + Vector3.down * .2f),

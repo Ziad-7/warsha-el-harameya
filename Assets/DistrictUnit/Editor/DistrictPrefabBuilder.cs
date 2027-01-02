@@ -51,6 +51,7 @@ namespace Harameya.District.Editor
             var lighting = root.AddComponent<DistrictLighting>();
             var weather = root.AddComponent<DistrictWeather>();
             var audio = root.AddComponent<DistrictAudio>();
+            root.AddComponent<DistrictBatching>();
             director.lighting = lighting;
             director.weather = weather;
             director.districtAudio = audio;
@@ -140,6 +141,8 @@ namespace Harameya.District.Editor
             audio.interiors = interiors.ToArray();
 
             // Mark static architectural geometry as Static for batching (excludes scripted/animated subtrees & inactive templates)
+            DistrictStreetSkin.Apply(geoRoot, mats);
+            DistrictStreetSkin.SavePieces(geoRoot, templatesRoot);
             MarkStaticRecursive(geoRoot, director.ferryDeck);
 
             AssetDatabase.SaveAssets();

@@ -5,14 +5,26 @@ namespace Harameya.Gameplay
 {
     public sealed partial class ActionRig
     {
-        readonly Transform[] props = new Transform[4];
-        readonly string[] signals = { "ToolTorch", "ToolRadio", "ToolBandage", "ToolCrowbar" };
-        readonly string[] purposes = { "Toggle", "Toss", "Heal", "Pry" };
-        Transform switchCap, radioDial, wrap, binoProp;
+        readonly Transform[] props = new Transform[8];
+        readonly string[] signals = { "ToolTorch", "ToolRadio", "ToolBandage", "ToolCrowbar", "ToolCutters", "ToolSmoke", "ToolCamera", "ToolRecorder" };
+        readonly string[] purposes = { "Toggle", "Toss", "Heal", "Pry", "Cut", "Throw", "Snap", "Place" };
+        Transform switchCap, radioDial, wrap, binoProp, cutterJawL, cutterJawR;
         float draw, actionLeft, actionDuration, feedbackUntil, firstHint;
         string feedback;
-        int pending = -1;
-        bool equipped;
+        int pending = -1, smokes = 2, filmFrames = 6, recorders = 2;
+        bool equipped, hasEvidence;
+
+        // Bounded pooled smoke clouds (blocks officer LOS + cough/disengage!) & cassette lures
+        readonly Transform[] smokeClouds = new Transform[4];
+        readonly float[] smokeUntil = new float[4];
+        int nextSmoke;
+        Transform activeRecorder;
+        float recorderUntil, recorderPulse;
+
+        public bool HasEvidence => hasEvidence;
+        public int SmokeRemaining => smokes;
+        public int FilmRemaining => filmFrames;
+        public int ActiveSmokeCount { get { int n = 0; for (int i = 0; i < smokeUntil.Length; i++) if (clock < smokeUntil[i]) n++; return n; } }
 
         // Binoculars (K toggle, Mouse1/F switches 2.8x / 4.8x zoom, stable FOV restoration, zero target tracking)
         bool binocularsOpen, binoHighZoom;
@@ -24,7 +36,7 @@ namespace Harameya.Gameplay
 
         void BuildKit()
         {
-            for (int i = 0; i < 4; i++)
+            for (int i = 0; i < props.Length; i++)
             {
                 props[i] = Node(tools[i], hands);
                 props[i].gameObject.SetActive(false);
@@ -82,7 +94,71 @@ namespace Harameya.Gameplay
                 Box(3, "Claw" + s, s * 8, 228, 66, 9, 8, 42, steel, .78f, .58f).localRotation = Quaternion.Euler(26, 0, 0);
             Cyl(3, "TapeGrip", 0, -34, 0, 28, 66, 28, coal, Quaternion.identity, .04f, .18f);
 
-            // 4: 2006 Twin-Barrel Field Binoculars (K toggle)
+            // 4: Forged Steel Bolt Cutters (twin yellow-dipped handles + articulating jaws!)
+            Box(4, "HandleL", -34, -46, -24, 18, 175, 18, ochre, .1f, .25f).localEulerAngles = new(0, 0, -10);
+            Box(4, "HandleR", 34, -46, -24, 18, 175, 18, ochre, .1f, .25f).localEulerAngles = new(0, 0, 10);
+            Box(4, "PivotPin", 0, 56, 0, 52, 22, 22, darkSteel, .6f, .45f);
+            cutterJawL = Box(4, "JawL", -14, 110, 6, 18, 86, 16, steel, .75f, .52f);
+            cutterJawR = Box(4, "JawR", 14, 110, 6, 18, 86, 16, steel, .75f, .52f);
+
+            // 5: Cylindrical Smoke Canister (olive ribbed body + brass spoon + safety pin ring)
+            Cyl(5, "CanBody", 0, 0, 0, 54, 72, 54, olive, Quaternion.identity, .35f, .35f);
+            Cyl(5, "CanBand", 0, 20, 0, 56, 16, 56, ochre, Quaternion.identity, .2f, .3f);
+            Box(5, "Spoon", 30, 10, 0, 10, 96, 16, steel, .6f, .48f);
+            Cyl(5, "CapTop", 0, 74, 0, 34, 12, 34, darkSteel, Quaternion.identity, .55f, .42f);
+
+            // 6: 2006 35mm Compact Film Camera (brushed metal top plate, cylindrical lens, viewfinder, shutter button)
+            Box(6, "CamBody", 0, 0, 0, 124, 76, 44, coal, .15f, .25f);
+            Box(6, "TopPlate", 0, 34, 0, 126, 14, 46, steel, .68f, .52f);
+            Cyl(6, "CamLens", 0, -4, 34, 46, 22, 46, darkSteel, alongZ, .45f, .48f);
+            Cyl(6, "CamGlass", 0, -4, 54, 36, 4, 36, glass, alongZ, .1f, .92f);
+            Box(6, "FlashWin", -38, 22, 24, 24, 14, 4, linen, .05f, .75f);
+            Cyl(6, "ShutterBtn", 42, 44, 0, 14, 8, 14, steel, Quaternion.identity, .75f, .60f);
+
+            // 7: 2006 Pocket Micro-Cassette Recorder (metallic silver casing, clear tape window, red rec button)
+            Box(7, "RecBody", 0, 0, 0, 78, 124, 28, steel, .48f, .42f);
+            Box(7, "TapeWin", 0, 14, -15, 56, 44, 4, coal, .1f, .65f);
+            Cyl(7, "ReelL", -14, 14, -17, 14, 4, 14, linen, alongZ, .05f, .25f);
+            Cyl(7, "ReelR", 14, 14, -17, 14, 4, 14, linen, alongZ, .05f, .25f);
+            Box(7, "RecBtn", 38, 28, 0, 8, 18, 12, oxide, .15f, .35f);
+            for (int i = 0; i < 4; i++) Box(7, "RecGrill" + i, 0, -24 - i * 8, -15, 54, 3, 2, darkSteel, .4f, .35f);
+
+            // Bounded pool of 4 soft semi-transparent billowing smoke clouds (blocks officer LOS!)
+            var smokeMat = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            smokeMat.SetFloat("_Surface", 1f); // Transparent
+            smokeMat.SetFloat("_Blend", 0f);   // Alpha
+            smokeMat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            smokeMat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            smokeMat.SetInt("_ZWrite", 0);
+            smokeMat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            smokeMat.renderQueue = 3000;
+            smokeMat.color = new Color(.74f, .75f, .71f, .36f);
+            smokeMat.SetFloat("_Smoothness", .02f);
+            materials.Add(smokeMat);
+
+            Vector3[] puffPos = { new(0, .95f, 0), new(1.1f, 1.25f, .55f), new(-.98f, 1.15f, -.62f), new(.45f, 1.95f, -.52f), new(-.55f, 1.85f, .75f), new(.12f, 2.35f, .10f), new(-1.25f, .85f, .42f), new(.88f, .92f, -.95f) };
+            float[] puffRad = { 2.2f, 1.75f, 1.85f, 1.65f, 1.55f, 1.45f, 1.55f, 1.60f };
+            for (int i = 0; i < smokeClouds.Length; i++)
+            {
+                var sc = smokeClouds[i] = Node("SmokeCloud_" + i, transform);
+                for (int p = 0; p < puffPos.Length; p++)
+                {
+                    var sph = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                    sph.name = "SmokePuff_" + p;
+                    sph.transform.SetParent(sc, false);
+                    sph.transform.localPosition = puffPos[p];
+                    sph.transform.localScale = new Vector3(puffRad[p] * 1.15f, puffRad[p] * .86f, puffRad[p]);
+                    var col = sph.GetComponent<Collider>();
+                    col.enabled = false;
+                    Destroy(col);
+                    var r = sph.GetComponent<Renderer>();
+                    r.sharedMaterial = smokeMat;
+                    r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                }
+                sc.gameObject.SetActive(false);
+            }
+
+            // 8: 2006 Twin-Barrel Field Binoculars (K toggle)
             binoProp = Node("Binoculars", hands);
             binoProp.gameObject.SetActive(false);
             PieceCyl(binoProp, "TubeL", new(-.042f, 0, .02f), new(.046f, .078f, .046f), coal, alongZ, .15f, .35f);
@@ -186,26 +262,50 @@ namespace Harameya.Gameplay
                 return;
             }
 
-            if (Press(KeyCode.X)) carrying = false;
+            if (Press(KeyCode.X))
+            {
+                if (carrying)
+                {
+                    carrying = false;
+                    // Drop readable payroll case at player's feet (can be picked up or passed to teammate!)
+                    if (pay && secured)
+                    {
+                        Vector3 dropAt = player.position + player.forward * .9f;
+                        if (Floor(dropAt, out var df)) dropAt = df;
+                        pay.position = dropAt + up * .24f;
+                        pay.gameObject.SetActive(true);
+                        secured = false;
+                        Sound(Cue.Wood, dropAt, .32f, "Payroll case set down");
+                        Note("Payroll dropped — teammate or you can pick it up");
+                    }
+                }
+            }
+            if (Press(KeyCode.I)) InspectContext();
             if (!tabHeld)
             {
                 for (int i = 0; i < 3; i++) if (Press(KeyCode.Alpha1 + i))
                 {
-                    if (!owned[i] || carrying && i != 0) { Note(!owned[i] ? "Find this weapon first" : "X  Stow payroll first"); return; }
+                    if (!owned[i] || carrying && i != 0) { Note(!owned[i] ? "Find this weapon first" : "X  Set down payroll first"); return; }
                     Stow(); SelectGun(i); return;
+                }
+                // Direct Phase 4 tool hotkeys Alpha4..Alpha7 (Bolt Cutters, Smoke, Camera, Recorder) + T cycle
+                for (int k = 0; k < 4; k++) if (Press(KeyCode.Alpha4 + k))
+                {
+                    EquipToolIndex(4 + k);
+                    return;
+                }
+                if (Press(KeyCode.T))
+                {
+                    EquipToolIndex(equipped && tool >= 4 ? 4 + ((tool - 3) % 4) : 4);
+                    return;
                 }
             }
             if (Press(KeyCode.G)) { Stow(); return; }
             if (Press(KeyCode.Q) || !equipped && Press(KeyCode.F))
             {
-                if (equipped) { props[tool].gameObject.SetActive(false); tool = (tool + 1) % 4; }
-                else tool = 0;
-                torch.enabled = false;
-                loading = aim = actionLeft = feedbackUntil = 0; pending = -1;
-                draw = .24f; equipped = true;
-                props[tool].gameObject.SetActive(true);
-                Sound(Cue.Gear, player.position, .15f);
-                FilmLink.Send(signals[tool], player.position);
+                // Preserve exact Q order: Torch(0) -> Radio(1) -> Bandage(2) -> Crowbar(3) for CheckFilm compatibility!
+                int nextIdx = equipped && tool < 4 ? (tool + 1) % 4 : 0;
+                EquipToolIndex(nextIdx);
                 return;
             }
             if (!equipped) return;
@@ -220,10 +320,51 @@ namespace Harameya.Gameplay
             if (draw > 0) { Note("Drawing tool"); return; }
             if (tool == 2 && (vitality >= 100 || meds == 0)) { Note(meds == 0 ? "No dressings left" : "Already healthy"); return; }
             if (tool == 1 && radios == 0) { Note("No radios left"); return; }
-            if (tool == 3 && !Gate(out _)) { Note("Face a locked service gate"); return; }
+            if ((tool == 3 || tool == 4) && !Gate(out _)) { Note("Face a locked service gate"); return; }
+            if (tool == 5 && smokes == 0) { Note("No smoke canisters left"); return; }
+            if (tool == 6 && filmFrames == 0) { Note("Film roll finished"); return; }
+            if (tool == 7 && recorders == 0) { Note("No cassette tapes left"); return; }
             feedback = ""; feedbackUntil = 0;
-            actionLeft = actionDuration = tool == 2 ? 1.22f : tool == 3 ? .65f : tool == 1 ? .48f : .24f;
+            actionLeft = actionDuration = tool == 2 ? 1.22f : tool == 3 ? .65f : tool == 4 ? .54f : tool == 1 || tool == 5 ? .48f : .26f;
             pending = tool;
+        }
+
+        void EquipToolIndex(int idx)
+        {
+            if (equipped && props[tool]) props[tool].gameObject.SetActive(false);
+            tool = Mathf.Clamp(idx, 0, props.Length - 1);
+            torch.enabled = false;
+            loading = aim = actionLeft = feedbackUntil = 0; pending = -1;
+            draw = .24f; equipped = true;
+            if (props[tool]) props[tool].gameObject.SetActive(true);
+            Sound(Cue.Gear, player.position, .15f);
+            FilmLink.Send(signals[tool], player.position);
+        }
+
+        void InspectContext()
+        {
+            Vector3 p = player.position;
+            if (market.gateLeaf && !marketGateOpened && Distance(p, market.gateUsePos) < 3.4f)
+            {
+                Note("Inspect: Padlocked iron gate — Workshop Key (silent), Bolt Cutters (quiet), Crowbar (loud)");
+                return;
+            }
+            if (workshopKeyProp && workshopKeyProp.gameObject.activeSelf && Distance(p, workshopKeyProp.position) < 3.2f)
+            {
+                Note("Inspect: Brass workshop key on foreman's tag — fits the market service passage");
+                return;
+            }
+            if (pay && pay.gameObject.activeSelf && Distance(p, pay.position) < 3.2f)
+            {
+                Note("Inspect: Customs payroll strongbox — heavy brass clasps, slows movement");
+                return;
+            }
+            if (hasEvidence)
+            {
+                Note("Inspect: 35mm film evidence of customs convoy & prison van plate");
+                return;
+            }
+            Note("Inspect: " + (equipped ? tools[tool] : guns[gun]) + (carrying ? " | Carrying Payroll" : ""));
         }
 
         bool Gate(out RaycastHit hit)
@@ -287,8 +428,128 @@ namespace Harameya.Gameplay
                         Disturb(at, 26f, false, false);
                     }
                     break;
+                case 4: // Bolt Cutters: quiet mechanical snip on padlock/chain (9m noise vs 26m Crowbar!)
+                    if (!Gate(out var cutHit)) { Note("Lost contact with gate"); return; }
+                    at = cutHit.point;
+                    Sound(Cue.Snip, at, .34f, "Padlock snipped cleanly");
+                    if (market.gateLeaf && !marketGateOpened && (cutHit.collider.transform.IsChildOf(market.gateLeaf) || cutHit.collider.name == "Pry_MarketAlleyDoor"))
+                    {
+                        OpenMarketServiceGate(noisy: false, at: at);
+                        Disturb(at, 9f, false, false);
+                    }
+                    else
+                    {
+                        var gate = cutHit.collider.transform;
+                        gate.Rotate(up, 90);
+                        cutHit.collider.enabled = false;
+                        Disturb(at, 9f, false, false);
+                    }
+                    EmitP4Cue(Harameya.P4.Verb.Gate, LocalSlotId, IdPropGate, 1, at);
+                    break;
+                case 5: // Smoke Canister: bounded LOS-breaking smoke cloud + nonlethal officer disengagement!
+                    float sDist = Physics.SphereCast(at, .09f, view.forward, out var sWall, 11f, Mask, Solid) ? sWall.distance - .18f : 11f;
+                    Vector3 land = at + view.forward * Mathf.Max(1.2f, sDist);
+                    if (Physics.Raycast(land + up, down, out var sFloor, 6f, Mask, Solid)) land = sFloor.point;
+                    smokes--;
+                    int si = nextSmoke++ % smokeClouds.Length;
+                    smokeClouds[si].position = land;
+                    smokeClouds[si].gameObject.SetActive(true);
+                    smokeUntil[si] = clock + 11f;
+                    Sound(Cue.Smoke, land, .58f, "Smoke screen deployed");
+                    Note("Smoke blocks police sightlines");
+                    // Officers standing directly inside smoke cough and lose sight (nonlethal disengage!)
+                    foreach (var o in people)
+                    {
+                        if (o.hp > 0 && !o.civilian && Distance(o.root.position, land) < 5.2f)
+                        {
+                            o.lostSightTime = clock - 4f;
+                            o.suspicion = Mathf.Min(o.suspicion, .45f);
+                        }
+                    }
+                    break;
+                case 6: // 2006 35mm Camera: photographs Prison Van, Witness, or Delivery to log readable Evidence 4003!
+                    filmFrames--;
+                    Sound(Cue.Shutter, at, .34f, "Camera shutter");
+                    if (!reducedFlashes) flashUntil = clock + .04f;
+                    bool captured = false;
+                    if (van && Distance(player.position, van.position) < 48f && Dot(view.forward, (van.position - view.position).normalized) > .78f)
+                        captured = true;
+                    else if (marketWitness != null && Distance(player.position, marketWitness.root.position) < 35f && Dot(view.forward, (marketWitness.root.position - view.position).normalized) > .80f)
+                        captured = true;
+                    else if (deliveryTrolley && Distance(player.position, deliveryTrolley.position) < 38f && Dot(view.forward, (deliveryTrolley.position - view.position).normalized) > .78f)
+                        captured = true;
+                    if (captured)
+                    {
+                        hasEvidence = true;
+                        Note("Evidence photographed (Convoy / Witness documented)");
+                        FilmLink.Send("EvidenceCaptured", view.position);
+                        EmitP4Cue(Harameya.P4.Verb.Inspect, LocalSlotId, IdPropEvidence, 1, view.position);
+                    }
+                    else
+                    {
+                        Note($"Photo taken ({filmFrames} frames left — frame van or witness)");
+                    }
+                    break;
+                case 7: // Cassette Recorder: placed on ground, plays delayed voice lure for 12s!
+                    if (!Physics.Raycast(at + view.forward * 1.4f, down, out var rFloor, 4f, Mask, Solid))
+                    {
+                        Note("Look at clear ground to place recorder"); return;
+                    }
+                    recorders--;
+                    if (activeRecorder) Destroy(activeRecorder.gameObject);
+                    activeRecorder = Instantiate(props[7], rFloor.point + up * .05f, Quaternion.Euler(90, view.eulerAngles.y, 0), transform);
+                    activeRecorder.gameObject.SetActive(true);
+                    recorderUntil = clock + 12f;
+                    recorderPulse = clock + 1.8f;
+                    Sound(Cue.Bolt, rFloor.point, .22f, "Cassette recorder armed (12s lure)");
+                    Note("Cassette lure playing — draws nearby officers");
+                    break;
             }
             FilmLink.Send("ToolUse", at);
+        }
+
+        void TickSmokeAndRecorders()
+        {
+            for (int i = 0; i < smokeClouds.Length; i++)
+            {
+                if (!smokeClouds[i] || !smokeClouds[i].gameObject.activeSelf) continue;
+                float rem = smokeUntil[i] - clock;
+                if (rem <= 0) { smokeClouds[i].gameObject.SetActive(false); continue; }
+                float grow = Mathf.Clamp01((11f - rem) * 1.2f) * Mathf.Clamp01(rem * .6f);
+                smokeClouds[i].localScale = one * Mathf.Lerp(.35f, 1.0f, grow);
+                smokeClouds[i].Rotate(up * (dt * 14f));
+            }
+            if (activeRecorder)
+            {
+                if (clock > recorderUntil)
+                {
+                    Destroy(activeRecorder.gameObject);
+                    activeRecorder = null;
+                }
+                else if (clock >= recorderPulse)
+                {
+                    recorderPulse = clock + 2.8f;
+                    Vector3 rp = activeRecorder.position;
+                    Sound(Cue.Radio, rp, .55f, "Cassette playback lure");
+                    NotifyRadioDiversion(rp);
+                }
+            }
+        }
+
+        bool IsObscuredBySmoke(Vector3 a, Vector3 b)
+        {
+            Vector3 ab = b - a;
+            float lenSq = ab.sqrMagnitude;
+            if (lenSq < .01f) return false;
+            for (int i = 0; i < smokeClouds.Length; i++)
+            {
+                if (clock >= smokeUntil[i] || !smokeClouds[i] || !smokeClouds[i].gameObject.activeSelf) continue;
+                Vector3 c = smokeClouds[i].position + up * 1.3f;
+                float t = Mathf.Clamp01(Dot(c - a, ab) / lenSq);
+                Vector3 closest = a + ab * t;
+                if ((c - closest).sqrMagnitude < 6.25f) return true; // 2.5m smoke cloud radius blocks sight!
+            }
+            return false;
         }
 
         void PoseKit()
@@ -298,11 +559,18 @@ namespace Harameya.Gameplay
             float stroke = actionLeft > 0 ? Mathf.Sin(Mathf.PI * actionLeft / actionDuration) : 0;
             float close = Physics.SphereCast(cam.transform.position, .095f, cam.transform.forward, out var h, .67f, Mask, Solid) ? Mathf.Clamp01((.67f - h.distance) * 2.5f) : 0;
             float swing = tool == 3 ? stroke * 58 : stroke * 12;
-            var point = new Vector3(.155f, -.135f, .39f);
+            var point = tool == 4 ? new Vector3(.135f, -.085f, .38f) : new Vector3(.155f, -.135f, .39f);
             point += down * (draw + .075f * close) + back * (close * .18f) + up * stroke * .045f;
             prop.localPosition = point;
-            prop.localRotation = Quaternion.Euler(swing + close * 32 + draw * 115, tool == 1 ? 18 : -9, tool == 3 ? -12 : -5);
+            prop.localRotation = tool == 4
+                ? Quaternion.Euler(48 + swing + close * 25 + draw * 90, -14, -8)
+                : Quaternion.Euler(swing + close * 32 + draw * 115, tool == 1 ? 18 : -9, tool == 3 ? -12 : -5);
             if (tool == 1 && radioDial) radioDial.localRotation = Quaternion.Euler(90, 0, clock * 30f + stroke * 140f);
+            if (tool == 4 && cutterJawL && cutterJawR)
+            {
+                cutterJawL.localRotation = Quaternion.Euler(0, 0, Mathf.Lerp(-16f, 6f, stroke));
+                cutterJawR.localRotation = Quaternion.Euler(0, 0, Mathf.Lerp(16f, -6f, stroke));
+            }
             wristR.position = prop.TransformPoint(tool == 1 ? .060f : .010f, -.032f, -.026f);
             wristL.position = carrying ? caseModel.position : prop.TransformPoint(-.078f, -.032f + stroke * .055f, tool == 0 ? .058f : 0);
             wristR.rotation = wristL.rotation = prop.rotation;
@@ -377,12 +645,18 @@ namespace Harameya.Gameplay
                 }
             }
             GUI.color = old;
-            string quantity = tool == 1 ? radios + " left" : tool == 2 ? meds + " left" : tool == 0 ? (torch.enabled ? "ON" : "OFF") : "Steel";
+            string quantity = tool == 1 ? radios + " left"
+                : tool == 2 ? meds + " left"
+                : tool == 0 ? (torch.enabled ? "ON" : "OFF")
+                : tool == 5 ? smokes + " left"
+                : tool == 6 ? filmFrames + " exp"
+                : tool == 7 ? recorders + " left"
+                : "Steel";
             string status = loading > 0 ? "Loading" : blocked > .64f ? "Blocked" : guns[gun];
-            string keyBadge = hasWorkshopKey ? "  [KEY]" : "";
+            string keyBadge = (hasWorkshopKey ? " [KEY]" : "") + (hasEvidence ? " [EVD]" : "");
             GUI.Label(new Rect(x + (equipped ? 52 : 14), y + 5, boxW - 60, 26),
                 equipped ? $"{tools[tool]}  /  {quantity}{keyBadge}" : $"{status}   {rounds[gun]} / {reserve[gun]}{keyBadge}", label);
-            string help = equipped ? $"F {purposes[tool]}   Q Next   G Gun   K Optic" : clock < firstHint ? "Q Tools   K Optic   TAB Crew" : "Q Tools   K Optic   TAB Crew";
+            string help = equipped ? $"F {purposes[tool]}   Q/T Kit   G Gun   K Optic" : "Q/T Tools   K Optic   Z/C Lean   TAB Crew";
             if (clock < feedbackUntil) help = feedback;
             GUI.Label(new Rect(x + 14, y + 34, boxW - 22, 24), help, helpLabel);
             if (actionLeft > 0) Ink(x, y + boxH - 3, boxW * (1 - actionLeft / actionDuration), 3);

@@ -76,13 +76,20 @@ public partial class Director : MonoBehaviour {
  void MakeMenu(){
     menu=Node(null,"El Marsa / railway crossing");
     art.Part(menu,"18232A",new(0,-.08f,0),new(125,.16f,150),"Cube",2);
+    bool built=Piece(menu,"Block0",new(-12.2f,0,7),90);
+    if(built){
+        for(int i=1;i<4;i++)Piece(menu,"Block"+i%4,new(-12.2f,0,7+i*17.4f),90);
+        for(int i=0;i<4;i++)Piece(menu,"Block"+(i+2)%4,new(14.6f,0,6+i*17.4f),-90);
+        for(int i=-1;i<2;i++)Piece(menu,"Block"+(i+1),new(i*17.4f,0,74),180);
+        var moon=Node(menu,"Night sky").gameObject.AddComponent<Light>();moon.type=LightType.Directional;moon.color=new(.42f,.56f,.78f);moon.intensity=.22f;moon.shadows=LightShadows.None;moon.transform.localEulerAngles=new(48,-64,0);
+        Bulb(menu,new(4.4f,2.7f,7.2f),"42FFAC",5,6);
+    }
     for(int i=0;i<6;i++){
-        art.Block(menu,-9,4+i*10,3+i%3,-90);
-        art.Block(menu,12,5+i*10,2+i%4,90);
+        if(!built){art.Block(menu,-9,4+i*10,3+i%3,-90);art.Block(menu,12,5+i*10,2+i%4,90);}
         art.Lamp(menu,6,11+i*10,4.6f);
         art.Part(menu,"989271",new(-.2f,.009f,2+5*i),new(.117f,.01f,2));
     }
-    for(int i=-2;i<=2;i++)art.Block(menu,i*10,58,3+Abs(i));
+    if(!built)for(int i=-2;i<=2;i++)art.Block(menu,i*10,58,3+Abs(i));
     var cab=art.Sedan(menu,true);cab.localPosition=new(1.43f,0,6.65f);cab.localEulerAngles=new(0,-19,0);
     var signal=Node(menu,"Signal",new(5,0,8));
     art.Part(signal,"252F31",new(0,2,0),new(.13f,4,.13f));

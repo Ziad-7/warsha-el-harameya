@@ -25,23 +25,26 @@ def rigmap(k):
     if b.startswith("metacarpal"): return "Hand"+S
     if b.startswith("toe"): return "Toe"+S
     return "Head"
-def rig_rest(s,sw=1.):
+def rig_rest(s,sw=1.,heel=0.):
     """Rest joints of the game rig (arms hang straight down). Shoulders sit lower than the old rig: real clavicle height."""
     J={"Hips":(0,.95,0),"Spine":(0,1.08,0),"Chest":(0,1.32,0),"Neck":(0,1.50,.01),"Head":(0,1.595,.02)}
     for S,x in(("L",-1),("R",1)):
         J["Clavicle"+S]=(x*.045,1.440,.005);J["UpperArm"+S]=(x*.185*sw,1.413,0);J["Forearm"+S]=(x*.185*sw,1.128,0);J["Hand"+S]=(x*.185*sw,.863,0)
         J["Thigh"+S]=(x*.098,.95,0);J["Shin"+S]=(x*.098,.515,0);J["Foot"+S]=(x*.098,.08,0);J["Toe"+S]=(x*.098,.035,.135)
-    return {k:np.array(p)*s for k,p in J.items()}
+    o={k:np.array(p)*s for k,p in J.items()}
+    if heel:       # shoes lift the ankle; the shin loses what the heel adds, so hips and everything above stay put
+        for S in "LR": o["Foot"+S][1]+=heel;o["Toe"+S][1]+=heel*.25
+    return o
 def frame(y,zhint):
     """Rotation matrix columns x,y,z. Bones run along local -Y."""
     y=unit(y);z=unit(zhint-y*np.dot(zhint,y));return np.stack([np.cross(y,z),y,z],1)
-def fit(name,mix,s,sw=1.,neck=1.,headback=0.):
+def fit(name,mix,s,sw=1.,neck=1.,headback=0.,heel=0.,ownhead=False):
     v,vt,f,fuv,g,names=base();v=mh.morph(v,mix);B=mh.skeleton(v);u=mh.to_unity(v)
     b=f[g==0][:,::-1];uv=fuv[g==0][:,::-1];t3=b[:,0]==b[:,1];b[t3]=np.roll(b[t3],-1,1);uv[t3]=np.roll(uv[t3],-1,1);foot=u[np.unique(b)][:,1].min();u=u-[0,foot,0];P={k:mh.to_unity(x[0])-[0,foot,0] for k,x in B.items()};Q={k:mh.to_unity(x[1])-[0,foot,0] for k,x in B.items()}
     n=len(u);W=np.zeros((n,len(BONES)))
     for k,a in mh.weights(n).items(): W[a[:,0].astype(int),IX[rigmap(k)]]+=a[:,1]
     W/=np.maximum(W.sum(1,keepdims=True),1e-9)
-    R=rig_rest(s,sw)
+    R=rig_rest(s,sw,heel)
     # Torso: one smooth vertical map keeps the ribcage shape, arms and legs follow their own segments.
     hip=(P["upperleg01.L"]+P["upperleg01.R"])/2
     ys=np.array([0,hip[1],P["neck01"][1]]);yt=np.array([0,R["Hips"][1],R["Neck"][1]])
@@ -88,7 +91,9 @@ def fit(name,mix,s,sw=1.,neck=1.,headback=0.):
         eye=h["eye"]+hp;chin=h["chin"]+hp[1]
         me=(P["eye.L"]+P["eye.R"])/2;mc=u[np.unique(b)];mc=mc[(abs(mc[:,0])<.01)&(mc[:,2]>me[2]-.01)&(mc[:,1]<me[1]-.06)&(mc[:,1]>me[1]-.14)];my=mc[mc[:,2].argmax()][1]
         sc=np.clip((eye[1]-chin)/(me[1]-my),.9,1.15)*.985
-        G["Head"]=(I,hp,lambda p:(p-me)*[sc,sc,sc]+eye-[0,0,.012])
+        G["Head"]=(I,R["Head"],lambda p:(p-me)*[sc,sc,sc]+eye-[0,0,.012])
+    if ownhead:       # same mapping as women_faces.geometry, so face and throat are one surface
+        me=(P["eye.L"]+P["eye.R"])/2;G["Head"]=(I,R["Head"],lambda p:(p-me)*s*1.01+[0,.064,.095]+hp)
     G["Neck"]=(I,R["Neck"],torso)
     out=np.zeros_like(u)
     for j,bn in enumerate(BONES):
@@ -97,5 +102,7 @@ def fit(name,mix,s,sw=1.,neck=1.,headback=0.):
     if neck!=1.:   # thicken or slim the neck about its own axis
         y0,y1=R["Neck"][1]-.02,hp[1]+.0;t=np.clip(1-abs((out[:,1]-(y0+y1)/2)/(.085)),0,1);t=t*t*(3-2*t);c=np.array([0,0,R["Neck"][2]-.01])
         m=(W[:,IX["Neck"]]+W[:,IX["Head"]]+W[:,IX["Chest"]]>.5);a=(1+(neck-1)*t)[:,None];out[m]=np.where(True,np.stack([out[m,0]*a[m,0],out[m,1],(out[m,2]-c[2])*a[m,0]+c[2]],1),out[m])
+    if heel:          # the foot slopes down from the raised heel to the ball
+        for S in "LR": w=(W[:,IX["Foot"+S]]+W[:,IX["Toe"+S]]);z=(out-G["Foot"+S][1])@G["Foot"+S][0][:,2];t=np.clip((z+.02*s)/(.125*s),0,1);out[:,1]-=heel*t*t*(3-2*t)*w
     return dict(v=out,W=W,f=b,fuv=uv,vt=vt,G=G,R=R,s=s,head=h,hp=hp,src=u)
 def quads2tris(q): return np.vstack([q[:,[0,1,2]],q[q[:,2]!=q[:,3]][:,[0,2,3]]])

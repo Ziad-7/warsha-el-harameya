@@ -6,6 +6,7 @@ def scan(h):
     return t[~np.isin(l[t[:,0]],cone)]
 _tex={}
 def headpart(n,h,hp):
+    import repair;h=repair.apply(h,n)
     c=h["c"][:,:3]
     if h["hasuv"]:
         from PIL import Image

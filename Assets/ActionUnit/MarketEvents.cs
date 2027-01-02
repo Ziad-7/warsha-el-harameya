@@ -8,7 +8,7 @@ namespace Harameya.Gameplay
     {
         public int marketSeed = 517;
 
-        enum RoutineKind { Generic, PorterA, PorterB, VendorCrate, BreadQueue, Mechanic, Commuter, ElderWatch, MarketWitness }
+        enum RoutineKind { Generic, PorterA, PorterB, VendorCrate, BreadQueue, Mechanic, Commuter, ElderWatch, MarketWitness, KioskWoman, Reporter }
         enum DeliveryStage { Waiting, TruckArriving, Unloading, TrolleyCrossing, PorterWaving, LaneClearing, Done }
 
         struct MarketAnchors
@@ -38,9 +38,11 @@ namespace Harameya.Gameplay
         bool hasWorkshopKey;
         float gateOpenProgress;
 
-        Transform deliveryTrolley, workshopKeyProp;
+        Transform deliveryTrolley, workshopKeyProp, kioskStand;
         Vehicle deliveryTruck;
-        Person porterA, porterB, marketWitness, marketLookout;
+        Person porterA, porterB, marketWitness, marketLookout, kioskWoman, reporterCiv;
+        Vector3 weddingPos, checkpointPos, taxiBayPos, workshopSitePos, freight417Pos, ferryQueuePos;
+        bool hasPhase4Sites;
         readonly List<Person> breadQueuePeople = new();
         float breadServeTimer;
 
@@ -136,6 +138,17 @@ namespace Harameya.Gameplay
             t = Child("StairDoor");
             market.stairDoorPos = t ? t.position : new Vector3(-92f, 0, 26f);
 
+            // Resolve optional Phase 4 District Sites (Phase4Sites) with safe baseline fallbacks!
+            var p4Sites = FilmLink.Find("Phase4Sites");
+            hasPhase4Sites = p4Sites != null;
+            Vector3 Site(string n, Vector3 fb) { var s = p4Sites ? p4Sites.Find(n) : null; return s ? s.position : fb; }
+            weddingPos = Site("Wedding", new Vector3(mkt.x - 16f, 0, mkt.z - 22f));
+            checkpointPos = Site("Checkpoint", new Vector3(mkt.x + 28f, 0, mkt.z - 32f));
+            taxiBayPos = Site("TaxiBay", new Vector3(mkt.x + 6f, 0, mkt.z - 48f));
+            workshopSitePos = Site("Workshop", new Vector3(mkt.x + 12f, 0, mkt.z - 42f));
+            freight417Pos = Site("Freight417", new Vector3(mkt.x + 4f, 0, mkt.z - 16f));
+            ferryQueuePos = Site("FerryQueue", Point("Ferry", 208, 72) + left * 6f);
+
             BuildMarketProps();
             SpawnMarketCast();
         }
@@ -218,6 +231,16 @@ namespace Harameya.Gameplay
                     Piece(propRoot, "LedgerBoard", zero, new(.22f, .28f, .02f), wood);
                     Piece(propRoot, "LedgerSheet", new(0, 0, -.014f), new(.18f, .23f, .008f), paper);
                     break;
+                case RoutineKind.KioskWoman:
+                    propRoot.localPosition = new(.20f, 1.00f, .28f);
+                    PieceCyl(propRoot, "TeaKettle", zero, new(.14f, .11f, .14f), new(.72f, .52f, .18f), Quaternion.identity, .65f, .55f);
+                    PieceCyl(propRoot, "TeaGlass", new(-.14f, -.02f, .04f), new(.06f, .07f, .06f), new(.84f, .88f, .86f), Quaternion.identity, .1f, .85f);
+                    break;
+                case RoutineKind.Reporter:
+                    propRoot.localPosition = new(.22f, 1.04f, .28f);
+                    Piece(propRoot, "PressCamera", zero, new(.14f, .09f, .08f), new(.08f, .08f, .09f), .3f, .4f);
+                    Piece(propRoot, "PressNotebook", new(-.24f, -.04f, .02f), new(.14f, .18f, .02f), paper);
+                    break;
                 default:
                     Destroy(propRoot.gameObject);
                     a.handProp = null;
@@ -225,27 +248,60 @@ namespace Harameya.Gameplay
             }
         }
 
+        static GameObject ResolveCastArchetype(RoutineKind kind)
+        {
+            string res = kind switch
+            {
+                RoutineKind.KioskWoman or RoutineKind.VendorCrate => "Film/People/Vendor",
+                RoutineKind.Reporter => "Film/People/Reporter",
+                RoutineKind.Mechanic => "Film/People/Mechanic",
+                RoutineKind.PorterA or RoutineKind.PorterB => "Film/People/Driver",
+                RoutineKind.MarketWitness => "Film/People/Dispatcher",
+                _ => "Film/People/Resident"
+            };
+            return Resources.Load<GameObject>(res);
+        }
+
         void SpawnMarketCast()
         {
-            // Assign purposeful market routines to civilians near the market (or spawn within budget if needed)
+            // Assign purposeful market routines to civilians near the market (or instantiate 05-Cast Film/People/* archetypes when present!)
             var civs = people.FindAll(p => p.civilian && p.hp > 0);
             int nextCiv = 0;
 
             Person AcquireMarketCiv(Vector3 targetPos, Vector3 faceDir, RoutineKind kind, float pace)
             {
                 Vector3 at = Standing(targetPos, out var g) ? g : Safe(targetPos);
+                Quaternion rot = Quaternion.LookRotation(faceDir.sqrMagnitude > .01f ? faceDir : forward);
                 Person a = null;
-                if (nextCiv < civs.Count)
+
+                // Prefer 05-Cast archetype prefab (Film/People/*) when merged, falling back cleanly to pooled CivilianModel!
+                var castArchetype = ResolveCastArchetype(kind);
+                if (castArchetype)
+                {
+                    var go = Instantiate(castArchetype, at, rot, transform).transform;
+                    go.gameObject.SetActive(true);
+                    foreach (var c in go.GetComponentsInChildren<Camera>(true)) Destroy(c);
+                    foreach (var al in go.GetComponentsInChildren<AudioListener>(true)) Destroy(al);
+                    if (!go.GetComponentInChildren<Collider>())
+                    {
+                        var col = go.gameObject.AddComponent<CapsuleCollider>();
+                        col.center = up * .9f; col.height = 1.8f; col.radius = .32f;
+                    }
+                    var anim = go.GetComponentInChildren<Animator>();
+                    a = new Person { entityId = nextCivilianId++, root = go, anim = anim && anim.runtimeAnimatorController ? anim : null, civilian = true, goal = at, mark = at, number = people.Count };
+                    people.Add(a);
+                }
+                else if (nextCiv < civs.Count)
                 {
                     a = civs[nextCiv++];
                     Vacate(a);
-                    a.root.SetPositionAndRotation(at, Quaternion.LookRotation(faceDir.sqrMagnitude > .01f ? faceDir : forward));
+                    a.root.SetPositionAndRotation(at, rot);
                 }
                 else if (people.Count < civilianBudget + 12)
                 {
                     var tpl = FilmLink.Find("CivilianModel");
                     if (!tpl) return null;
-                    var go = Instantiate(tpl, at, Quaternion.LookRotation(faceDir.sqrMagnitude > .01f ? faceDir : forward), transform);
+                    var go = Instantiate(tpl, at, rot, transform);
                     go.gameObject.SetActive(true);
                     if (!go.GetComponentInChildren<Collider>())
                     {
@@ -253,7 +309,7 @@ namespace Harameya.Gameplay
                         col.center = up * .9f; col.height = 1.8f; col.radius = .32f;
                     }
                     var anim = go.GetComponentInChildren<Animator>();
-                    a = new Person { root = go, anim = anim && anim.runtimeAnimatorController ? anim : null, civilian = true, goal = at, mark = at, number = people.Count };
+                    a = new Person { entityId = nextCivilianId++, root = go, anim = anim && anim.runtimeAnimatorController ? anim : null, civilian = true, goal = at, mark = at, number = people.Count };
                     people.Add(a);
                 }
                 if (a == null) return null;
@@ -291,20 +347,34 @@ namespace Harameya.Gameplay
             var vendor = AcquireMarketCiv(new Vector3(mkt.x - 8.5f, 0, mkt.z + 2f), right, RoutineKind.VendorCrate, 1.16f);
             if (vendor != null) vendor.altPos = Safe(new Vector3(mkt.x + 8.5f, 0, mkt.z + 4f));
 
-            // 5. Mechanic inspecting engine at Workshop_ or parked bay
+            // 5. Mechanic inspecting engine at Phase4Sites/Workshop -> StreetStops Workshop_ -> fallback
             Stop workStop = stops.Find(s => s.job == 2);
-            Vector3 mechPos = workStop != null ? workStop.at : new Vector3(mkt.x + 12f, 0, mkt.z - 42f);
+            Vector3 mechPos = hasPhase4Sites ? workshopSitePos : (workStop != null ? workStop.at : workshopSitePos);
             Vector3 mechFace = workStop != null ? Flat(workStop.face).normalized : forward;
             AcquireMarketCiv(mechPos, mechFace, RoutineKind.Mechanic, 1.05f);
 
             // 6. Hurrying Commuter + Older Resident watching the road
             Stop waitStop = stops.Find(s => s.job == 3);
-            Vector3 commPos = waitStop != null ? waitStop.at + back * 8f : new Vector3(mkt.x + 8f, 0, mkt.z - 52f);
+            Vector3 commPos = waitStop != null ? waitStop.at + back * 8f : taxiBayPos + back * 6f;
             var comm = AcquireMarketCiv(commPos, forward, RoutineKind.Commuter, 1.58f);
-            if (comm != null) comm.altPos = waitStop != null ? waitStop.at : Safe(new Vector3(mkt.x + 8f, 0, mkt.z - 34f));
+            if (comm != null) comm.altPos = waitStop != null ? waitStop.at : Safe(taxiBayPos);
 
             var elder = AcquireMarketCiv(new Vector3(mkt.x + 6.5f, 0, mkt.z + 10f), left, RoutineKind.ElderWatch, 0.88f);
             if (elder != null) elder.altPos = Safe(new Vector3(mkt.x + 6.5f, 0, mkt.z - 4f));
+
+            // 7. Woman running a corner tea/snack kiosk + Kiosk Counter prop
+            Vector3 kioskAt = Safe(new Vector3(mkt.x - 10.5f, 0, mkt.z - 6.5f));
+            kioskWoman = AcquireMarketCiv(kioskAt, right, RoutineKind.KioskWoman, 0.95f);
+            if (kioskStand) Destroy(kioskStand.gameObject);
+            kioskStand = Node("CornerKiosk", transform);
+            kioskStand.SetPositionAndRotation(kioskAt + right * .85f, Quaternion.LookRotation(right));
+            Color kWood = new(.44f, .28f, .15f), kBrass = new(.84f, .62f, .22f);
+            Piece(kioskStand, "Counter", new(0, .52f, 0), new(1.65f, 1.04f, .62f), kWood, .08f, .22f);
+            Piece(kioskStand, "Samovar", new(-.42f, 1.24f, 0), new(.22f, .38f, .22f), kBrass, .65f, .55f);
+
+            // 8. Local Reporter walking between market, witness, and Freight417/checkpoint taking notes/photos
+            reporterCiv = AcquireMarketCiv(new Vector3(mkt.x + 9.5f, 0, mkt.z + 1.5f), left, RoutineKind.Reporter, 1.26f);
+            if (reporterCiv != null) reporterCiv.altPos = Safe(freight417Pos);
 
             // Ensure a dedicated Market Lookout guard watches the service passage (without exceeding patrol caps)
             marketLookout = people.Find(p => !p.civilian && p.hp > 0 && Distance(p.root.position, market.lookoutPos) < 22f);
@@ -324,6 +394,7 @@ namespace Harameya.Gameplay
                     var ga = gt.GetComponentInChildren<Animator>();
                     marketLookout = new Person
                     {
+                        entityId = nextOfficerId++,
                         root = gt, anim = ga && ga.runtimeAnimatorController ? ga : null,
                         civilian = false, path = patrol, index = 0,
                         goal = gAt, homePos = gAt, homeFace = market.lookoutFace,
@@ -666,6 +737,23 @@ namespace Harameya.Gameplay
                 case RoutineKind.MarketWitness:
                     desiredGoal = a.homePos;
                     desiredFace = Distance(player.position, t.position) < 9f ? Flat(player.position - t.position) : a.homeFace;
+                    break;
+
+                case RoutineKind.KioskWoman:
+                    desiredGoal = a.homePos;
+                    desiredFace = Distance(player.position, t.position) < 7f ? Flat(player.position - t.position) : a.homeFace;
+                    if (clock > a.until) { a.until = clock + 8f; TelemetryCompletedRoutines++; }
+                    break;
+
+                case RoutineKind.Reporter:
+                    if (a.until < clock)
+                    {
+                        a.routinePhase = 1 - a.routinePhase;
+                        a.until = clock + 13f;
+                        if (a.routinePhase == 0) TelemetryCompletedRoutines++;
+                    }
+                    desiredGoal = a.routinePhase == 0 ? a.homePos : a.altPos;
+                    desiredFace = Flat(market.unloadStart - t.position);
                     break;
             }
 

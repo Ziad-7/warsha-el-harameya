@@ -385,6 +385,7 @@ namespace Harameya.District.Editor
             var renderers = root.GetComponentsInChildren<Renderer>(true);
             lod.SetLODs(new[] { new LOD(0.02f, renderers) });
             lod.RecalculateBounds();
+            DistrictVehicleSkin.Apply(root, kind, mats);
 
             if (isTemplate) root.gameObject.SetActive(false);
             return root;

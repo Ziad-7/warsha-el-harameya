@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 namespace Harameya.Cast
@@ -89,6 +90,13 @@ namespace Harameya.Cast
         private float _heshamAnimTime;
         private bool _heshamPosInit;
 
+        /// <summary>Set by CastModule while a Phase 4 room is attached: remote players replace the story stand-ins during Play.</summary>
+        [NonSerialized] public bool RoomAttached;
+        private bool _leftRoom;
+        public void EnterRoom() { RoomAttached = true; _leftRoom = false; }
+        public void LeaveRoom() => _leftRoom = true;
+        private FirstPersonBody _localBody;
+        public FirstPersonBody LocalBody => _localBody;
         public bool IsDriverExternalView => _driverExternalView;
         public bool IsPlayerDown => _playerDown;
 
@@ -356,6 +364,8 @@ namespace Harameya.Cast
 
         private void HandleStageChanged(Phase phase)
         {
+            if (_leftRoom) { _leftRoom = false; RoomAttached = false; }
+            if (_localBody) _localBody.Infer(false);   // UpdatePlay shows it again
             if (!_readyDone) HandleReady();
             if (Foley) Foley.ResetCueTrackers();
 
@@ -399,6 +409,7 @@ namespace Harameya.Cast
 
                 case Phase.Menu:
                 case Phase.Results:
+                    if (_localBody) _localBody.Infer(false);
                     if (FirstPersonArms) FirstPersonArms.SetVisible(false);
                     break;
             }
@@ -997,7 +1008,7 @@ namespace Harameya.Cast
                 ? _prisonVan.InverseTransformPoint(_vanSockets.RearGlass.position) + new Vector3(0f, -0.02f, 0.30f)
                 : new Vector3(0f, 1.56f, -2.28f);
 
-            Hesham.SeatInVehicle(_prisonVan, headLocal, bodyYawLocalDeg: 180f, spineLeanDeg: 11f + knockHit * 3.5f, spineTwistDeg: 0f);
+            Hesham.SeatInVehicle(_prisonVan, headLocal, bodyYawLocalDeg: 180f, spineLeanDeg: 11f + knockHit * 3.5f, spineTwistDeg: 0f, footwell: false);
             // Shallow tense breathing while detained
             Hesham.Skeleton.ApplyBreathing(t, 0.50f, 1.25f, 1.2f);
             if (Hesham.Handcuffs) Hesham.Handcuffs.SetCuffed(true);
@@ -1074,6 +1085,16 @@ namespace Harameya.Cast
             {
                 FirstPersonArms.UpdatePlayHands(dt, Time.time);
             }
+
+            if (RoomAttached)
+            {
+                // Published states own everybody now; the story copies would be duplicates.
+                if (_localBody) { Destroy(_localBody.gameObject); _localBody = null; }
+                foreach (var a in new[] { Seif, Gomaa, Hesham }) if (a && a.gameObject.activeSelf) a.gameObject.SetActive(false);
+                return;
+            }
+            if (!_localBody) _localBody = FirstPersonBody.Create(transform, 0);
+            _localBody.Infer(!_playerDown && !_playerInVehicle && !_driverExternalView);
 
             // 2. Motivated exit for Gomaa & Seif from HeroCar so active seats are usable
             if (!_exitedSeats)
