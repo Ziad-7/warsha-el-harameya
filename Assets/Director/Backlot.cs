@@ -26,7 +26,19 @@ namespace Harameya.Film {
         return t;
     }
     public Transform Glow(Transform t,Vector3 p,string c,float w)=>Part(t,c,p,new(w,w,1),"Quad",4);
+    // Finished pieces from the district stand in the painted street. Without them the painted version below still works.
+    public static GameObject Piece(Transform parent,string name,Vector3 p,float yaw){
+        var source=Resources.Load<GameObject>("Film/Set/"+name);if(!source)return null;
+        var g=Object.Instantiate(source,parent);g.name=name;g.transform.localPosition=p;g.transform.localEulerAngles=new(0,yaw,0);return g;
+    }
+    public static Light Bulb(Transform parent,Vector3 p,string c,float power,float range,float cone=0){
+        var l=Node(parent,"Bulb",p).gameObject.AddComponent<Light>();ColorUtility.TryParseHtmlString("#"+c,out var tint);l.color=tint;l.intensity=power;l.range=range;l.shadows=LightShadows.None;
+        if(cone>0){l.type=LightType.Spot;l.spotAngle=cone;l.innerSpotAngle=cone*.5f;l.transform.localEulerAngles=new(90,0,0);}
+        return l;
+    }
     public void Lamp(Transform parent,float x,float z,float h=6){
+        var real=Piece(parent,"Lamp",new(x,0,z),-90);
+        if(real){real.transform.localScale=Vector3.one*.86f;Glow(parent,new(x-1.8f,5.85f,z-.2f),"FFAE4C",2.6f);Bulb(parent,new(x-1.8f,5.7f,z),"FFB060",70,17,125);return;}
         var t=Node(parent,"Lantern",new(x,0,z));
         Part(t,"263037",new(0,h/2,0),new(.14f,h,.14f),"Cylinder");
         Part(t,"53605C",new(-.78f,h,0),new(1.72f,.1f,.12f));
@@ -58,6 +70,11 @@ namespace Harameya.Film {
     }
     public Transform Sedan(Transform root,bool taxi){
         var t=Node(root,"136 Cairo");
+        if(Piece(t,taxi?"Taxi":"Sedan",default,0)){
+            for(int a=-1;a<=1;a+=2){Glow(t,new(a*.645f,.64f,-2.30f),"FF3910",1.1f);Bulb(t,new(a*.55f,.62f,-2.75f),"FF3A18",3.2f,4.5f);}
+            Bulb(t,new(0,2.6f,-3.4f),"FFC890",5,7);Bulb(t,new(-2.6f,1.7f,.4f),"8FB4D8",4,7);
+            return t;
+        }
         string c=taxi?"D79329":"32635F";
         void B(string col,float x,float y,float z,float w,float h,float l,int mode=0,float pitch=0){
             Part(t,col,new(x,y,z),new(w,h,l),"Cube",mode,new(pitch,0,0));
