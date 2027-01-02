@@ -1,5 +1,7 @@
 # District Unit · El-Marsa (December 2006) — Phase 3 ("The Market")
 
+> **Realism pass (`phase4/realism`).** Models, textures, guns, shots and people were redone. What changed, every source and how to rebuild: `ArtSource/REALISM.md`.
+
 ## Deliverable
 - Production prefab: `Assets/DistrictUnit/Resources/Film/District.prefab` (load with `Resources.Load<GameObject>("Film/District")`).
 - Branch / worktree: `phase3/district` (`D:\GitHub Repos\03-District-Phase3`), built cleanly on exact starting SHA `ae7bcf52b12f6ab20122f5d5d2f7e02b6dec8e77` (tree `253f9d375dc55b0330fb7b58e25ebfc0907979ee`).
