@@ -272,6 +272,7 @@ namespace Harameya.Gameplay
                 Spawn(patrol, i, false, 1.45f);
             }
             Populate();
+            ReadyWeapons();
         }
 
         void Spawn(Transform route, int index, bool civilian, float offset = 0, Vector3? spot = null)

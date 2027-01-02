@@ -1,5 +1,7 @@
 # Action unit · Phase 4 ("The City Never Sleeps")
 
+> **Realism pass (`phase4/realism`).** Models, textures, guns, shots and people were redone. What changed, every source and how to rebuild: `ArtSource/REALISM.md`.
+
 ## Branch, Ownership & Architecture
 - **Branch**: `phase4/action` (branched from `main` `3f522151a651dcea6f338a36ff44dd4993ed6f91`)
 - **Owned Root**: `Assets/ActionUnit` (exclusive; `Assets/FilmLink.cs`, `Assets/Phase4Contract.cs`, `Assets/Director`, `Assets/CastUnit`, `Assets/DistrictUnit`, `Assets/Settings`, `Packages`, and `ProjectSettings` untouched)

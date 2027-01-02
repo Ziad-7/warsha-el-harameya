@@ -459,13 +459,16 @@ namespace Harameya.Gameplay
             EmitP4Cue(Verb.Noise, slot.Id, 0, 1, origin);
             Disturb(origin, 56f, true, false);
 
+            shotFrom = origin + dir * .5f;
+            shotHeard = 0;
             int pellets = slot.ActiveGun == 2 ? 7 : 1;
             int dmg = slot.ActiveGun == 2 ? 17 : slot.ActiveGun == 0 ? 38 : 29;
             for (int i = 0; i < pellets; i++)
             {
                 Vector3 rayDir = pellets > 1 ? (dir + Random.insideUnitSphere * .055f).normalized : dir;
-                if (!Physics.Raycast(origin, rayDir, out var h, 140f, Mask, Solid)) continue;
-                HandleSurfaceImpact(h, rayDir, dmg, slot.Id);
+                bool met = Physics.Raycast(origin, rayDir, out var h, 140f, Mask, Solid);
+                Launch(shotFrom, met ? h.point : origin + rayDir * 140f, pellets > 1);
+                if (met) HandleSurfaceImpact(h, rayDir, dmg, slot.Id);
             }
         }
 

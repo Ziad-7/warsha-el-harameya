@@ -6,7 +6,7 @@ namespace Harameya.Gameplay
 {
     public sealed partial class ActionRig
     {
-        enum Cue { Step, Steel, Wood, Mud, Pistol, Carbine, Pump, Bolt, Door, Engine, Tire, Radio, Breath, Asphalt, Wiper, Gear, Ring, Horn, Glass, Splash, Snip, Shutter, Smoke, Siren }
+        enum Cue { Step, Steel, Wood, Mud, Pistol, Carbine, Pump, Bolt, Door, Engine, Tire, Radio, Breath, Asphalt, Wiper, Gear, Ring, Horn, Glass, Splash, Snip, Shutter, Smoke, Siren, Body, Whiz, Case, Shell, Rack, MagOut, MagIn, ShellIn, Dry }
         readonly Dictionary<Cue, AudioClip> samples = new();
         readonly List<Material> materials = new();
         readonly List<Texture2D> generatedTextures = new();
@@ -28,7 +28,7 @@ namespace Harameya.Gameplay
         AudioClip Bake(Cue cue)
         {
             const int rate = 24000;
-            float[] tones = { 90, 760, 168, 54, 87, 124, 61, 1350, 70, 48, 270, 620, 203, 119, 470, 690, 1820, 392, 2450, 310, 1640, 1120, 520, 780 };
+            float[] tones = { 90, 760, 168, 54, 87, 124, 61, 1350, 70, 48, 270, 620, 203, 119, 470, 690, 1820, 392, 2450, 310, 1640, 1120, 520, 780, 82, 2200, 4100, 1150, 610, 900, 700, 660, 1500 };
             float hz = tones[(int)cue];
             bool loop = cue == Cue.Engine || cue == Cue.Tire;
             bool shot = cue >= Cue.Pistol && cue <= Cue.Pump;
@@ -85,7 +85,8 @@ namespace Harameya.Gameplay
 
         void InitEffects()
         {
-            foreach (Cue c in System.Enum.GetValues(typeof(Cue))) samples[c] = Bake(c);
+            LoadRecordings();
+            foreach (Cue c in System.Enum.GetValues(typeof(Cue))) if (!recorded.ContainsKey(c)) samples[c] = Bake(c);
             for (int i = 0; i < pool.Length; i++) pool[i] = Emitter(transform);
             motor = Emitter(transform);
             tires = Emitter(transform);
@@ -105,8 +106,8 @@ namespace Harameya.Gameplay
         {
             var a = pool[voice++ % pool.Length];
             a.transform.position = at;
-            a.clip = samples[cue];
-            a.pitch = Random.Range(.91f, 1.07f);
+            a.clip = recorded.TryGetValue(cue, out var takes) ? takes[Random.Range(0, takes.Length)] : samples[cue];
+            a.pitch = cue is Cue.Pistol or Cue.Carbine or Cue.Pump ? Random.Range(.97f, 1.03f) : Random.Range(.91f, 1.07f);
             var delta = at - cam.transform.position;
             bool muffled = delta.magnitude > 3 && Physics.Raycast(cam.transform.position, delta, out _, delta.magnitude - .7f, Mask, Solid);
             // Realistic car-door attenuation when seated inside a closed cabin
@@ -143,6 +144,7 @@ namespace Harameya.Gameplay
         {
             SurfaceImpactsCount++;
             Hit(hit, damage);
+            if (IsPerson(hit.collider.transform)) { Arrive(Target.Body, hit.point, hit.normal); return; }
 
             // Check vehicle body impact
             foreach (var v in fleet)
@@ -150,8 +152,7 @@ namespace Harameya.Gameplay
                 if (v.root && hit.collider.transform.IsChildOf(v.root))
                 {
                     v.integrity = Mathf.Max(0f, v.integrity - damage * .32f);
-                    Sound(Cue.Steel, hit.point, .42f);
-                    SpawnImpactBurst(hit.point, hit.normal, 4, 3.6f, false);
+                    Arrive(Target.Car, hit.point, hit.normal);
                     return;
                 }
             }
@@ -163,10 +164,9 @@ namespace Harameya.Gameplay
                 return;
             }
 
-            Sound(surf, hit.point, surf == Cue.Splash ? .46f : .37f);
+            Arrive(surf switch { Cue.Splash => Target.Water, Cue.Steel => Target.Steel, Cue.Wood => Target.Wood, _ => Target.Ground }, hit.point, hit.normal, surf == Cue.Step ? Cue.Asphalt : surf);
             if (surf == Cue.Steel && Mathf.Abs(Dot(hit.normal, dir.normalized)) < .52f)
                 Sound(Cue.Ring, hit.point, .29f, "Ricochet");
-            SpawnImpactBurst(hit.point, surf == Cue.Splash ? up : hit.normal, surf == Cue.Splash ? 6 : 4, surf == Cue.Splash ? 4.4f : 3.0f, surf == Cue.Splash);
         }
 
         void BreakGlassPane(Collider col, Vector3 at, Vector3 dir)

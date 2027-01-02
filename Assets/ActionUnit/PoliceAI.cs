@@ -94,6 +94,7 @@ namespace Harameya.Gameplay
             if (a.surrendered)
             {
                 if (a.anim) { a.anim.SetFloat("Speed", 0); a.anim.SetBool("Alert", false); }
+                OfficerGun(a, false);
                 return;
             }
 
@@ -241,6 +242,7 @@ namespace Harameya.Gameplay
             {
                 a.anim.SetFloat("Speed", animSpeed);
                 a.anim.SetBool("Alert", a.alertState >= AlertState.Identification);
+                OfficerGun(a, a.alertState is AlertState.Pursuit or AlertState.Lockdown);
             }
         }
 
@@ -402,11 +404,13 @@ namespace Harameya.Gameplay
             if (clock < a.shoot) return;
             a.shoot = clock + Random.Range(1.08f, 1.95f);
             Disturb(eye, 42f, true, false);
-            Sound(Cue.Carbine, eye, .76f, "Gunfire");
+            Sound(Cue.Pistol, eye, .76f, "Gunfire");
 
             float crossing = ProjectOnPlane(velocity, delta.normalized).magnitude;
             float accuracy = Mathf.Lerp(.76f, .20f, range / 30f) * Mathf.Lerp(1f, .45f, crossing / 6f);
-            if (Random.value > accuracy) return;
+            bool struck = Random.value <= accuracy;
+            OfficerFires(a, eye, struck);
+            if (!struck) return;
             if (current != null) current.integrity -= 9f;
             else
             {
