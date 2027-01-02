@@ -10,7 +10,7 @@ namespace Harameya.Gameplay
         PickupState pickupState;
         Vehicle pickupCar;
         Vector3 pickupBayPos, pickupBayFace;
-        float pickupTimer, pickupStuckTimer;
+        float pickupTimer, pickupStuckTimer, pickupRequestCooldown;
         bool triedAlternate;
         bool pickupReadySent, crewWaitOrder, crewBoardOrder;
         Vector3 crewHoldPoint;
@@ -107,15 +107,17 @@ namespace Harameya.Gameplay
                 Note("Already in a vehicle");
                 return;
             }
-            if (pickupState == PickupState.EnRoute)
+            if (pickupState == PickupState.EnRoute || clock < pickupRequestCooldown)
             {
                 Note("Gomaa is already on the way");
                 return;
             }
+            pickupRequestCooldown = clock + .75f;
 
             if (!ChoosePickupBay(requesterPos, out Vector3 bayPos, out Vector3 bayFace))
             {
                 pickupState = PickupState.Blocked;
+                EmitP4Cue(Harameya.P4.Verb.Pickup, LocalSlotId, IdPickup, 3, requesterPos);
                 Note("Gomaa: No clear bay nearby — grab a car on the street");
                 Sound(Cue.Radio, player.position, .28f, "Gomaa: Streets blocked, take a parked car");
                 return;
@@ -142,6 +144,7 @@ namespace Harameya.Gameplay
                 pickupCar = CreateCar(3, spawnAt, approachRot);
                 if (pickupCar != null)
                 {
+                    pickupCar.entityId = IdPickup;
                     pickupCar.isPickupCar = true;
                     pickupCar.lights = true;
                     pickupCar.engine = Emitter(pickupCar.root);
@@ -167,6 +170,7 @@ namespace Harameya.Gameplay
             }
 
             pickupState = PickupState.EnRoute;
+            EmitP4Cue(Harameya.P4.Verb.Pickup, LocalSlotId, IdPickup, 1, bayPos);
             Sound(Cue.Radio, player.position, .34f, "Gomaa: Copy, pulling up to the curb now");
             Note("Gomaa pulling into pickup bay");
         }
@@ -246,6 +250,7 @@ namespace Harameya.Gameplay
                     {
                         pickupReadySent = true;
                         FilmLink.Send("PickupReady", pickupCar.root.position);
+                        EmitP4Cue(Harameya.P4.Verb.Pickup, LocalSlotId, IdPickup, 2, pickupCar.root.position);
                         Sound(Cue.Horn, pickupCar.root.position, .36f, "Gomaa: Car is at the curb — get in!");
                         Note("Pickup ready at curb — press E to drive");
                     }
@@ -286,6 +291,7 @@ namespace Harameya.Gameplay
                         pickupCar.speed = 0;
                         SetBrakes(pickupCar, true);
                         pickupState = PickupState.Blocked;
+                        EmitP4Cue(Harameya.P4.Verb.Pickup, LocalSlotId, IdPickup, 3, pickupCar.root.position);
                         Note("Gomaa: Street blocked — grab a nearby car");
                         Sound(Cue.Radio, player.position, .30f, "Gomaa: Blocked off, take a street car!");
                     }

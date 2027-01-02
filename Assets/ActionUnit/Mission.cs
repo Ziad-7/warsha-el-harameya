@@ -84,7 +84,24 @@ namespace Harameya.Gameplay
             }
             hold = 0;
 
-            // Phase 3 Market interactions: Workshop Key, Service Gate, Unwelcome Witness
+            // Phase 4 nonlethal disengagement: neutralize/surrender isolated officer from behind or in smoke
+            foreach (var g in people)
+            {
+                if (g.civilian || g.hp <= 0 || g.surrendered) continue;
+                float gd = Distance(p, g.root.position);
+                if (gd < 2.0f && (g.alertState < AlertState.Pursuit || IsObscuredBySmoke(p + up, g.root.position + up)))
+                {
+                    prompt = "E   Disarm & disengage officer (nonlethal)";
+                    if (press)
+                    {
+                        TriggerSurrender(g, "Officer disarmed — no shots fired");
+                        return;
+                    }
+                    return;
+                }
+            }
+
+            // Phase 3/4 Market interactions: Workshop Key, Service Gate, Unwelcome Witness
             if (TryMarketInteract(p, press)) return;
 
             float best = 2.25f;
@@ -236,7 +253,7 @@ namespace Harameya.Gameplay
         {
             public Transform root, path;
             public Animator anim;
-            public int index, hp = 100;
+            public int entityId, index, hp = 100;
             public bool civilian, aware;
             public float suspicion, focus, shoot, think, duck;
             public Vector3 last, goal;
@@ -275,6 +292,7 @@ namespace Harameya.Gameplay
             var anim = t.GetComponentInChildren<Animator>();
             people.Add(new Person
             {
+                entityId = civilian ? nextCivilianId++ : nextOfficerId++,
                 root = t,
                 anim = anim && anim.runtimeAnimatorController ? anim : null,
                 civilian = civilian,
@@ -356,8 +374,17 @@ namespace Harameya.Gameplay
                 {
                     Vacate(a);
                     if (a.handProp) a.handProp.gameObject.SetActive(false);
+                    if (!a.civilian) officersDownCount++;
+                }
+                else if (!a.civilian)
+                {
+                    // Directional reaction: flinch & face incoming fire, seek nearby cover!
+                    Vector3 toShooter = Flat(player.position - a.root.position);
+                    if (toShooter.sqrMagnitude > .01f) a.root.rotation = Quaternion.LookRotation(toShooter);
+                    a.duck = 0;
                 }
                 InvestigateGuard(a, player.position, "Officer under fire!", 1.0f);
+                EmitP4Cue(Harameya.P4.Verb.Damage, LocalSlotId, a.entityId, damage, hit.point);
                 if (a.hp <= 0)
                 {
                     if (a.anim) a.anim.SetBool("Down", true);
