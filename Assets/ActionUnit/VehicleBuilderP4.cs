@@ -29,6 +29,11 @@ namespace Harameya.Gameplay
             Color dashCol = new(.10f, .11f, .12f), pillarCol = new(.14f, .15f, .16f),
                   amber = new(.95f, .64f, .16f), policeBlue = new(.12f, .34f, .86f), policeRed = new(.88f, .14f, .12f);
 
+            // The Blender vehicles already have seats, door cards, mirrors, lamps and stripes: only the police livery is added.
+            bool modelled = v.root.Find("Real_Body");
+            float roofY = modelled ? v.height - .035f : v.height;
+            if (!modelled)
+            {
             // 1. Interior 2006 patterned cloth seat backs & cushions (4 seats: Driver FL + FR + RL + RR)
             // Aligned behind EyeFL (z = +.32) so the seatback never blocks the driver camera!
             float seatY = isBus ? .56f : .44f;
@@ -61,18 +66,20 @@ namespace Harameya.Gameplay
                     Piece(decor, "TaxiChecker_" + s, new(s * (v.width * .505f), .68f, 0), new(.015f, .09f, v.length * .72f), new(.08f, .08f, .08f), .1f, .3f);
             }
 
+            }
+
             // 4. Period Egyptian Police Car variant (blue/white stripes + functional red/blue roof lightbar!)
             if (makePoliceVariant)
             {
                 for (int s = -1; s <= 1; s += 2)
                     Piece(decor, "PoliceStripe_" + s, new(s * (v.width * .506f), .66f, 0), new(.016f, .16f, v.length * .78f), policeBlue, .2f, .45f);
-                Piece(decor, "LightbarFrame", new(0, v.height + .05f, .08f), new(1.06f, .07f, .20f), dashCol, .45f, .45f);
-                v.sirenL = Piece(decor, "SirenBlue", new(-.30f, v.height + .11f, .08f), new(.36f, .09f, .16f), policeBlue, .1f, .85f).GetComponent<Renderer>();
-                v.sirenR = Piece(decor, "SirenRed", new(.30f, v.height + .11f, .08f), new(.36f, .09f, .16f), policeRed, .1f, .85f).GetComponent<Renderer>();
+                Piece(decor, "LightbarFrame", new(0, roofY + .05f, .08f), new(1.06f, .07f, .20f), dashCol, .45f, .45f);
+                v.sirenL = Piece(decor, "SirenBlue", new(-.30f, roofY + .11f, .08f), new(.36f, .09f, .16f), policeBlue, .1f, .85f).GetComponent<Renderer>();
+                v.sirenR = Piece(decor, "SirenRed", new(.30f, roofY + .11f, .08f), new(.36f, .09f, .16f), policeRed, .1f, .85f).GetComponent<Renderer>();
             }
 
             // 5. Microbus / Van passenger stripe
-            if (isBus)
+            if (isBus && !modelled)
             {
                 for (int s = -1; s <= 1; s += 2)
                     Piece(decor, "MicrobusStripe_" + s, new(s * (v.width * .506f), 1.05f, 0), new(.016f, .14f, v.length * .82f), new(.14f, .42f, .44f), .15f, .35f);
