@@ -56,7 +56,7 @@ Transform:
   m_GameObject: {fileID: 629749983099708966}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: -0.38090003, z: 0}
+  m_LocalPosition: {x: 0, y: -0.40890002, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -577,9 +577,9 @@ MonoBehaviour:
   UpperArmLen: 0.2679
   ForearmLen: 0.24910003
   ThighLen: 0.4089
-  ShinLen: 0.38090003
+  ShinLen: 0.40890002
   Scale: 0.94
-  Heel: 0.028000005
+  Heel: 7.867813e-10
   Lean: 0.25
   Slouch: -0.2
   ArmsOut: 0.1
@@ -764,7 +764,7 @@ Transform:
   m_GameObject: {fileID: 2798365849756323395}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: -0.0633, z: 0.1269}
+  m_LocalPosition: {x: 0, y: -0.042299997, z: 0.1269}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1635,7 +1635,7 @@ SkinnedMeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 56533428f1985c04b986ed42d9ec510c, type: 2}
+  - {fileID: 2100000, guid: 5e8009506616a1c43b2c847e1eeb905f, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -2441,7 +2441,7 @@ Transform:
   m_GameObject: {fileID: 8309300086697912511}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: -0.0633, z: 0.1269}
+  m_LocalPosition: {x: 0, y: -0.042299997, z: 0.1269}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -2682,7 +2682,7 @@ Transform:
   m_GameObject: {fileID: 8884235626758187736}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: -0.38090003, z: 0}
+  m_LocalPosition: {x: 0, y: -0.40890002, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:

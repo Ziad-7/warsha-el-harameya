@@ -1008,7 +1008,7 @@ namespace Harameya.Cast
                 ? _prisonVan.InverseTransformPoint(_vanSockets.RearGlass.position) + new Vector3(0f, -0.02f, 0.30f)
                 : new Vector3(0f, 1.56f, -2.28f);
 
-            Hesham.SeatInVehicle(_prisonVan, headLocal, bodyYawLocalDeg: 180f, spineLeanDeg: 11f + knockHit * 3.5f, spineTwistDeg: 0f);
+            Hesham.SeatInVehicle(_prisonVan, headLocal, bodyYawLocalDeg: 180f, spineLeanDeg: 11f + knockHit * 3.5f, spineTwistDeg: 0f, footwell: false);
             // Shallow tense breathing while detained
             Hesham.Skeleton.ApplyBreathing(t, 0.50f, 1.25f, 1.2f);
             if (Hesham.Handcuffs) Hesham.Handcuffs.SetCuffed(true);

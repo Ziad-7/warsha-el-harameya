@@ -295,9 +295,28 @@ namespace Harameya.Cast
             }
         }
 
+        // Action puts the weapon in HandSocketR under this name and shows it when the officer draws.
+        private Transform _firearm;
+        private bool Drawn()
+        {
+            if (!_firearm && Skeleton.HandSocketR) _firearm = Skeleton.HandSocketR.Find("Firearm");
+            return _firearm && _firearm.gameObject.activeSelf;
+        }
+
         private void ApplyGuardBehavior(float speed, bool alert)
         {
-            if (alert)
+            if (alert && Drawn())
+            {
+                // Two hands on a service pistol, level with the eyes' lower edge. The hand runs along -Y, the thumb along +Z.
+                Vector3 f = transform.forward, u = Vector3.up, r = transform.right, c = Skeleton.Chest.position;
+                float s = transform.lossyScale.y;
+                Vector3 grip = c + (f * .44f + u * .17f + r * .045f) * s;
+                Skeleton.SolveArmIK(false, grip, c + (r * .42f - u * .25f) * s, Quaternion.LookRotation(u, -f), .96f);
+                Skeleton.SolveArmIK(true, grip + (f * .015f - u * .035f - r * .060f) * s, c + (-r * .42f - u * .25f) * s, Quaternion.LookRotation(u * .92f + r * .30f, -f * .88f - r * .50f), .94f);
+                Skeleton.SetHandPose(true, HandPoseType.Pistol);
+                Skeleton.SetHandPose(false, HandPoseType.Pistol);
+            }
+            else if (alert)
             {
                 Vector3 aimL = Skeleton.Chest.TransformPoint(new Vector3(-0.08f, 0.02f, 0.42f));
                 Vector3 aimR = Skeleton.Chest.TransformPoint(new Vector3(0.11f, 0.00f, 0.36f));

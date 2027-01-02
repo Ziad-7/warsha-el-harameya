@@ -42,7 +42,7 @@ namespace Harameya.Cast.Editor
             public float CrownY;
             public Color SkinLinear;
             public Color HairLinear;
-            public bool HasUV;
+            public bool HasUV, People;
         }
 
         [MenuItem("Warsha/Cast/Build Cast.prefab")]
@@ -191,6 +191,7 @@ namespace Harameya.Cast.Editor
             var m = CreateOrUpdateMat("Mat_Tailored", shader, null, detail, cloth, smooth, Color.white, 1f, .2f, 0f, .10f, .22f, .10f, .6f, 1f, 0f, .14f);
             m.SetTexture("_DenimMap", denim);
             foreach (var w in new[] { "Cotton", "Denim", "Knit", "Leather" }) m.SetTexture("_Weave" + w, LoadTex($"Tex_Weave_{w}.png"));
+            m.SetTexture("_PeopleMap", Sheet("People_Colour.jpg", 7, 7, true)); m.SetTexture("_PeopleHair", Sheet("People_Hair.png", 4, 3, true)); m.SetTexture("_PeopleBump", Sheet("People_Normal.jpg", 4, 4, false));
             m.SetFloat("_Tailored", 1f);
             m.EnableKeyword("_TAILORED");
             EditorUtility.SetDirty(m);
@@ -207,6 +208,18 @@ namespace Harameya.Cast.Editor
         }
 
         // How each of the seven stands when nobody is directing him: lean, slouch, arms carried away from the body.
+        /// <summary>A grid of pictures, imported as a texture array: everybody in the game draws with the same material.</summary>
+        static Texture2DArray Sheet(string file, int columns, int rows, bool color)
+        {
+            string path = TexDir + "/" + file; var t = (TextureImporter)AssetImporter.GetAtPath(path); var s = new TextureImporterSettings(); t.ReadTextureSettings(s);
+            if (s.textureShape != TextureImporterShape.Texture2DArray || s.flipbookColumns != columns || s.sRGBTexture != color || s.npotScale != TextureImporterNPOTScale.None || t.maxTextureSize != 8192)
+            {
+                s.textureShape = TextureImporterShape.Texture2DArray; s.flipbookColumns = columns; s.flipbookRows = rows; s.sRGBTexture = color; s.mipmapEnabled = true; s.npotScale = TextureImporterNPOTScale.None; s.wrapMode = TextureWrapMode.Clamp; s.aniso = 4; s.filterMode = FilterMode.Trilinear; s.alphaSource = TextureImporterAlphaSource.FromInput; s.alphaIsTransparency = false; s.mipMapsPreserveCoverage = file.Contains("Hair"); s.alphaTestReferenceValue = .4f; t.SetTextureSettings(s);
+                t.maxTextureSize = 8192; t.textureCompression = TextureImporterCompression.CompressedHQ; t.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Texture2DArray>(path);
+        }
+
         static void Bearing(CastSkeleton k, string name)
         {
             (k.Lean, k.Slouch, k.ArmsOut, k.Rhythm) = name switch
@@ -332,7 +345,7 @@ namespace Harameya.Cast.Editor
                 var sk = go.AddComponent<CastSkeleton>(); sk.BuildHierarchy(data.Rig, meta.EyeLocalPos + new Vector3(0, 0, .032f), true);
                 (sk.Lean, sk.Slouch, sk.ArmsOut, sk.Rhythm) = name switch { "Dispatcher" => (-.35f, -.45f, .05f, .21f), "Mechanic" => (.75f, .10f, .35f, .47f), "Reporter" => (.25f, -.20f, .10f, .66f), "Vendor" => (-.15f, .30f, .45f, .09f), "Driver" => (-.85f, .25f, .20f, .78f), _ => (.60f, -.50f, .10f, .35f) };
                 var bodyGo = new GameObject("BodyMesh"); bodyGo.transform.SetParent(go.transform, false); var r = bodyGo.AddComponent<SkinnedMeshRenderer>(); Skin(r, data, sk.GetBoneArray(), $"{BodyMeshDir}/{name}_Body.asset", sk.Hips, body);
-                var head = Head(sk.HeadSocket, meta.Mesh, HeadMaterial(name, meta, shader, detail, skinNormal)); var face = go.AddComponent<CastFacialPerformance>(); face.Initialize(head, 3.1f + i * .31f, i * 1.3f + .2f, i * 2.3f + 11f);
+                var head = Head(sk.HeadSocket, meta.Mesh, meta.People ? body : HeadMaterial(name, meta, shader, detail, skinNormal)); var face = go.AddComponent<CastFacialPerformance>(); face.Initialize(head, 3.1f + i * .31f, i * 1.3f + .2f, i * 2.3f + 11f);
                 var mouth = new Vector3(0, -.006f, .112f); var voice = new GameObject("Voice").transform; voice.SetParent(go.transform, false); voice.localPosition = go.transform.InverseTransformPoint(sk.HeadSocket.TransformPoint(mouth));
                 var peer = go.AddComponent<CastPeer>(); peer.Skeleton = sk; peer.Facial = face; peer.Voice = voice; peer.Mouth = mouth; peer.Seed = .47f + i * .71f; peer.Role = (Persona)(i + 1); peer.Habits = true;
                 if (name == "Reporter")
@@ -390,7 +403,7 @@ namespace Harameya.Cast.Editor
             var heads = new Mesh[faces.Length];
             for (int i = 0; i < faces.Length; i++)
                 heads[i] = BakeHeadMeshAsset(faces[i], RootDir + "/Data/Crowd", isGuard ? (i == 0 ? "GuardModel" : $"Guard_Var{i}") : "Civilian_" + faces[i]).Mesh;
-            var head = Head(sk.HeadSocket, heads[0], HeadMaterial(name, default, shader, detailTex, skinNormal));
+            var head = Head(sk.HeadSocket, heads[0], body);      // heads and bodies share one material and one set of pictures
             var facial = go.AddComponent<CastFacialPerformance>();
             facial.Initialize(head, isGuard ? 4f : 3.4f, isGuard ? .5f : 1.7f, isGuard ? 8.1f : 9.3f);
 
@@ -431,6 +444,7 @@ namespace Harameya.Cast.Editor
             var norms = new Vector3[vc];
             var cols = new Color[vc];
             var uvs = new Vector2[vc];
+            Vector3[] sheet = version >= 4 ? new Vector3[vc] : null; Vector2[] cloth = version >= 4 ? new Vector2[vc] : null;   // v4: picture layer, cloth type, roughness
 
             for (int i = 0; i < vc; i++)
             {
@@ -442,6 +456,7 @@ namespace Harameya.Cast.Editor
                 float ca = version >= 2 ? r.ReadSingle() : 0f; // v2 stores ear transmission mask in alpha!
                 cols[i] = new Color(cr, cg, cb, ca);
                 uvs[i] = new Vector2(r.ReadSingle(), r.ReadSingle());
+                if (version >= 4) { sheet[i] = new Vector3(uvs[i].x, uvs[i].y, r.ReadSingle()); cloth[i] = new Vector2(r.ReadSingle(), r.ReadSingle()); cols[i].a = 1f; }
             }
 
             var tris = new int[ic];
@@ -462,7 +477,7 @@ namespace Harameya.Cast.Editor
             mesh.SetVertices(verts);
             mesh.SetNormals(norms);
             mesh.SetColors(cols);
-            mesh.SetUVs(0, uvs);
+            if (version >= 4) { mesh.SetUVs(0, sheet); mesh.SetUVs(1, cloth); mesh.SetUVs(2, verts); } else mesh.SetUVs(0, uvs);
             mesh.SetTriangles(tris, 0);
 
             // Bind 1-bone skinning to HeadSocket so Unity 6 URP ALWAYS evaluates BlendShapes in EditMode & PlayMode
@@ -505,7 +520,7 @@ namespace Harameya.Cast.Editor
                 CrownY = crownY,
                 SkinLinear = skinLin,
                 HairLinear = hairLin,
-                HasUV = hasUv != 0
+                HasUV = hasUv != 0, People = version >= 4
             };
         }
 
@@ -701,7 +716,8 @@ namespace Harameya.Cast.Editor
                 existing.normals = newMesh.normals;
                 if (newMesh.tangents != null && newMesh.tangents.Length == newMesh.vertexCount)
                     existing.tangents = newMesh.tangents;
-                if (newMesh.uv != null && newMesh.uv.Length == newMesh.vertexCount)
+                if (newMesh.GetVertexAttributeDimension(UnityEngine.Rendering.VertexAttribute.TexCoord0) == 3) { var sheet = new System.Collections.Generic.List<Vector3>(); newMesh.GetUVs(0, sheet); existing.SetUVs(0, sheet); }      // picture and layer
+                else if (newMesh.uv != null && newMesh.uv.Length == newMesh.vertexCount)
                     existing.uv = newMesh.uv;
                 var fabric = new System.Collections.Generic.List<Vector2>(); newMesh.GetUVs(1, fabric);
                 if (fabric.Count == newMesh.vertexCount) existing.SetUVs(1, fabric);

@@ -24,3 +24,8 @@ Suggested line for the root `CREDITS.md`, which this branch does not own:
 | `Data/HeadRepairs` | Corrections to the team scans, derived from them | CC BY 4.0, as the scans |
 
 Blender 4.5 (GPL) was used as an authoring tool only. None of its code is in the repository or the game.
+
+## Added in the realism pass
+
+The crowd, the guards, the six story women and everybody's clothes now use MakeHuman's own skins, hair, eyes and garments, all CC0. Authors and packs are listed in
+`ArtSource/REALISM.md`. The seven scans are still byte for byte the team's files. The old tailor (`tailor.py`, `women.py`) still supplies fitting, throats, scarves and jewellery.

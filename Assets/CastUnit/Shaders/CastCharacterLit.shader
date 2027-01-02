@@ -2,6 +2,7 @@ Shader "Harameya/CastCharacterLit"
 {
     // Painted 2006 look, one shader for scanned heads, tailored clothes, hands and small props.
     // Tailored meshes: COLOR = painted albedo + ambient occlusion, UV1 = (cloth type, roughness), UV2 = position at the cut.
+    // People (UV0.z > 0): UV0 = picture and layer; 1-15 garments with folds, up to 63 skin and faces, from 64 hair cut out by alpha.
     // Heads and props:  COLOR = albedo + thin-ear mask (0..1, above 1.2 = wet eye), UV0 = optional face map.
     Properties
     {
@@ -16,6 +17,9 @@ Shader "Harameya/CastCharacterLit"
         _WeaveDenim ("Denim twill, 40 mm tile", 2D) = "gray" {}
         _WeaveKnit ("Knit, 60 mm tile", 2D) = "gray" {}
         _WeaveLeather ("Leather grain, 90 mm tile", 2D) = "gray" {}
+        _PeopleMap ("People: skin, faces, garments", 2DArray) = "white" {}
+        _PeopleHair ("People: hair, brows, lashes (alpha)", 2DArray) = "white" {}
+        _PeopleBump ("People: folds of the garments", 2DArray) = "bump" {}
         _BumpScale ("Normal Strength", Range(0, 2)) = 0.55
         _BumpTiling ("Normal Tiling", Float) = 4.0
         _SmoothnessMap ("Smoothness Mask", 2D) = "white" {}
@@ -45,6 +49,12 @@ Shader "Harameya/CastCharacterLit"
             half _DetailStrength, _BumpScale, _UseVertexColor, _Smoothness, _Metallic, _RainWetness, _WrapDiffuse, _EarTransmission, _RimStrength, _AmbientBoost, _Tailored;
             float _DetailTiling, _BumpTiling;
         CBUFFER_END
+        // Depth and shadow passes drop the gaps between strands too. The layer is flat across a triangle, so a plain round is enough.
+        #if _TAILORED
+        #define CUT_HAIR(u) if (round(u.z) > 63.5) clip(SAMPLE_TEXTURE2D_ARRAY(_PeopleHair, sampler_PeopleHair, u.xy, round(u.z) - 64).a - 0.40);
+        #else
+        #define CUT_HAIR(u)
+        #endif
         ENDHLSL
 
         Pass
@@ -70,11 +80,12 @@ Shader "Harameya/CastCharacterLit"
             TEXTURE2D(_DenimMap);
             TEXTURE2D(_WeaveCotton);   SAMPLER(sampler_WeaveCotton);
             TEXTURE2D(_WeaveDenim); TEXTURE2D(_WeaveKnit); TEXTURE2D(_WeaveLeather);
+            TEXTURE2D_ARRAY(_PeopleMap); SAMPLER(sampler_PeopleMap); TEXTURE2D_ARRAY(_PeopleHair); TEXTURE2D_ARRAY(_PeopleBump);
             TEXTURE2D(_SmoothnessMap); SAMPLER(sampler_SmoothnessMap);
 
             struct Attributes
             {
-                float4 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; float4 color : COLOR;
+                float4 positionOS : POSITION; float3 normalOS : NORMAL; float3 uv : TEXCOORD0; float4 color : COLOR;
                 #if _TAILORED
                 float2 cloth : TEXCOORD1; float3 cut : TEXCOORD2;
                 #endif
@@ -84,7 +95,7 @@ Shader "Harameya/CastCharacterLit"
             {
                 float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; float3 normalWS : TEXCOORD1; float2 uv : TEXCOORD2; half4 color : COLOR; float fog : TEXCOORD3;
                 #if _TAILORED
-                nointerpolation half kind : TEXCOORD4; half rough : TEXCOORD5; float3 cut : TEXCOORD6;
+                nointerpolation half2 kind : TEXCOORD4; half rough : TEXCOORD5; float3 cut : TEXCOORD6; float2 sheet : TEXCOORD7;
                 #endif
                 UNITY_VERTEX_OUTPUT_STEREO
             };
@@ -96,9 +107,9 @@ Shader "Harameya/CastCharacterLit"
                 o.positionWS = TransformObjectToWorld(v.positionOS.xyz);
                 o.positionCS = TransformWorldToHClip(o.positionWS);
                 o.normalWS = TransformObjectToWorldNormal(v.normalOS);
-                o.uv = TRANSFORM_TEX(v.uv, _BaseMap); o.color = v.color; o.fog = ComputeFogFactor(o.positionCS.z);
+                o.uv = TRANSFORM_TEX(v.uv.xy, _BaseMap); o.color = v.color; o.fog = ComputeFogFactor(o.positionCS.z);
                 #if _TAILORED
-                o.kind = v.cloth.x; o.rough = v.cloth.y; o.cut = v.cut;
+                o.kind = half2(v.cloth.x, v.uv.z); o.rough = v.cloth.y; o.cut = v.cut; o.sheet = v.uv.xy;
                 #endif
                 return o;
             }
@@ -148,8 +159,15 @@ Shader "Harameya/CastCharacterLit"
                 half occlusion = 1.0h; s.metal = _Metallic;
                 #if _TAILORED
                     // 0 cotton, 1 denim, 2 leather, 3 knit, 4 nylon, 5 skin, 6 rubber, 7 metal, 8 hair, 9 satin
-                    half k = round(i.kind); half leather = k == 2, knit = k == 3, nylon = k == 4, skin = k == 5;
-                    s.skin = skin; s.ear = 0.0h; s.eye = 0.0h; s.hair = k == 8; s.satin = k == 9; s.metal = k == 7 ? 0.8h : 0.0h; occlusion = i.color.a;
+                    half layer = round(i.kind.y); float2 sx = ddx(i.sheet), sy = ddy(i.sheet);
+                    [branch] if (layer > 63.5h) { half4 h = SAMPLE_TEXTURE2D_ARRAY_GRAD(_PeopleHair, sampler_PeopleMap, i.sheet, layer - 64.0h, sx, sy); clip(h.a - 0.40h); i.color.rgb *= h.rgb; }
+                    else if (layer > 0.5h)
+                    {
+                        i.color.rgb *= SAMPLE_TEXTURE2D_ARRAY_GRAD(_PeopleMap, sampler_PeopleMap, i.sheet, layer, sx, sy).rgb;
+                        if (layer < 15.5h) { half3 fold = SAMPLE_TEXTURE2D_ARRAY_GRAD(_PeopleBump, sampler_PeopleMap, i.sheet, layer, sx, sy).xyz * 2.0h - 1.0h; fold.xy *= 1.15h; g = Relief(g, i.positionWS, sx, sy, fold); }
+                    }
+                    half k = round(i.kind.x); half leather = k == 2, knit = k == 3, nylon = k == 4, skin = k == 5;
+                    s.skin = skin; s.ear = 0.0h; s.eye = 0.0h; s.hair = k == 8; s.satin = k == 9; s.eye = k == 6 && layer == 16.0h && i.rough < 0.1h; s.metal = k == 7 ? 0.8h : 0.0h; occlusion = i.color.a;
                     // Weave is laid on the cloth as it was cut, along whichever side the panel faces. Explicit gradients hide the change of side.
                     float3 cx = ddx(i.cut), cy = ddy(i.cut); float3 face = abs(cross(cx, cy));
                     float2 uv, gx, gy;
@@ -163,7 +181,7 @@ Shader "Harameya/CastCharacterLit"
                     {
                         // cut = (across the lock 0..1, metres along it, lock number): long thin streaks and a tangent for the highlight
                         float2 st = float2(i.cut.x * 0.42 + i.cut.z * 7.0, i.cut.y * 1.3 + i.cut.z * 3.0);
-                        half streak = SAMPLE_TEXTURE2D_GRAD(_DetailMap, sampler_DetailMap, st, float2(cx.x * 0.42, cx.y * 1.3), float2(cy.x * 0.42, cy.y * 1.3)).g;
+                        half streak = layer > 63.5h ? 0.5h : SAMPLE_TEXTURE2D_GRAD(_DetailMap, sampler_DetailMap, st, float2(cx.x * 0.42, cx.y * 1.3), float2(cy.x * 0.42, cy.y * 1.3)).g;
                         // Hair falls: the strand direction is "down" laid on the surface. Smooth across locks, so the highlight is one band.
                         half3 fall = half3(0, 1, 0) - g * g.y; fall += half3(0.12h, 0, 0.2h) * (1.0h - saturate(length(fall) * 1.6h));
                         s.strand = normalize(fall + g * (streak - 0.5h) * 0.45h);
@@ -257,9 +275,12 @@ Shader "Harameya/CastCharacterLit"
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
+            #pragma shader_feature_local _TAILORED
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
             float3 _LightDirection, _LightPosition;
-            float4 vert(float4 p : POSITION, float3 n : NORMAL) : SV_POSITION
+            TEXTURE2D_ARRAY(_PeopleHair); SAMPLER(sampler_PeopleHair);
+            struct V { float4 p : SV_POSITION; float3 uv : TEXCOORD0; };
+            V vert(float4 p : POSITION, float3 n : NORMAL, float3 uv : TEXCOORD0)
             {
                 float3 w = TransformObjectToWorld(p.xyz), nw = TransformObjectToWorldNormal(n);
                 #if _CASTING_PUNCTUAL_LIGHT_SHADOW
@@ -267,9 +288,9 @@ Shader "Harameya/CastCharacterLit"
                 #else
                 float3 d = _LightDirection;
                 #endif
-                return ApplyShadowClamping(TransformWorldToHClip(ApplyShadowBias(w, nw, d)));
+                V o; o.p = ApplyShadowClamping(TransformWorldToHClip(ApplyShadowBias(w, nw, d))); o.uv = uv; return o;
             }
-            half4 frag() : SV_Target { return 0; }
+            half4 frag(V i) : SV_Target { CUT_HAIR(i.uv) return 0; }
             ENDHLSL
         }
 
@@ -281,8 +302,11 @@ Shader "Harameya/CastCharacterLit"
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
-            float4 vert(float4 p : POSITION) : SV_POSITION { return TransformObjectToHClip(p.xyz); }
-            half frag(float4 p : SV_POSITION) : SV_Target { return p.z; }
+            #pragma shader_feature_local _TAILORED
+            TEXTURE2D_ARRAY(_PeopleHair); SAMPLER(sampler_PeopleHair);
+            struct V { float4 p : SV_POSITION; float3 uv : TEXCOORD0; };
+            V vert(float4 p : POSITION, float3 uv : TEXCOORD0) { V o; o.p = TransformObjectToHClip(p.xyz); o.uv = uv; return o; }
+            half frag(V i) : SV_Target { CUT_HAIR(i.uv) return i.p.z; }
             ENDHLSL
         }
 
@@ -293,9 +317,11 @@ Shader "Harameya/CastCharacterLit"
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
-            struct V { float4 p : SV_POSITION; float3 n : TEXCOORD0; };
-            V vert(float4 p : POSITION, float3 n : NORMAL) { V o; o.p = TransformObjectToHClip(p.xyz); o.n = TransformObjectToWorldNormal(n); return o; }
-            half4 frag(V i) : SV_Target { return half4(NormalizeNormalPerPixel(i.n), 0); }
+            #pragma shader_feature_local _TAILORED
+            TEXTURE2D_ARRAY(_PeopleHair); SAMPLER(sampler_PeopleHair);
+            struct V { float4 p : SV_POSITION; float3 n : TEXCOORD0; float3 uv : TEXCOORD1; };
+            V vert(float4 p : POSITION, float3 n : NORMAL, float3 uv : TEXCOORD0) { V o; o.p = TransformObjectToHClip(p.xyz); o.n = TransformObjectToWorldNormal(n); o.uv = uv; return o; }
+            half4 frag(V i) : SV_Target { CUT_HAIR(i.uv) return half4(NormalizeNormalPerPixel(i.n), 0); }
             ENDHLSL
         }
     }

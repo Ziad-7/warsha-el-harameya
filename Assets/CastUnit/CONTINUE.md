@@ -1,5 +1,7 @@
 # CastUnit · Phase 4 (agent 05, `phase4/cast`)
 
+> **Realism pass (`phase4/realism`).** Models, textures, guns, shots and people were redone. What changed, every source and how to rebuild: `ArtSource/REALISM.md`.
+
 This section is current. Phase 3 and Phase 2 notes follow as history; where they disagree, this wins.
 
 ## What was wrong and what changed
