@@ -59,8 +59,11 @@ Differences under about 0.1 ms are noise. What follows from this:
 | Passer-by, guard | 15k | 6k | 2k | 2 / 1 / 1 | 2 | 1024 |
 
 Vehicles and characters follow from the measurements above. Gun, building and prop rows are estimates from the same
-per-renderer and per-triangle costs, not separate tests. Today Seif, Gomaa and Hesham are 78k to 93k triangles each,
-with no LOD, and are the largest meshes in the game.
+per-renderer and per-triangle costs, not separate tests. Today Seif, Gomaa and Hesham in `Cast.prefab` are 78k to 93k
+triangles each, with no `LODGroup`. The six `Film/People` characters are 88k to 98k near and 9k far.
+
+First Blender vehicles and guns, measured in a scratch copy on top of this branch: draw calls at the Crossing went from
+7262 to 2500 with the new cars alone, and to 1563 with `DistrictBatching` as well.
 
 ## Rules
 
